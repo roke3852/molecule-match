@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Jim Lu">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>沖煮筆記</title><style>.fgold .lmap{max-height:260px}.fgh{margin-top:6px}.carryn{color:var(--accent);margin:-2px 0 6px}.snl{margin:2px 0}.snl b{color:#c79bdc}.sni{display:flex;flex-wrap:wrap;gap:6px}.sni .chip b{color:#c79bdc;margin-right:2px}.snh{display:flex;flex-direction:column;gap:6px}.snr{display:grid;grid-template-columns:4.5em 60px auto 1fr auto;gap:6px;align-items:center;font-size:13px}.snr .sub{grid-column:2/-1}.snbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.snbar i{display:block;height:100%;background:#c79bdc}.goalc{border-color:#5ec98c!important;margin:8px 0}.lmap .gpick{cursor:crosshair}</style>
+<title>沖煮筆記</title><style>.nxc{border-color:#e8b04a!important;margin:8px 0}.nxb{margin-top:8px}.nxb ul{margin:4px 0 0;padding-left:20px}.nxb li{margin:2px 0}.fgold .lmap{max-height:260px}.fgh{margin-top:6px}.carryn{color:var(--accent);margin:-2px 0 6px}.snl{margin:2px 0}.snl b{color:#c79bdc}.sni{display:flex;flex-wrap:wrap;gap:6px}.sni .chip b{color:#c79bdc;margin-right:2px}.snh{display:flex;flex-direction:column;gap:6px}.snr{display:grid;grid-template-columns:4.5em 60px auto 1fr auto;gap:6px;align-items:center;font-size:13px}.snr .sub{grid-column:2/-1}.snbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.snbar i{display:block;height:100%;background:#c79bdc}.goalc{border-color:#5ec98c!important;margin:8px 0}.lmap .gpick{cursor:crosshair}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -588,7 +588,32 @@ function logBean(k,all){const F0=S.logF||{};const opts=f=>[...new Set(all.map(x=
     <div class="title" style="margin:2px 0">${esc(logName(k,all[0]))}</div>
     ${chips('dripper','濾杯',fd)}${chips('grinder','磨豆機',fg)}
     <div class="card lmapc">${chart}<div class="sub" style="font-size:11.5px;margin-top:4px">點圓點或下面的杯數看那杯參數・往右滑回全部豆子・數字＝第幾杯・虛線＝沖煮順序・<span style="color:#5fae7a">●</span> 總評 65 以上 <span style="color:#c0605a">●</span> 50 以下・金框＝金杯${miss?`・另有 ${miss} 杯沒量 TDS（虛框數字）`:''}</div></div>
-    ${gbox}${nums}${sel?logSelCard(sel,num.get(sel.id),all):''}`}
+    ${gbox}${sel&&hasCup(sel)?nextAdvice(sel,all,bean,num.get(sel.id)):''}${nums}${sel?logSelCard(sel,num.get(sel.id),all):''}`}
+/* 下一杯怎麼沖：從選的這杯出發，算出進金杯框、進我的目標框要怎麼調（研磨格數、水溫、粉水比）
+   研磨敏感度優先用這支豆自己的紀錄（同濾杯、只差研磨的兩杯）推算，沒有就用 C40 一般值 */
+function grindSlope(all,sel){const P=all.filter(x=>hasCup(x)&&has(x.grind)&&!isNaN(+x.grind)),out=[];
+  for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j];if(a.dripper!==b.dripper||a.grinder!==b.grinder||+a.grind===+b.grind)continue;if(has(a.temp)&&has(b.temp)&&Math.abs(a.temp-b.temp)>1)continue;if(has(a.dose)&&has(b.dose)&&Math.abs(a.dose-b.dose)>.6)continue;
+    const k=(b.ey-a.ey)/(a.grind-b.grind);if(k>0.05&&k<2.5)out.push({k,a,b});}
+  if(!out.length)return {k:.45,src:'C40 一般值（每細 1 格約 +0.45%）'};const k=out.reduce((p,x)=>p+x.k,0)/out.length,n=new Map(all.map((x,i)=>[x.id,i+1])),x=out[out.length-1];
+  return {k,src:`這支豆自己的紀錄（第 ${n.get(x.a.id)}→${n.get(x.b.id)} 杯，每細 1 格約 +${r2(k)}%）`}}
+function planTo(sel,E,T,sl){const dose=+sel.dose||15,water=+sel.water||250,bev=has(sel.bev)?+sel.bev:null,ret=bev?Math.max(1.2,Math.min(3,(water-bev)/dose)):2.1,dE=E-sel.ey,num=has(sel.grind)&&!isNaN(+sel.grind);
+  const st=[];let clicks=0,dT=0;
+  if(Math.abs(dE)>=.25){if(num){clicks=Math.round(dE/sl.k);const cap=4;if(Math.abs(clicks)>cap){const rest=dE-Math.sign(clicks)*cap*sl.k;clicks=Math.sign(clicks)*cap;dT=Math.max(-4,Math.min(4,Math.round(rest/.15)));}
+      if(clicks)st.push(`研磨 <b>${sel.grind} → ${+sel.grind-clicks} 格</b>（${clicks>0?'調細':'調粗'} ${Math.abs(clicks)} 格）`);}
+    else st.push(`研磨${dE>0?'調細':'調粗'}一些（${sel.grind?'刻度不是數字，':''}萃取率要${dE>0?'+':''}${r1(dE)}%）`);
+    if(dT&&has(sel.temp))st.push(`水溫 <b>${sel.temp} → ${+sel.temp+dT}°C</b>`);}
+  const bevT=E*dose/T,wT=Math.round((bevT+ret*dose)/5)*5;
+  if(Math.abs(wT-water)>=5)st.push(`粉 ${dose} g 配 <b>${wT} g 水</b>（1:${r1(wT/dose)}，原本 ${water} g）`);
+  return {st,wT,clicks,dT,dose}}
+function nextAdvice(sel,all,bean,n){const sl=grindSlope(all,sel),goal=bean&&bean.goal&&has(bean.goal.ey)?bean.goal:null,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const blk=(title,col,E,T,inside,why)=>{if(inside)return `<div class="nxb"><b style="color:${col}">${title}</b><div class="sub">第 ${n} 杯已經在框裡 ✓ 照這杯的參數再沖，確認穩定。</div></div>`;
+    const p=planTo(sel,E,T,sl);return `<div class="nxb"><b style="color:${col}">${title}</b><div class="sub">${why}（萃取率 ${r1(E)}%、TDS ${T.toFixed(2)}）</div><ul>${p.st.length?p.st.map(x=>`<li>${x}</li>`).join(''):'<li>只差一點點，維持參數、注意手法穩定就好</li>'}</ul></div>`};
+  const inG=sel.ey>=18&&sel.ey<=22&&sel.tds>=1.15&&sel.tds<=1.45,gE=cl(+sel.ey,18.6,21.4),gT=cl(+sel.tds,1.2,1.4);
+  let h=`<div class="card nxc"><div class="title" style="font-size:16px">🧭 下一杯怎麼沖</div><div class="sub">從第 ${n} 杯（萃取率 ${sel.ey}%、TDS ${sel.tds}、${esc(sel.grinder||'')} ${esc(String(sel.grind??''))} 格、${sel.temp??'—'}°C、${sel.dose??'—'}g:${sel.water??'—'}g）出發；研磨敏感度用${sl.src}。</div>`;
+  h+=blk('進金杯框','#e8b04a',gE,gT,inG,'移到金杯框裡最近的位置');
+  if(goal)h+=blk('進我的目標','#5ec98c',goal.ey,goal.tds,inGoal(sel,goal),'移到目標中心');
+  else h+=`<div class="sub" style="margin-top:6px">上面設定「我的目標」後，這裡也會算出進目標的沖法。</div>`;
+  return h+`<div class="sub" style="margin-top:6px">一次只改一兩個變數最好比較。水量會讓濃度上下移；研磨、水溫讓萃取率左右移。</div></div>`}
 const GOALW=[0.5,0.04],inGoal=(x,g)=>Math.abs(+x.ey-g.ey)<=GOALW[0]+1e-9&&Math.abs(+x.tds-g.tds)<=GOALW[1]+1e-9;
 async function setGoal(k,g){const b=beanById(k);if(!b)return;const nb={...b};if(g)nb.goal={ey:Math.round(g.ey*10)/10,tds:Math.round(g.tds*100)/100};else delete nb.goal;
   try{await store.save('beans',nb);Object.assign(b,nb);if(!g)delete b.goal;S.goalPick=null;render();toast(g?'已設定目標':'已清除目標')}catch(e){toast('儲存失敗')}}
