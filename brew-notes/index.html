@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Jim Lu">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>沖煮筆記</title>
+<title>沖煮筆記</title><style>.goalc{border-color:#5ec98c!important;margin:8px 0}.lmap .gpick{cursor:crosshair}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -539,20 +539,32 @@ function logBean(k,all){const F0=S.logF||{};const opts=f=>[...new Set(all.map(x=
   let sel=L.find(x=>x.id===S.logSel)||L[L.length-1];S.logSel=sel?sel.id:null;
   const chips=(f,lab,O)=>O.length>1?`<div class="lfr"><span class="sub">${lab}</span><div class="chips">${[['','全部']].concat(O.map(o=>[o,o])).map(([v,l])=>`<button class="chip ${(lf[f]||'')===v?'on':''}" data-act="logF" data-f="${f}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div></div>`:'';
   const P=L.filter(hasCup),miss=L.length-P.length;
-  let chart='';
-  if(P.length){const {s:s0,X,Y,x0,w}=cupGrid('這支豆的金杯圖');let s=s0;const cl=(v,a)=>Math.max(a[0],Math.min(a[1],v)),seen={},XY=new Map(P.map(x=>{const k=x.ey+'|'+x.tds,n=seen[k]=(seen[k]||0)+1,a=(n-1)*2.1;return [x,[X(cl(+x.ey,GCX))+(n>1?Math.cos(a)*9:0),Y(cl(+x.tds,GCY))+(n>1?Math.sin(a)*9:0)]]})),xy=x=>XY.get(x);
+  let chart='';const bean=k.startsWith('blend:')?null:beanById(k),goal=bean&&bean.goal&&has(bean.goal.ey)?bean.goal:null;
+  if(P.length||bean){const {s:s0,X,Y,x0,w}=cupGrid('這支豆的金杯圖');let s=s0;
+    if(goal){const gx=X(goal.ey-GOALW[0]),gy=Y(goal.tds+GOALW[1]),gw=X(goal.ey+GOALW[0])-gx,gh=Y(goal.tds-GOALW[1])-gy;s+=`<rect x="${gx.toFixed(1)}" y="${gy.toFixed(1)}" width="${gw.toFixed(1)}" height="${gh.toFixed(1)}" fill="rgba(94,201,140,.18)" stroke="#5ec98c" stroke-width="2" stroke-dasharray="5 3"/><text x="${(gx+gw/2).toFixed(1)}" y="${(gy-4).toFixed(1)}" text-anchor="middle" class="tk" style="fill:#5ec98c;font-weight:800">🎯 我的目標</text>`}
+    if(!P.length)s+=`<text x="${x0+w/2}" y="40" text-anchor="middle" class="tk">這支豆還沒有量 TDS 的杯子</text>`;const cl=(v,a)=>Math.max(a[0],Math.min(a[1],v)),seen={},XY=new Map(P.map(x=>{const k=x.ey+'|'+x.tds,n=seen[k]=(seen[k]||0)+1,a=(n-1)*2.1;return [x,[X(cl(+x.ey,GCX))+(n>1?Math.cos(a)*9:0),Y(cl(+x.tds,GCY))+(n>1?Math.sin(a)*9:0)]]})),xy=x=>XY.get(x);
     if(P.length>1)s+=`<polyline points="${P.map(x=>xy(x).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3" opacity=".55"/>`;
     P.filter(x=>x!==sel).concat(P.includes(sel)?[sel]:[]).forEach(x=>{const[cx,cy]=xy(x),on=x===sel,r=rk(x),c=on?'#e8b04a':r==null?'var(--muted)':r>=65?'#5fae7a':r<50?'#c0605a':'var(--accent)';
       s+=`<g class="ld" data-act="logPick" data-id="${esc(x.id)}"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="13" fill="transparent"/><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${on?9:7.5}" fill="${c}" stroke="${on?'var(--ink)':'var(--surface)'}" stroke-width="${on?2:1}"/><text x="${cx.toFixed(1)}" y="${(cy+3.2).toFixed(1)}" text-anchor="middle" class="ldn">${num.get(x.id)}</text></g>`;
       if(on){const right=cx<x0+w*.6;s+=`<text x="${(right?cx+13:cx-13).toFixed(1)}" y="${(cy+4).toFixed(1)}" class="tk lbl" text-anchor="${right?'start':'end'}">第 ${num.get(x.id)} 杯</text>`}});
+    if(S.goalPick===k)s+=`<rect class="gpick" x="${x0}" y="8" width="${w}" height="218" fill="rgba(94,201,140,.06)" stroke="#5ec98c" stroke-width="1.5"/>`;
     chart=s+'</svg>'}
   else chart='<div class="sub" style="padding:18px 4px;text-align:center">這些杯都還沒填 TDS／萃取率，填了就會變成金杯圖上的點。</div>';
+  const gsel=sel&&hasCup(sel)?sel:null,gbox=bean?`<div class="card goalc">${S.goalPick===k?`<b>👆 點金杯圖上你覺得這支豆最好喝的位置</b><div class="sub">可以在金杯框外面，照你喝起來的感覺就好。</div><div class="row" style="margin-top:6px"><button class="btn sm" data-act="goalCancel">取消</button></div>`:
+    goal?`<div><b style="color:#5ec98c">🎯 我的目標</b>：萃取率 <b>${goal.ey}%</b>、TDS <b>${goal.tds}</b>（${zoneOf(goal.ey,goal.tds)}）</div><div class="sub">這支豆你覺得最好喝的位置，框是 ±${GOALW[0]}%／±${GOALW[1]}。咖啡實驗室的金杯挑戰會改用這個當目標。${gsel?(inGoal(gsel,goal)?' 第 '+num.get(gsel.id)+' 杯在目標框裡 ✓':''):''}</div><div class="row" style="margin-top:6px;flex-wrap:wrap;gap:6px"><button class="btn sm" data-act="goalPick" data-id="${esc(k)}">在圖上重新點</button>${gsel?`<button class="btn sm" data-act="goalFrom" data-id="${esc(gsel.id)}" data-v="${esc(k)}">用第 ${num.get(gsel.id)} 杯當目標</button>`:''}<button class="btn sm" data-act="goalClear" data-id="${esc(k)}">清除</button></div>`:
+    `<div><b>🎯 設定我的目標位置</b></div><div class="sub">依這支豆的特性，你覺得金杯圖上哪個位置最好喝？可以在金杯框外。設好後，咖啡實驗室的金杯挑戰會用它當這支豆的目標。</div><div class="row" style="margin-top:6px;flex-wrap:wrap;gap:6px"><button class="btn sm" data-act="goalPick" data-id="${esc(k)}">在圖上點選</button>${gsel?`<button class="btn sm" data-act="goalFrom" data-id="${esc(gsel.id)}" data-v="${esc(k)}">用第 ${num.get(gsel.id)} 杯當目標</button>`:''}</div>`}</div>`:'';
   const nums=`<div class="lnums">${L.map(x=>{const n=num.get(x.id),r=rk(x),on=x===sel;return `<button class="lnb ${on?'on':''} ${hasCup(x)?'':'nc'} ${r!=null&&r>=65?'hi':''}" data-act="logPick" data-id="${esc(x.id)}">${n}</button>`}).join('')}</div>`;
   return `<div class="row" style="justify-content:space-between;align-items:center;margin-top:2px"><button class="btn sm" data-act="logBack">‹ 全部豆子</button><span class="sub">${all.length} 杯${L.length!==all.length?`（篩出 ${L.length}）`:''}</span></div>
     <div class="title" style="margin:2px 0">${esc(logName(k,all[0]))}</div>
     ${chips('dripper','濾杯',fd)}${chips('grinder','磨豆機',fg)}
     <div class="card lmapc">${chart}<div class="sub" style="font-size:11.5px;margin-top:4px">點圓點或下面的杯數看那杯參數・往右滑回全部豆子・數字＝第幾杯・虛線＝沖煮順序・<span style="color:#5fae7a">●</span> 總評 65 以上 <span style="color:#c0605a">●</span> 50 以下・金框＝金杯${miss?`・另有 ${miss} 杯沒量 TDS（虛框數字）`:''}</div></div>
-    ${nums}${sel?logSelCard(sel,num.get(sel.id),all):''}`}
+    ${gbox}${nums}${sel?logSelCard(sel,num.get(sel.id),all):''}`}
+const GOALW=[0.5,0.04],inGoal=(x,g)=>Math.abs(+x.ey-g.ey)<=GOALW[0]+1e-9&&Math.abs(+x.tds-g.tds)<=GOALW[1]+1e-9;
+async function setGoal(k,g){const b=beanById(k);if(!b)return;const nb={...b};if(g)nb.goal={ey:Math.round(g.ey*10)/10,tds:Math.round(g.tds*100)/100};else delete nb.goal;
+  try{await store.save('beans',nb);Object.assign(b,nb);if(!g)delete b.goal;S.goalPick=null;render();toast(g?'已設定目標':'已清除目標')}catch(e){toast('儲存失敗')}}
+document.addEventListener('click',ev=>{if(!S.goalPick)return;const svg=ev.target.closest('svg.lmap');if(!svg||!ev.target.closest('.gpick'))return;
+  const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse()),x0=36,y0=8,w=340-x0-8,h=262-y0-36;
+  const ey=GCX[0]+(p.x-x0)/w*(GCX[1]-GCX[0]),tds=GCY[0]+(y0+h-p.y)/h*(GCY[1]-GCY[0]);ev.stopPropagation();setGoal(S.goalPick,{ey:Math.max(GCX[0],Math.min(GCX[1],ey)),tds:Math.max(GCY[0],Math.min(GCY[1],tds))})},true);
 function logSelCard(b,n,all){const prev=b.baseId?brewById(b.baseId):all[n-2]||null,d=prev?diff(prev,b).filter(x=>has(x.to)):[],ef=prev?effect(prev,b):[],z=hasCup(b)?zoneOf(+b.ey,+b.tds):null,fl=allFlavors(b);
   const kv=[['磨豆機',b.grinder],['刻度',b.grind],['濾杯',b.dripper],['濾紙',b.paper],['水溫',has(b.temp)?b.temp+'°C':''],['粉水',has(b.dose)&&has(b.water)?`${b.dose}g : ${b.water}g（1:${r1(b.water/b.dose)}）`:''],['手法',b.method],['時間',has(b.time)?fmtTime(b.time):'']].filter(x=>has(x[1])&&x[1]!=='');
   return `<div class="card lsel"><div class="between" style="align-items:flex-start"><div><div class="title">第 ${n} 杯${n===all.length?'（最新）':''}</div><div class="bc-meta">${when(b.ts)}${has(b.restDay)?` · 養豆第 ${b.restDay} 天`:''}</div></div>${totBox(b)}</div>
@@ -2232,6 +2244,10 @@ document.addEventListener('click',async ev=>{
   else if(a==='logBean'){S.logBean=id;S.logSel=null;S.logF=null;render();$('#main').scrollTop=0}
   else if(a==='logBack'){S.logBean=null;render();$('#main').scrollTop=0}
   else if(a==='logPick'){S.logSel=id;render()}
+  else if(a==='goalPick'){S.goalPick=id;render()}
+  else if(a==='goalCancel'){S.goalPick=null;render()}
+  else if(a==='goalClear'){if(confirmTap(el,'gc'+id))setGoal(id,null)}
+  else if(a==='goalFrom'){const x=brewById(id);if(x)setGoal(v,{ey:+x.ey,tds:+x.tds})}
   else if(a==='logF'){S.logF[el.dataset.f]=v||null;S.logSel=null;render()}
   else if(a==='new')startBrew({baseId:el.dataset.base,beanId:el.dataset.bean});
   else if(a==='retest'){const b0=brewById(id);startBrew({baseId:id});if(F&&b0&&F.baseId===id){F.target=`重測：${when(b0.ts)} 那杯品飲時${condTxt(b0)}，用相同參數再確認一次`;drawForm()}}

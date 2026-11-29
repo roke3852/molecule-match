@@ -1453,7 +1453,7 @@ window.BGM=(()=>{
     <div class="err" id="tErr"></div>
   </div>
   <button class="t-more" id="tMore" type="button" aria-label="咖啡宇宙：更多咖啡 App 與遊戲">咖啡宇宙</button>
-  <div class="t-foot">© 2026 Jim Lu　ver. 13.0</div>
+  <div class="t-foot">© 2026 Jim Lu　ver. 13.1</div>
 </div>
 <nav class="modes" aria-label="導覽"><div class="in">
   <button class="homebtn" id="homeBtn" type="button" hidden>‹ 主選單</button>
@@ -10449,11 +10449,12 @@ function bnStyle(tr){
   if(tr.floral>=1.6&&tr.roast<2.3)return {t:'清透花香',ey:[19.8,21],tds:[1.15,1.26],fk:'bitter',why:'淺焙、花香多：適合偏淡、萃得夠的茶感杯子，苦一點就會蓋掉花香。'};
   if(tr.sweet>=1.15)return {t:'圓潤甜感',ey:[19,20.3],tds:[1.27,1.38],fk:'sweet',why:'果甜、蜜甜多：中段萃取、稍濃一點最甜。'};
   return {t:'明亮均衡',ey:[19.3,20.5],tds:[1.22,1.33],fk:'bitter',why:'特性均衡：放在金杯中段、偏亮的位置。'};}
-function bnCH(b){const tr=bnTraits(b),st=bnStyle(tr),id='bn_'+b.id;
+function bnCH(b){const tr=bnTraits(b),st0=bnStyle(tr),id='bn_'+b.id,g=b.goal&&numv(b.goal.ey)!=null&&numv(b.goal.tds)!=null?b.goal:null;
+  const st=g?{t:'我的目標',ey:[+(g.ey-.5).toFixed(1),+(g.ey+.5).toFixed(1)],tds:[+(g.tds-.04).toFixed(2),+(g.tds+.04).toFixed(2)],fk:st0.fk,why:'這是你在沖煮筆記設定的目標：你覺得這支豆最好喝的位置（萃取率 '+g.ey+'%、濃度 '+g.tds+'%）。系統原本推薦的是「'+st0.t+'」。',goal:1}:st0;
   let bean=BEANS.find(x=>x.id===id);const tags=String(b.notes||'').split(/[、,，\/\s]+/).filter(Boolean).slice(0,4);
   const cm=(ST.mycal&&ST.mycal[b.id]&&ST.mycal[b.id].m)||1,o={id,price:300,region:'我的豆子',name:b.name,sub:[b.origin,b.process].filter(Boolean).join('・')||'沖煮筆記',roast:tr.roast,kx:+(tr.kx*cm).toFixed(3),f:tr.f,tags:tags.length?tags:['我的豆子'],my:1};
   if(bean)Object.assign(bean,o);else BEANS.push(o);
-  return {b:id,my:1,src:b.id,t:st.t,ey:st.ey,tds:st.tds,fk:st.fk,sv:null,why:st.why+'（推薦依據：'+tr.why.join('；')+'）',tr};}
+  return {b:id,my:1,src:b.id,goal:st.goal||0,t:st.t,ey:st.ey,tds:st.tds,fk:st.fk,sv:null,why:st.why+'（推薦依據：'+tr.why.join('；')+'）',tr};}
 function refreshMine(){CH.splice(BASEN);bnAll().filter(b=>!missing(b).length).forEach(b=>{const c=bnCH(b),cache=ST.mysv&&ST.mysv[c.b];if(cache&&cache.k===JSON.stringify([c.ey,c.tds,c.tr.f,c.tr.roast,(ST.mycal&&ST.mycal[c.src]||{}).m||1])){c.ey=cache.ey;c.tds=cache.tds;c.sv=cache.sv;}CH.push(c);});}
 // 銀杯門檻：用模型隨機試沖，取進框配方裡這項風味的中位數；進框太少就把框放寬一點
 function calibrate(c){const k=JSON.stringify([c.ey,c.tds,c.tr.f,c.tr.roast,(ST.mycal&&ST.mycal[c.src]||{}).m||1]);let ey=c.ey.slice(),tds=c.tds.slice(),hits=[];
@@ -10462,7 +10463,7 @@ function calibrate(c){const k=JSON.stringify([c.ey,c.tds,c.tr.f,c.tr.roast,(ST.m
     for(let i=0;i<700;i++){const dose=rnd(11,18,.5),n=rnd(2,5,1),bl=Math.round(dose*2.5),W=rnd(170,300,10),temp=rnd(84,98,1),bS=rnd(25,50,5),gap=rnd(20,40,5),sty=Math.random()<.5?'r':'c',segs=[{ml:bl,t:0,temp,sty}];
       for(let j=1;j<n;j++)segs.push({ml:Math.round((W-bl)/(n-1)),t:bS+(j-1)*gap,temp,sty});
       const x=brew(c,{dose,clk:rnd(14,32,1),segs,byp:0},ST.dr);if(x.ey>=ey[0]&&x.ey<=ey[1]&&x.tds>=tds[0]&&x.tds<=tds[1])hits.push(x[c.fk]);}
-    if(hits.length<6){ey=[ey[0]-.25,ey[1]+.25];tds=[+(tds[0]-.02).toFixed(2),+(tds[1]+.02).toFixed(2)];}}
+    if(hits.length<6&&!c.goal){ey=[ey[0]-.25,ey[1]+.25];tds=[+(tds[0]-.02).toFixed(2),+(tds[1]+.02).toFixed(2)];}}
   hits.sort((a,b)=>a-b);const med=hits.length?hits[hits.length>>1]:(c.fk==='sweet'?1.5:2.5);
   c.ey=ey;c.tds=tds;c.sv=[c.fk,c.fk==='sweet'?'>=':'<=',+med.toFixed(1)];
   ST.mysv=ST.mysv||{};ST.mysv[c.b]={k,ey,tds,sv:c.sv};save();}
@@ -10656,7 +10657,7 @@ function renderPlay(){refreshMine();const d=ST.dr,dp=dailyPick(),dk=today();
   const c=CH.find(x=>x.b===ST.cur);if(c&&c.my&&!c.sv)calibrate(c);
   if(c){const r=recOf(c),k=K(c,d),t=ST.tr[k],lg=ST.log[k]||[],bl=ST.blind&&!t,tries=ST.tries[k]||0,fails=lg.length&&!inBox(c,lg[lg.length-1])||lg.length&&!svOk(c,lg[lg.length-1])?(ST.fail&&ST.fail[k])||0:0;
     h+='<div class="cc-panel" id="ccPanel"><h3 class="cc-h">③ 讀豆子、看目標</h3>'+beanCard(c,bl)+
-     (c.my?realBox(c):'')+'<div class="cc-goal"><b>🎯 目標：'+c.t+(c.my?'（依豆子特性推薦）':'')+'</b><span>萃取率 '+c.ey[0]+'–'+c.ey[1]+'%、濃度 '+c.tds[0].toFixed(2)+'–'+c.tds[1].toFixed(2)+'%</span><span>'+cup(1,18)+'進框 '+cup(2,18)+'進框且'+svTxt(c)+' '+cup(3,18)+'3 杯內拿到銀杯</span>'+(t?'<span>目前：'+cup(t.tier,18)+tierName[t.tier]+'（'+t.tries+' 杯）</span>':'')+'</div>'+
+     (c.my?realBox(c):'')+'<div class="cc-goal"><b>🎯 目標：'+c.t+(c.my?(c.goal?'（你在沖煮筆記設定的）':'（依豆子特性推薦）'):'')+'</b><span>萃取率 '+c.ey[0]+'–'+c.ey[1]+'%、濃度 '+c.tds[0].toFixed(2)+'–'+c.tds[1].toFixed(2)+'%</span><span>'+cup(1,18)+'進框 '+cup(2,18)+'進框且'+svTxt(c)+' '+cup(3,18)+'3 杯內拿到銀杯</span>'+(t?'<span>目前：'+cup(t.tier,18)+tierName[t.tier]+'（'+t.tries+' 杯）</span>':'')+'</div>'+
      '<div class="cc-row"><h3 class="cc-h">④ 設計配方</h3><span class="cc-row" style="gap:6px"><button type="button" class="cc-hb" data-tpo="1" aria-expanded="'+tplOpen+'">📋 '+(tplOpen?'收起':'預設配方')+'</button><button type="button" class="cc-hb" data-svo="1" aria-expanded="'+svOpen+'">💾 儲存手法</button></span></div>'+(svOpen?saveBox(c,r):'')+(tplOpen?tplList(r):'')+ctrls(r)+
      '<div class="cc-jar">'+jarSvg(jar(c.b),56)+'<div class="cc-jt"><b>'+jar(c.b)+' g</b><span>還能沖 <b>'+Math.floor(jar(c.b)/r.dose)+'</b> 杯</span>'+cupsRow(jar(c.b),r.dose)+'</div>'+(jar(c.b)<r.dose*2?'<button type="button" data-buy="1">補豆 100 g・'+NT(B(c.b).price)+'</button>':'')+'<span>這次用 '+r.dose+' g・第 '+(tries+1)+' 杯</span></div>'+
      '<button type="button" class="cc-go" data-brew="1"'+(jar(c.b)<r.dose?' disabled':'')+'>☕ 沖煮</button>'+
