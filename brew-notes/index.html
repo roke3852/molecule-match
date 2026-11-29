@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="author" content="Jim Lu">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>沖煮筆記</title><style>.carryn{color:var(--accent);margin:-2px 0 6px}.snl{margin:2px 0}.snl b{color:#c79bdc}.sni{display:flex;flex-wrap:wrap;gap:6px}.sni .chip b{color:#c79bdc;margin-right:2px}.snh{display:flex;flex-direction:column;gap:6px}.snr{display:grid;grid-template-columns:4.5em 60px auto 1fr auto;gap:6px;align-items:center;font-size:13px}.snr .sub{grid-column:2/-1}.snbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.snbar i{display:block;height:100%;background:#c79bdc}.goalc{border-color:#5ec98c!important;margin:8px 0}.lmap .gpick{cursor:crosshair}</style>
+<title>沖煮筆記</title><style>.fgold .lmap{max-height:260px}.fgh{margin-top:6px}.carryn{color:var(--accent);margin:-2px 0 6px}.snl{margin:2px 0}.snl b{color:#c79bdc}.sni{display:flex;flex-wrap:wrap;gap:6px}.sni .chip b{color:#c79bdc;margin-right:2px}.snh{display:flex;flex-direction:column;gap:6px}.snr{display:grid;grid-template-columns:4.5em 60px auto 1fr auto;gap:6px;align-items:center;font-size:13px}.snr .sub{grid-column:2/-1}.snbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.snbar i{display:block;height:100%;background:#c79bdc}.goalc{border-color:#5ec98c!important;margin:8px 0}.lmap .gpick{cursor:crosshair}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -815,6 +815,20 @@ function startBrew({baseId,beanId,editId}={},force){
 /* 分溫度記風味：切到中溫／常溫時，先帶入上一個溫度記的風味，只要刪掉沒有的、補上新出現的 */
 function carryFlav(k){if(F._edit)return;const i=TEMPS.findIndex(t=>t[0]===k);if(i<1)return;const cur=F.temps[k]=F.temps[k]||{s:{},f:[],n:''};cur.f=cur.f||[];if(cur._fc||cur.f.length)return;
   for(let j=i-1;j>=0;j--){const p=F.temps[TEMPS[j][0]];if(p&&p.f&&p.f.length){cur.f=p.f.slice();cur._fc='carry';cur._from=TEMPS[j][1];return}}}
+/* 記一杯時，填完 TDS／萃取率就直接畫出這杯在金杯圖的位置，跟上一杯、我的目標比，順便給調整方向 */
+function fGoldHtml(){if(!F||!has(F.tds)||!has(F.ey))return '<div class="sub fgh">填好 TDS 和萃取率，這裡會畫出這杯在金杯圖的位置。</div>';
+  const ey=+F.ey,tds=+F.tds,z=zoneOf(ey,tds),base=F.baseId?brewById(F.baseId):null,bean=F.beanId?beanById(F.beanId):null,goal=bean&&bean.goal&&has(bean.goal.ey)?bean.goal:null;
+  const {s:s0,X,Y,x0,w}=cupGrid('這杯的金杯位置');let s=s0;const cl=(v,a)=>Math.max(a[0],Math.min(a[1],v));
+  if(goal){const gx=X(goal.ey-GOALW[0]),gy=Y(goal.tds+GOALW[1]);s+=`<rect x="${gx.toFixed(1)}" y="${gy.toFixed(1)}" width="${(X(goal.ey+GOALW[0])-gx).toFixed(1)}" height="${(Y(goal.tds-GOALW[1])-gy).toFixed(1)}" fill="rgba(94,201,140,.18)" stroke="#5ec98c" stroke-width="2" stroke-dasharray="5 3"/><text x="${X(goal.ey).toFixed(1)}" y="${(gy-4).toFixed(1)}" text-anchor="middle" class="tk" style="fill:#5ec98c;font-weight:800">🎯 目標</text>`}
+  const px=X(cl(ey,GCX)),py=Y(cl(tds,GCY));
+  if(base&&hasCup(base)){const bx=X(cl(+base.ey,GCX)),by=Y(cl(+base.tds,GCY));s+=`<line x1="${bx.toFixed(1)}" y1="${by.toFixed(1)}" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="var(--muted)" stroke-dasharray="3 3"/><circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="6" fill="var(--muted)"/><text x="${(bx+9).toFixed(1)}" y="${(by+4).toFixed(1)}" class="tk">上一杯</text>`}
+  const right=goal?(X(goal.ey)<px||px-x0<60):px<x0+w*.6;s+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="9" fill="#e8b04a" stroke="var(--ink)" stroke-width="2"/><text x="${(right?px+13:px-13).toFixed(1)}" y="${(py+4).toFixed(1)}" class="tk lbl" text-anchor="${right?'start':'end'}">這杯</text></svg>`;
+  // 調整方向：以目標框（有設）或金杯框為準
+  const T=goal?{e:[goal.ey-GOALW[0],goal.ey+GOALW[0]],t:[goal.tds-GOALW[1],goal.tds+GOALW[1]],n:'目標'}:{e:[18,22],t:[1.15,1.45],n:'金杯'},d=[];
+  if(ey<T.e[0])d.push(`萃取率差 ${r1(T.e[0]-ey)}%：往右（磨細、提高水溫、延長接觸時間或多分一注）`);else if(ey>T.e[1])d.push(`萃取率多了 ${r1(ey-T.e[1])}%：往左（磨粗、降低水溫、縮短時間）`);
+  if(tds<T.t[0])d.push(`濃度差 ${(T.t[0]-tds).toFixed(2)}：往上（少一點水或多一點粉，粉水比收緊）`);else if(tds>T.t[1])d.push(`濃度多了 ${(tds-T.t[1]).toFixed(2)}：往下（多一點水或少一點粉，粉水比放寬）`);
+  const mv=base&&hasCup(base)?`和上一杯比：萃取率 ${ey-base.ey>=0?'+':''}${r1(ey-base.ey)}%、TDS ${tds-base.tds>=0?'+':''}${(tds-base.tds).toFixed(2)}。`:'';
+  return `<div class="fgold"><div class="row" style="align-items:center;gap:6px;margin:6px 0 2px"><span class="zb ${z==='金杯'?'zg':''}">${z}</span><span class="sub">萃取率 ${ey}%・TDS ${tds}</span></div>${s}<div class="sub" style="margin-top:4px">${mv}${d.length?`要進${T.n}框：${d.join('；')}。`:`已經在${T.n}框裡 ✓`}</div></div>`}
 function slot(){const k=F._slot;F.temps[k]=F.temps[k]||{s:{},f:[],n:''};F.temps[k].s=F.temps[k].s||{};F.temps[k].f=F.temps[k].f||[];F.temps[k].q=F.temps[k].q||{};return F.temps[k]}
 const flavTarget=()=>F.mode==='full'?slot().f:F.flavors;
 function drawForm(){
@@ -842,7 +856,7 @@ function drawForm(){
       <div class="grid2">${inp('temp','水溫 °C','num')}${inp('time','總時間（分:秒）','time','inputmode="numeric" placeholder="打 230 = 2:30" class="mono"')}${inp('dose','粉重 g','num')}${inp('water','注水量 g','num')}</div>${ta('pours','分段注水（選填，一段一行）',3,'60ml 4ml/s 40s')}
       <datalist id="dl-grinder">${dl('grinder')}</datalist><datalist id="dl-paper">${dl('paper')}</datalist><datalist id="dl-kettle">${dl('kettle')}</datalist><datalist id="dl-water">${[...new Set(gear('water').map(g=>g.name).concat(brews().map(b=>b.h2o)).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('')}</datalist><datalist id="dl-dripper">${dl('dripper')}</datalist><datalist id="dl-method">${dl('method')}</datalist><datalist id="dl-target">${dl('target')}</datalist></fieldset>
     <fieldset><legend>Difluid</legend><div class="grid3">${inp('tds','TDS %','num')}${inp('bev','咖啡液重 g','num')}${inp('ey','萃取率 %','num')}</div>
-      <div class="sub">填了 TDS、液重與粉重，萃取率會自動算出。</div>
+      <div class="sub">填了 TDS、液重與粉重，萃取率會自動算出。</div><div id="fGold">${fGoldHtml()}</div>
       ${S.canPhoto?`<div class="row"><button type="button" class="btn sm" data-act="photo">從照片讀取數字</button><span class="sub" id="photoMsg">${esc(F._photoMsg||'')}</span></div>`:''}</fieldset>
     <fieldset><legend>測試目的</legend>${base&&base.next&&!F._edit?`<div class="sub" style="white-space:pre-line">上一杯寫的調整方向：\n${esc(base.next)}</div>`:''}${ta('target','這杯要測試什麼、想沖出什麼',2,'例如 降一格到 29，看能否維持酸甜平衡並增加濃郁度')}
       <div class="seg txt">${Object.entries(MET).map(([k,l])=>`<button type="button" data-act="met" data-v="${k}" class="${F.met===k?'on':''}">${l}</button>`).join('')}</div></fieldset>
@@ -2393,6 +2407,7 @@ document.addEventListener('input',ev=>{
     if(ty==='num')F[k]=num(t.value);else if(ty==='time')F.time=parseTime(t.value);else if(ty==='dt'){const d=new Date(t.value).getTime();if(!isNaN(d))F.ts=d}else F[k]=t.value;
     if(k==='ey')F.eyManual=has(F.ey);
     if(['tds','bev','dose'].includes(k))autoEY();
+    if(['tds','bev','dose','ey','water'].includes(k)){const g=$('#fGold');if(g)g.innerHTML=fGoldHtml()}
   }
 });
 document.addEventListener('change',ev=>{
