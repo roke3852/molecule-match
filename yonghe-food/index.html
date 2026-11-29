@@ -7,6 +7,7 @@
 <title>永和美食口袋清單</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{
   --bg:#f7efe6; --paper:#fffaf4; --ink:#2a1a12; --sub:#7d6556; --line:#ead9c8;
@@ -111,7 +112,7 @@ footer .sig{font-family:"Noto Serif TC",serif;font-style:italic;font-size:15px;c
 .views button{flex:1;border:none;background:none;border-radius:10px;padding:9px;font:inherit;font-size:15px;font-weight:700;color:var(--sub);cursor:pointer}
 .views button.on{background:var(--main);color:#fff}
 .mapbox{background:var(--paper);border:1px solid var(--line);border-radius:20px;overflow:hidden;margin:14px 0 8px;position:relative}
-.mapbox svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.mapbox>svg{display:block;width:100%;height:auto;touch-action:manipulation}
 .ymap .bg{fill:#dceaf0}.ymap .d{fill:#f3ece2;stroke:#b9a998;stroke-width:.8;stroke-linejoin:round}.ymap .d.own{fill:#fffaf4;stroke:#8a6f5a;stroke-width:1.4}
 .ymap .dn{font-size:11px;fill:#9a8573;font-weight:700;pointer-events:none}.ymap .dn.own{fill:#6b5546;font-size:13px}
 .ymap .lm{fill:#5b6b7a}.ymap .lmt{font-size:9.5px;fill:#5b6b7a;paint-order:stroke;stroke:#fffaf4;stroke-width:3px}
@@ -128,6 +129,17 @@ footer .sig{font-family:"Noto Serif TC",serif;font-style:italic;font-size:15px;c
 .prow .nm{flex:1;min-width:0;font-size:15px}.prow .ar{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
 .prow.on{background:var(--tag);border-radius:10px}
 .nopos{font-size:12.5px;color:var(--sub);margin:10px 4px;line-height:1.7}
+
+#lmap{height:62vh;min-height:340px;max-height:560px;background:#e8e4dc}
+.lpin{width:26px;height:26px;border-radius:50%;color:#fff;font:700 12px/26px "Noto Sans TC",sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.lpin.on{transform:scale(1.25);box-shadow:0 0 0 3px var(--ink),0 2px 8px rgba(0,0,0,.4)}
+.leaflet-popup-content{font-family:"Noto Sans TC",sans-serif;margin:10px 12px;min-width:150px}
+.pp b{display:block;font-size:15px}.pp span{font-size:12px;color:#7d6556;display:block;margin:2px 0 8px}
+.pp button{border:none;background:var(--main);color:#fff;border-radius:8px;padding:6px 10px;font:inherit;font-weight:700;cursor:pointer}
+.maptools{position:absolute;right:10px;top:10px;z-index:500;display:flex;flex-direction:column;gap:6px}
+.maptools button{border:none;background:#fff;border-radius:10px;width:40px;height:40px;font-size:18px;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}
+.mapnote{position:absolute;left:10px;right:60px;top:10px;z-index:500;background:rgba(255,250,244,.95);border-radius:10px;padding:7px 10px;font-size:12.5px;color:#6b3f22;display:none}
+.me-dot{width:16px;height:16px;border-radius:50%;background:#2f7ae5;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,122,229,.25)}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;transition:.2s;z-index:20;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%)}
 </style>
@@ -169,6 +181,7 @@ footer .sig{font-family:"Noto Serif TC",serif;font-style:italic;font-size:15px;c
 <div class="mask" id="mask"></div>
 <div class="sheet" id="sheet"><div class="inner" id="sheetIn"></div></div>
 <div class="toast" id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 
 <script>
 /* 分類與時段 */
@@ -374,7 +387,7 @@ let GD=null;function geoDec(){if(GD)return GD;GD=GEO.map(([n,rs])=>{const R=rs.m
   let a0=90,a1=0,l0=180,l1=0;R.forEach(r=>r.forEach(p=>{a0=Math.min(a0,p[0]);a1=Math.max(a1,p[0]);l0=Math.min(l0,p[1]);l1=Math.max(l1,p[1])}));
   const big=R.slice().sort((x,y)=>y.length-x.length)[0];let A=0,cy=0,cx=0;for(let i=0;i<big.length-1;i++){const k=big[i][1]*big[i+1][0]-big[i+1][1]*big[i][0];A+=k;cx+=(big[i][1]+big[i+1][1])*k;cy+=(big[i][0]+big[i+1][0])*k}
   return{n,R,bb:[a0,a1,l0,l1],ct:A?[cy/(3*A),cx/(3*A)]:[(a0+a1)/2,(l0+l1)/2]}});return GD}
-function renderMap(vis){
+function renderSvgMap(vis,box){
   const P=vis.filter(s=>s.ll), noP=vis.filter(s=>!s.ll);
   const all=P.length?P.map(s=>s.ll):[[25.0140,121.5090],[24.9960,121.5250]];
   let a0=Math.min(...all.map(x=>x[0])),a1=Math.max(...all.map(x=>x[0])),l0=Math.min(...all.map(x=>x[1])),l1=Math.max(...all.map(x=>x[1]));
@@ -397,15 +410,58 @@ function renderMap(vis){
   const km=k/111,sk=km>180?.5:1;
   g+=`<line x1="10" y1="${H-10}" x2="${(10+sk*km).toFixed(1)}" y2="${H-10}" class="sc"/><text x="10" y="${H-15}" class="st">${sk} km</text><text x="${W-8}" y="14" text-anchor="end" class="st">N ↑</text></svg>`;
   const sel=order.find(s=>s.id===mSel);
-  mapView.innerHTML=`<div class="mapbox">${g}<div class="legend"><span><i style="background:${MCOL.morning}"></i>早餐</span><span><i style="background:${MCOL.meal}"></i>午餐・晚餐</span><span><i style="background:${MCOL.late}"></i>宵夜</span><span>■ 捷運站・地標</span></div></div>`
+  box.innerHTML=`<div class="mapbox">${g}<div class="legend"><span><i style="background:${MCOL.morning}"></i>早餐</span><span><i style="background:${MCOL.meal}"></i>午餐・晚餐</span><span><i style="background:${MCOL.late}"></i>宵夜</span><span>■ 捷運站・地標</span></div></div>`
    +(sel?`<div class="selcard"><div class="t"><b>${order.indexOf(sel)+1}. ${esc(sel.name)}</b><span>${esc(sel.area||"")}</span></div><button data-go="${esc(sel.id)}">看這家</button></div>`:"")
    +(order.length?order.map((s,i)=>`<div class="prow${mSel===s.id?" on":""}" data-pin="${esc(s.id)}"><span class="no" style="background:${pinCol(s)}">${i+1}</span><span class="nm">${esc(s.name)}${u(s.id).done?" ✓":""}</span><span class="ar">${esc(s.area||"")}</span></div>`).join(""):`<div class="empty">沒有符合條件的店</div>`)
    +(noP.length?`<p class="nopos">📍 還沒有位置：${noP.map(s=>esc(s.name)).join("、")}（傳 Google 地圖連結給 Claude 就能補上）</p>`:"")
    +`<p class="nopos">點數字或下面的店名只看那一家，再點一次取消。位置是依地址換算的，導航請用店家頁的「Google 地圖」。</p>`;
 }
+/* 真實地圖（Leaflet＋CARTO 底圖）；載入失敗時退回簡易地圖 */
+let LM=null, LMK_LAYER=null, meMk=null, tileErr=0, tileOk=0, lastFitKey="";
+function ensureLeaflet(){
+  if(LM||!window.L) return !!LM;
+  mapView.innerHTML=`<div class="mapbox"><div id="lmap"></div><div class="maptools"><button id="mFit" title="看全部">⤢</button><button id="mMe" title="我的位置">📍</button></div><div class="mapnote" id="mNote"></div>
+   <div class="legend"><span><i style="background:${MCOL.morning}"></i>早餐</span><span><i style="background:${MCOL.meal}"></i>午餐・晚餐</span><span><i style="background:${MCOL.late}"></i>宵夜</span></div></div><div id="mapExtra"></div><div id="svgBox"></div>`;
+  LM=L.map("lmap",{zoomControl:true,attributionControl:true}).setView([25.006,121.515],15);
+  const t=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(LM);
+  LM.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+  t.on("tileload",()=>{tileOk++;});
+  t.on("tileerror",()=>{tileErr++; if(tileErr>=6&&!tileOk){const n=document.getElementById("mNote");n.style.display="block";n.textContent="目前載不到地圖底圖（離線或網路被擋），下面先顯示簡易地圖。";renderSvgMap(curVis,document.getElementById("svgBox"));}});
+  LMK_LAYER=L.layerGroup().addTo(LM);
+  document.getElementById("mFit").onclick=()=>{lastFitKey="";mSel="";render();};
+  document.getElementById("mMe").onclick=()=>{if(!navigator.geolocation)return toast("這個瀏覽器不能定位");
+    navigator.geolocation.getCurrentPosition(p=>{const ll=[p.coords.latitude,p.coords.longitude];
+      if(meMk) meMk.setLatLng(ll); else meMk=L.marker(ll,{icon:L.divIcon({className:"",html:'<div class="me-dot"></div>',iconSize:[16,16],iconAnchor:[8,8]}),zIndexOffset:-100}).addTo(LM);
+      LM.setView(ll,16);},()=>toast("沒辦法取得位置"),{enableHighAccuracy:true,timeout:8000});};
+  return true;
+}
+let curVis=[];
+function renderMap(vis){
+  curVis=vis;
+  if(!ensureLeaflet()){ renderSvgMap(vis,mapView); return; }
+  const order=vis.filter(s=>s.ll), noP=vis.filter(s=>!s.ll);
+  LMK_LAYER.clearLayers();
+  order.forEach((s,i)=>{const on=mSel===s.id;
+    const m=L.marker(s.ll,{icon:L.divIcon({className:"",html:`<div class="lpin${on?" on":""}" style="background:${pinCol(s)}">${i+1}</div>`,iconSize:[26,26],iconAnchor:[13,13],popupAnchor:[0,-12]}),zIndexOffset:on?1000:0});
+    m.bindPopup(`<div class="pp"><b>${i+1}. ${esc(s.name)}</b><span>${esc(s.area||"")}${(s.info||[]).find(x=>x[0]==="營業")?"<br>🕒 "+esc((s.info.find(x=>x[0]==="營業")[1]).split("\n")[0]):""}</span><button data-go="${esc(s.id)}">看這家</button></div>`);
+    m.on("click",()=>{mSel=s.id;markRows();});
+    m.addTo(LMK_LAYER); s._mk=m;});
+  const key=order.map(s=>s.id).join(",");
+  if(key!==lastFitKey&&order.length){lastFitKey=key; if(order.length===1) LM.setView(order[0].ll,17); else LM.fitBounds(L.latLngBounds(order.map(s=>s.ll)),{padding:[30,30],maxZoom:17});}
+  setTimeout(()=>LM.invalidateSize(),50);
+  document.getElementById("mapExtra").innerHTML=(order.length?order.map((s,i)=>`<div class="prow${mSel===s.id?" on":""}" data-pin="${esc(s.id)}"><span class="no" style="background:${pinCol(s)}">${i+1}</span><span class="nm">${esc(s.name)}${u(s.id).done?" ✓":""}</span><span class="ar">${esc(s.area||"")}</span></div>`).join(""):`<div class="empty">沒有符合條件的店</div>`)
+   +(noP.length?`<p class="nopos">📍 還沒有位置：${noP.map(s=>esc(s.name)).join("、")}（傳 Google 地圖連結給 Claude 就能補上）</p>`:"")
+   +`<p class="nopos">點圖釘或下面的店名會跳到那一家；⤢ 看全部、📍 顯示你現在的位置。位置是依地址換算的，導航請用店家頁的「Google 地圖」。</p>`;
+  if(tileErr>=6&&!tileOk) renderSvgMap(vis,document.getElementById("svgBox"));
+}
+function markRows(){document.querySelectorAll("#mapExtra .prow").forEach(r=>r.classList.toggle("on",r.dataset.pin===mSel));}
+
 mapView.addEventListener("click",e=>{
   const go=e.target.closest("[data-go]"); if(go) return open(go.dataset.go);
-  const p=e.target.closest("[data-pin]"); if(!p) return; mSel=mSel===p.dataset.pin?"":p.dataset.pin; render();
+  const p=e.target.closest("[data-pin]"); if(!p) return;
+  if(LM&&p.classList.contains("prow")){const sh=curVis.find(x=>x.id===p.dataset.pin); if(sh&&sh._mk){mSel=sh.id; render(); LM.setView(sh.ll,17); setTimeout(()=>sh._mk.openPopup(),250); document.getElementById("lmap").scrollIntoView({behavior:"smooth",block:"center"}); return;}}
+  mSel=mSel===p.dataset.pin?"":p.dataset.pin; render();
 });
 document.querySelector(".views").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(!b)return;view=b.dataset.view;
   document.querySelectorAll(".views button").forEach(x=>x.classList.toggle("on",x===b));render();});
