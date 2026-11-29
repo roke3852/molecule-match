@@ -112,6 +112,14 @@ dl.spec{margin:0 0 8px;display:grid;grid-template-columns:5.2em 1fr;gap:2px 10px
 dl.spec dt{font-family:var(--f-mono);color:var(--muted);font-size:12.5px;padding-top:1px}
 dl.spec dd{margin:0}
 .detail h4{margin:8px 0 0;font-size:12.5px;font-family:var(--f-mono);font-weight:500;color:var(--brass);letter-spacing:.06em}
+.price{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:0 0 4px}
+.price b{font-family:var(--f-mono);font-weight:600;font-size:15px;color:var(--ink)}
+.price span{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.card p.strong{font-size:14px;margin:0 0 6px;padding:5px 8px;background:var(--bg);border-left:3px solid var(--brass);border-radius:2px}
+.card p.strong span{font-weight:700;color:var(--brass);margin-right:6px;font-size:12.5px}
+.pricebar{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.pricebar label{font-size:14px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.pricebar select{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:5px 8px}
 .empty{color:var(--muted);padding:24px 0;text-align:center}
 
 /* 比較列與面板 */
@@ -261,7 +269,66 @@ const CATS=[
   {n:"Loring",b:"Loring・美國",s:"shop",t:"c",d:"單一燃燒器同時負責加熱與處理煙氣，熱風循環使用，相當省燃料。",sp:[["批量","7kg 到工廠級"],["加熱","瓦斯，全熱風循環"],["特色","免外加後燃機"]],f:"乾淨、明亮、重現性極高。",w:"中大型精品烘焙廠。"}
  ]}
 ];
-CATS.forEach(c=>c.items.forEach((it,i)=>{it.id=c.id+"-"+i;it.cat=c}));
+/* ---------- 定價與強項 ---------- */
+/* 匯率：2026 年 11 月中旬參考值（台灣銀行／外匯市場），1 單位外幣 = 多少台幣 */
+const RATE={TWD:1,USD:32.85,JPY:0.205,EUR:36.3,GBP:43.5};
+const RATE_NOTE="匯率以 2026 年 11 月中旬計：1 美元≈32.85、1 歐元≈36.3、1 英鎊≈43.5、1 日圓≈0.205 台幣";
+const CUR={TWD:"NT$",USD:"US$",JPY:"¥",EUR:"€",GBP:"£"};
+/* [幣別, 價格, 上限(0=單一價), 備註]；備註 "~"=約略市價，"+"=起跳價；null=未公開 */
+const PRICE={
+ "Comandante C40 MK4":["USD",299,0,"~"],"1Zpresso ZP6 Special":["USD",199,0,"~"],"1Zpresso K-Ultra":["USD",249,0,"~"],"1Zpresso J-Ultra":["USD",219,0,"~"],
+ "Kinu M47 Classic":["USD",359,0,"~"],"Timemore 栗子 C3":["USD",79,0,"~"],"Baratza Encore":["USD",149,0,"~"],"Fellow Ode Gen 2":["USD",345,0,"~"],
+ "Fuji Royal R-220 小富士":["JPY",77000,0,"~"],"Niche Zero":["USD",699,0,"~"],"Eureka Mignon Specialita":["USD",599,0,"~"],"Option-O Lagom P64":["USD",1499,0,"~"],
+ "Weber Workshops EG-1":["USD",4450,0,""],"Mahlkönig EK43":["USD",3200,0,"~"],"Mazzer Super Jolly":["USD",1500,0,"~"],
+ "Hario V60":["JPY",770,0,"~"],"Kono 名門":["JPY",1650,0,"~"],"Origami 摺紙濾杯":["JPY",2750,0,"~"],"Chemex":["USD",52,0,"~"],
+ "Kalita Wave":["JPY",3300,0,"~"],"April Brewer":["USD",40,0,"~"],"Orea":["GBP",45,0,"~"],"Melitta 扇形濾杯":["USD",10,0,"~"],
+ "Clever 聰明濾杯":["TWD",650,0,"~"],"Hario Switch":["JPY",3850,0,"~"],"法式濾壓壺":["USD",45,0,"~"],"Weber Workshops BIRD":["USD",195,0,"~"],
+ "AeroPress 愛樂壓":["USD",50,0,"~"],"虹吸壺 Siphon":["JPY",9900,0,"~"],"摩卡壺 Moka Pot":["EUR",35,0,"~"],"HIROIA Samantha II":null,
+ "Gaggia Classic":["USD",549,0,"~"],"Rancilio Silvia":["USD",1090,0,"~"],"Breville Bambino Plus":["USD",499,0,"~"],"Breville Barista Express":["USD",749,0,"~"],
+ "Rocket Appartamento":["USD",1900,0,"~"],"Lelit Bianca":["USD",3299,0,"~"],"La Marzocco Linea Mini":["USD",6600,0,""],"La Marzocco Linea Micra":["USD",4300,0,"~"],
+ "Decent DE1":["USD",3600,0,"~+"],"La Pavoni Europiccola":["USD",1199,0,"~"],"Flair 58":["USD",599,0,"~"],"Cafelat Robot":["USD",399,0,"~"],
+ "La Marzocco Linea PB":["USD",19000,0,"~+"],"Victoria Arduino Black Eagle":["USD",30000,0,"~+"],"Slayer Espresso":["USD",25000,0,"~+"],"全自動咖啡機":["TWD",15000,80000,"~"],
+ "手網與陶鍋":["TWD",300,1500,"~"],"Gene Café CBR-101":["USD",599,0,"~"],"Behmor":["USD",449,0,"~"],"Hottop":["USD",1599,0,"~"],
+ "Aillio Bullet R1":["USD",3800,0,"~"],"Ikawa":["USD",4500,0,"~"],"Kaffelogic Nano 7":["USD",1195,0,"~"],"Stronghold S7":["USD",8000,0,"~"],
+ "楊家飛馬 800N":null,"Fuji Royal R-101／R-103":null,"Probat":["USD",25000,0,"~+"],"Giesen":["EUR",17000,0,"~+"],"Diedrich":["USD",20000,0,"~+"],"Loring":["USD",100000,0,"~+"]
+};
+const STRONG={
+ "Comandante C40 MK4":"配方資料最多的手沖基準，換豆、對照刻度最方便","1Zpresso ZP6 Special":"細粉少、杯感乾淨，最能放大淺焙花果調","1Zpresso K-Ultra":"一支搞定手沖與義式，外調刻度直覺好用","1Zpresso J-Ultra":"每格 8 微米的極細刻度，手搖也能精準調濃縮",
+ "Kinu M47 Classic":"全金屬耐用、無段微調，義式研磨精度高","Timemore 栗子 C3":"入門價就有金屬刀盤與雙軸承，CP 值最高","Baratza Encore":"零件好買可自己修，最穩的入門電動磨","Fellow Ode Gen 2":"64mm 平刀手沖專用，還能升級刀盤",
+ "Fuji Royal R-220 小富士":"鬼齒甜感厚實，研磨快、耐用度傳奇","Niche Zero":"近乎零殘粉的單份研磨，每杯換豆不浪費","Eureka Mignon Specialita":"安靜小巧，定時出粉適合每天做義式","Option-O Lagom P64":"換刀盤就能換風味取向，轉速可調",
+ "Weber Workshops EG-1":"均勻度與低殘粉頂尖，手沖濃縮都是旗艦級","Mahlkönig EK43":"98mm 大刀盤高萃取，精品吧台公認標竿","Mazzer Super Jolly":"耐操的商用義式磨，二手多、改裝容易",
+ "Hario V60":"最普及、配方資料最多，練手法的首選","Kono 名門":"上半部貼壁控流，日式厚實甜感","Origami 摺紙濾杯":"一個濾杯兩種流速：錐形或波浪濾紙隨你換","Chemex":"厚濾紙帶來極乾淨的杯感，適合多人份",
+ "Kalita Wave":"平底三孔流速穩定，容錯高、天天好沖","April Brewer":"兩段注水就完成，北歐淺焙的甜與乾淨","Orea":"大開口快流速，可細研磨拉高萃取","Melitta 扇形濾杯":"一次注水交給濾杯，最便宜的穩定選擇",
+ "Clever 聰明濾杯":"浸泡式幾乎不吃手法，杯杯一致","Hario Switch":"滴濾與浸泡自由切換，配方變化最大","法式濾壓壺":"保留咖啡油脂的厚重口感，不用買濾紙","Weber Workshops BIRD":"浸泡的穩定加上比法壓乾淨的杯感",
+ "AeroPress 愛樂壓":"輕巧耐摔、配方無限，旅行露營首選","虹吸壺 Siphon":"香氣奔放、儀式感十足","摩卡壺 Moka Pot":"瓦斯爐上就能做濃咖啡，便宜又耐用","HIROIA Samantha II":"配方化自動注水，每杯手沖都一樣",
+ "Gaggia Classic":"入門價就有 58mm 商用把手，改裝空間大","Rancilio Silvia":"商用等級零件、蒸氣強，一台用很久","Breville Bambino Plus":"3 秒熱機加自動打奶，早上最省事","Breville Barista Express":"內建磨豆機，一台從磨豆做到萃取",
+ "Rocket Appartamento":"小體積 HX 可同時萃取打奶，外型辨識度高","Lelit Bianca":"流量撥桿可玩長預浸與變壓萃取","La Marzocco Linea Mini":"商用級溫度穩定與蒸氣，家用機天花板","La Marzocco Linea Micra":"Linea 血統塞進最小機身，熱機快",
+ "Decent DE1":"壓力、流量、溫度全可程式化，萃取看得見","La Pavoni Europiccola":"經典拉霸機械美，壓力全由手掌控","Flair 58":"平價手壓也能做精品濃縮，有壓力表回饋","Cafelat Robot":"完全不插電、極簡耐用，好清理",
+ "La Marzocco Linea PB":"連續出杯溫度穩、耐用，吧台主力","Victoria Arduino Black Eagle":"依重量停止萃取，杯杯一致","Slayer Espresso":"針閥長預浸，淺焙濃縮也有甜感與厚度","全自動咖啡機":"一鍵出杯，多人共用最方便",
+ "手網與陶鍋":"成本最低，最直接體會烘焙各階段","Gene Café CBR-101":"整個烘焙過程看得見，操作直覺","Behmor":"室內抑煙設計，一次可烘到 450g","Hottop":"操作邏輯接近商用滾筒，可接電腦記曲線",
+ "Aillio Bullet R1":"電磁加熱反應快，曲線可記錄與重播","Ikawa":"同一條曲線在哪都能重現，評估樣品標準","Kaffelogic Nano 7":"小批量自動烘焙，曲線檔可編輯","Stronghold S7":"不需瓦斯、自動重現曲線，店面好安裝",
+ "楊家飛馬 800N":"結構單純、維修方便，台灣在地支援","Fuji Royal R-101／R-103":"日式直火深焙代表，香氣濃厚","Probat":"鑄鐵滾筒蓄熱好，厚實甜感穩定","Giesen":"風壓與轉速可細調，風味塑造空間大",
+ "Diedrich":"紅外線燃燒器加熱柔和，乾淨甜感","Loring":"熱風循環省燃料，免後燃機、重現性極高"
+};
+CATS.forEach(c=>c.items.forEach((it,i)=>{it.id=c.id+"-"+i;it.cat=c;
+  const p=PRICE[it.n];it.k=STRONG[it.n]||"";
+  if(p){it.pc=p[0];it.p0=p[1];it.p1=p[2]||0;it.pn=p[3]||"";it.tw=Math.round(p[1]*RATE[p[0]]);it.tw1=it.p1?Math.round(p[2]*RATE[p[0]]):0}else it.tw=null}));
+const PBANDS=[["all","全部價位",0,Infinity],["p1","3 千以下",0,3000],["p2","3 千–1 萬",3000,10000],["p3","1 萬–5 萬",10000,50000],["p4","5 萬–20 萬",50000,200000],["p5","20 萬以上",200000,Infinity]];
+const nf=n=>n.toLocaleString("en-US");
+const twR=n=>n>=10000?Math.round(n/100)*100:n>=1000?Math.round(n/10)*10:n;
+function priceText(it){
+  if(it.tw==null)return {o:"未公開定價",t:"請洽經銷商報價"};
+  const ap=it.pn.includes("~")?"約 ":"",from=it.pn.includes("+")?" 起":"";
+  const o=it.pc==="TWD"?"":`${ap}${CUR[it.pc]}${nf(it.p0)}${it.p1?"–"+nf(it.p1):""}${from}`;
+  const t=`${it.pc==="TWD"?ap:"≈ "}NT$${nf(twR(it.tw))}${it.tw1?"–"+nf(twR(it.tw1)):""}${from}`;
+  return {o,t};
+}
+function inBand(it){const b=PBANDS.find(x=>x[0]===S.pb);if(!b||b[0]==="all")return true;if(it.tw==null)return false;const hi=it.tw1||it.tw;return hi>=b[2]&&it.tw<b[3]}
+function sortItems(a){
+  if(S.sort==="def")return a;
+  const k=S.sort==="asc"?1:-1;
+  return a.slice().sort((x,y)=>{if(x.tw==null)return 1;if(y.tw==null)return -1;return (x.tw-y.tw)*k});
+}
 const ALL=CATS.flatMap(c=>c.items);
 
 const QUIZ=[
@@ -285,7 +352,7 @@ const QUIZ=[
 
 /* ---------- 狀態 ---------- */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const S={cat:"grinders",sub:"all",q:"",favOnly:false,open:{},prin:{},cmp:[],favs:new Set(store.get("gear-favs",[])),sheet:false,quiz:null};
+const S={cat:"grinders",sub:"all",q:"",favOnly:false,open:{},prin:{},cmp:[],favs:new Set(store.get("gear-favs",[])),sheet:false,quiz:null,sort:"def",pb:"all"};
 const $=s=>document.querySelector(s);
 /* 收藏：每筆帶時間，雲端合併時取較新的 */
 let FAVM=store.get("gear-favm",null);
@@ -363,10 +430,13 @@ function card(it,showCat){
   const open=!!S.open[it.id],fav=S.favs.has(it.id),cmp=S.cmp.includes(it.id);
   const ph=PH[it.id]||[];
   const subLabel=(it.cat.subs.find(s=>s[0]===it.s)||[])[1]||"";
+  const pt=priceText(it);
   return `<article class="card${fav?" fav":""}">
     <div class="meta">${esc(it.b)}${showCat?"　／　"+it.cat.name:""}</div>
     <h3>${esc(it.n)}</h3>
     <div class="pills"><span class="pill">${subLabel}</span><span class="pill tier">${TIERS[it.t]}</span></div>
+    <div class="price"><b>${esc(pt.t)}</b>${pt.o?`<span>${esc(pt.o)}</span>`:""}</div>
+    ${it.k?`<p class="strong"><span>強項</span>${esc(it.k)}</p>`:""}
     <p>${esc(it.d)}</p>
     ${ph.length?`<div class="photos">${ph.map((p,i)=>`<button data-act="view" data-v="${it.id}" data-i="${i}" aria-label="放大第 ${i+1} 張照片"><img src="${p.u}" alt="${esc(it.n)} 照片 ${i+1}"></button>`).join("")}</div>`:""}
     ${open?`<div class="detail"><dl class="spec">${it.sp.map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl><h4>特色</h4><p>${esc(it.f)}</p><h4>適合</h4><p>${esc(it.w)}</p></div>`:""}
@@ -378,26 +448,32 @@ function card(it,showCat){
       <a class="btn" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(it.n+" 咖啡")}" target="_blank" rel="noopener">搜尋照片 ↗</a>
     </div></article>`;
 }
-function match(it,q){return (it.n+it.b+it.d+it.f+it.w+it.sp.flat().join("")+it.cat.name+TIERS[it.t]).toLowerCase().includes(q)}
+function match(it,q){return (it.n+it.b+it.d+it.f+it.w+it.k+it.sp.flat().join("")+it.cat.name+TIERS[it.t]).toLowerCase().includes(q)}
 function renderCat(){
   const q=S.q.trim().toLowerCase();
   if(q){
-    const hits=ALL.filter(it=>match(it,q));
-    return `<section><h2>搜尋「${esc(S.q.trim())}」</h2><p class="count">${hits.length} 項符合，涵蓋全部分類</p>${hits.length?`<div class="list">${hits.map(it=>card(it,true)).join("")}</div>`:`<p class="empty">找不到符合的器材。試試品牌名、刀盤類型或產地。</p>`}</section>`;
+    const hits=sortItems(ALL.filter(it=>match(it,q)&&inBand(it)));
+    return `<section><h2>搜尋「${esc(S.q.trim())}」</h2>${priceBar()}<p class="count">${hits.length} 項符合，涵蓋全部分類</p>${hits.length?`<div class="list">${hits.map(it=>card(it,true)).join("")}</div>`:`<p class="empty">找不到符合的器材。試試品牌名、刀盤類型或產地。</p>`}</section>`;
   }
   const c=CATS.find(x=>x.id===S.cat);
   const pi=S.prin[c.id]||0,p=c.principles[pi];
-  let items=c.items.filter(it=>(S.sub==="all"||it.s===S.sub)&&(!S.favOnly||S.favs.has(it.id)));
+  let items=sortItems(c.items.filter(it=>(S.sub==="all"||it.s===S.sub)&&(!S.favOnly||S.favs.has(it.id))&&inBand(it)));
   return `<section><h2>${c.title}</h2><p class="sec-note">${c.note}</p>
     <div class="bp"><div class="bp-tabs">${c.principles.map((x,i)=>`<button class="bp-tab" data-act="prin" data-v="${i}" aria-pressed="${i===pi}">${x.label}</button>`).join("")}</div>
     <div class="bp-body"><div>${DIAG[p.k]()}</div><div><h3>${p.h}</h3><p>${p.p}</p><ul>${p.pts.map(r=>`<li><b>${r[0]}</b><span>${r[1]}</span></li>`).join("")}</ul><div class="cap">示意圖，僅說明結構與趨勢</div></div></div></div>
   </section>
   <section><h2>代表器材</h2><p class="sec-note">點「看規格」展開細節，點「＋ 比較」最多選 3 項並排。每項器材都可以加上自己的照片。</p>
     <div class="filters"><button class="chip" data-act="sub" data-v="all" aria-pressed="${S.sub==="all"}">全部</button>${c.subs.map(s=>`<button class="chip" data-act="sub" data-v="${s[0]}" aria-pressed="${S.sub===s[0]}">${s[1]}</button>`).join("")}<button class="chip" data-act="favonly" aria-pressed="${S.favOnly}">★ 只看收藏</button></div>
-    <p class="count">${items.length} 項</p>
-    ${items.length?`<div class="list">${items.map(it=>card(it)).join("")}</div>`:`<p class="empty">${S.favOnly?"這個分類還沒有收藏。":"沒有符合的器材。"}</p>`}
+    ${priceBar()}
+    <p class="count">${items.length} 項${S.sort!=="def"?"・依台幣價格"+(S.sort==="asc"?"由低到高":"由高到低"):""}</p>
+    ${items.length?`<div class="list">${items.map(it=>card(it)).join("")}</div>`:`<p class="empty">${S.favOnly?"這個分類還沒有收藏。":S.pb!=="all"?"這個價位沒有符合的器材，換個價位試試。":"沒有符合的器材。"}</p>`}
   </section>
-  <footer>規格為各機型常見版本的概略資料，改款後可能不同。風味描述是一般傾向，實際結果仍取決於豆子與沖煮方式。</footer>`;
+  <footer>規格為各機型常見版本的概略資料，改款後可能不同。風味描述是一般傾向，實際結果仍取決於豆子與沖煮方式。<br>定價為原廠或主要通路的建議售價，標「約」的是市場參考價、「起」為入門型號起跳價；台灣代理價常含運費與稅，通常會比換算值高。${RATE_NOTE}。</footer>`;
+}
+function priceBar(){
+  return `<div class="pricebar"><label>排序<select id="psort" aria-label="排序">
+    <option value="def"${S.sort==="def"?" selected":""}>預設</option><option value="asc"${S.sort==="asc"?" selected":""}>價格 低→高</option><option value="desc"${S.sort==="desc"?" selected":""}>價格 高→低</option></select></label></div>
+    <div class="filters">${PBANDS.map(b=>`<button class="chip" data-act="pb" data-v="${b[0]}" aria-pressed="${S.pb===b[0]}">${b[1]}</button>`).join("")}</div>`;
 }
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function newQuiz(){S.quiz={qs:shuffle(QUIZ.map((_,i)=>i)).slice(0,8),i:0,score:0,pick:null}}
@@ -420,7 +496,7 @@ function renderCmp(){
   const row=(h,f)=>`<tr><th>${h}</th>${its.map(i=>`<td>${esc(f(i)||"—")}</td>`).join("")}</tr>`;
   $("#sheet").innerHTML=`<div class="sheet" role="dialog" aria-label="並排比較"><div class="wrap"><div class="sheet-head"><h2>並排比較</h2><button class="btn solid" data-act="sheetclose">關閉</button></div>
    <div class="tblwrap"><table><thead><tr><th></th>${its.map(i=>`<th>${esc(i.n)}</th>`).join("")}</tr></thead><tbody>
-   ${row("分類",i=>i.cat.name)}${row("類型",i=>(i.cat.subs.find(s=>s[0]===i.s)||[])[1])}${row("定位",i=>TIERS[i.t])}${row("品牌",i=>i.b)}
+   ${row("分類",i=>i.cat.name)}${row("類型",i=>(i.cat.subs.find(s=>s[0]===i.s)||[])[1])}${row("定位",i=>TIERS[i.t])}${row("品牌",i=>i.b)}${row("定價",i=>{const p=priceText(i);return p.o?p.t+"（"+p.o+"）":p.t})}${row("強項",i=>i.k)}
    ${keys.map(k=>row(k,i=>(i.sp.find(r=>r[0]===k)||[])[1])).join("")}${row("特色",i=>i.f)}${row("適合",i=>i.w)}
    </tbody></table></div></div></div>`;
 }
@@ -438,6 +514,7 @@ document.addEventListener("click",e=>{
   if(a==="cat"){S.cat=v;S.sub="all";S.favOnly=false;S.q="";$("#q").value="";try{history.replaceState(null,"","#"+v)}catch(_){location.hash=v}window.scrollTo(0,0)}
   else if(a==="sub")S.sub=v;
   else if(a==="favonly")S.favOnly=!S.favOnly;
+  else if(a==="pb")S.pb=v;
   else if(a==="prin")S.prin[S.cat]=+v;
   else if(a==="open")S.open[v]=!S.open[v];
   else if(a==="fav"){FAVM[v]={on:!S.favs.has(v),t:Date.now()};saveFavs();CLOUD.changed()}
@@ -455,6 +532,8 @@ document.addEventListener("click",e=>{
   else if(a==="next"){const z=S.quiz;z.i++;z.pick=null;if(z.i>=z.qs.length){const best=store.get("gear-quiz-best",0);if(z.score>best){store.set("gear-quiz-best",z.score);CLOUD.changed()}}}
   render();
 });
+document.addEventListener("change",e=>{if(e.target.id==="psort"){S.sort=e.target.value;store.set("gear-sort",S.sort);render()}});
+S.sort=store.get("gear-sort","def");
 $("#q").addEventListener("input",e=>{S.q=e.target.value;renderTabs();$("#app").innerHTML=(S.cat==="quiz"&&!S.q.trim())?renderQuiz():renderCat()});
 $("#file").addEventListener("change",async e=>{
   const files=[...e.target.files],id=phTarget;if(!id||!files.length)return;
