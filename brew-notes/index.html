@@ -312,6 +312,10 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const num=v=>(v===''||v==null||isNaN(+v))?null:+v;
 const has=v=>v!==null&&v!==undefined&&v!=='';
 const fmtTime=s=>!has(s)?'—':`${Math.floor(s/60)}:${p2(Math.round(s%60))}`;
+/* 時間欄位：數字鍵盤打不出冒號，打 230 自動變 2:30；打 1 位數離開時當分鐘（3 → 3:00） */
+const tmFmt=(v,done)=>{const d=String(v).replace(/\D/g,'').replace(/^0+(?=\d{3})/,'').slice(0,4);if(!d)return '';if(d.length>=3)return (+d.slice(0,-2))+':'+d.slice(-2);if(done)return d.length===1?d+':00':'0:'+d.padStart(2,'0');return d};
+document.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('input[data-t="time"]')){const v=t.value;if(/[^\d:]/.test(v)||!v.includes(':')||v.replace(/\D/g,'').length>=3){const nv=tmFmt(v,false);if(nv!==v){t.value=nv;try{t.setSelectionRange(nv.length,nv.length)}catch(_){}}}}},true);
+document.addEventListener('focusout',e=>{const t=e.target;if(t.matches&&t.matches('input[data-t="time"]')&&t.value&&!t.value.includes(':')){t.value=tmFmt(t.value,true);t.dispatchEvent(new Event('input',{bubbles:true}))}},true);
 const parseTime=v=>{v=String(v).trim();if(!v)return null;if(v.includes(':')){const[m,s]=v.split(':');return (+m||0)*60+(+s||0)}return isNaN(+v)?null:+v};
 const r1=n=>Math.round(n*10)/10, r2=n=>Math.round(n*100)/100;
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600)}
@@ -835,7 +839,7 @@ function drawForm(){
       <label class="f">沖煮時間<input id="f-ts" type="datetime-local" data-f="ts" data-t="dt" value="${isoLocal(F.ts)}"></label></fieldset>
     <fieldset><legend>參數</legend>${recFormHtml()}${base&&!F._edit?'<div class="sub">已帶入上一杯的設定，只要改這次有變動的欄位。</div>':''}
       <div class="grid2">${inp('grinder','磨豆機','str','list="dl-grinder"')}${inp('grind','刻度','num')}${inp('dripper','濾杯','str','list="dl-dripper"')}${inp('paper','濾紙','str','list="dl-paper"')}${inp('kettle','注水壺','str','list="dl-kettle"')}${inp('h2o','用水','str','list="dl-water"')}</div>${inp('method','沖煮手法','str','list="dl-method" placeholder="例如 60-40 繞繞中中"')}
-      <div class="grid2">${inp('temp','水溫 °C','num')}${inp('time','總時間（分:秒）','time','inputmode="numeric" placeholder="2:30" class="mono"')}${inp('dose','粉重 g','num')}${inp('water','注水量 g','num')}</div>${ta('pours','分段注水（選填，一段一行）',3,'60ml 4ml/s 40s')}
+      <div class="grid2">${inp('temp','水溫 °C','num')}${inp('time','總時間（分:秒）','time','inputmode="numeric" placeholder="打 230 = 2:30" class="mono"')}${inp('dose','粉重 g','num')}${inp('water','注水量 g','num')}</div>${ta('pours','分段注水（選填，一段一行）',3,'60ml 4ml/s 40s')}
       <datalist id="dl-grinder">${dl('grinder')}</datalist><datalist id="dl-paper">${dl('paper')}</datalist><datalist id="dl-kettle">${dl('kettle')}</datalist><datalist id="dl-water">${[...new Set(gear('water').map(g=>g.name).concat(brews().map(b=>b.h2o)).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('')}</datalist><datalist id="dl-dripper">${dl('dripper')}</datalist><datalist id="dl-method">${dl('method')}</datalist><datalist id="dl-target">${dl('target')}</datalist></fieldset>
     <fieldset><legend>Difluid</legend><div class="grid3">${inp('tds','TDS %','num')}${inp('bev','咖啡液重 g','num')}${inp('ey','萃取率 %','num')}</div>
       <div class="sub">填了 TDS、液重與粉重，萃取率會自動算出。</div>
@@ -1646,7 +1650,7 @@ async function savePresetFromForm(){if(!F||!F._savePre||!F.recId)return;const re
 function drawPreset(){const rec=gearById(PF.recId);const inp=(k,l,t)=>`<label class="f">${l}<input data-pf="${k}" data-t="${t}" ${t==='num'?'type="number" step="any" inputmode="decimal" class="mono"':'type="text"'} value="${esc(k==='time'?(has(PF.time)?fmtTime(PF.time):''):PF[k]??'')}"></label>`;
   openSheet(`<div class="sheet-head"><b>${PF._new?'新增參數組':'編輯參數組'}</b><button class="btn sm" data-act="close">取消</button></div><div class="sheet-body">
     <div class="sub" style="margin-bottom:8px">配方：${esc(rec?rec.name:'')}。這組參數只會加在這個配方底下。</div>
-    ${inp('name','名稱','str')}<div class="grid2">${inp('grinder','磨豆機','str')}${inp('grind','刻度（格）','num')}${inp('dripper','濾杯','str')}${inp('paper','濾紙','str')}${inp('temp','水溫 °C','num')}${inp('time','總時間（分:秒）','time')}${inp('dose','粉重 g','num')}${inp('water','注水量 g','num')}</div>
+    ${inp('name','名稱','str')}<div class="grid2">${inp('grinder','磨豆機','str')}${inp('grind','刻度（格）','num')}${inp('dripper','濾杯','str')}${inp('paper','濾紙','str')}${inp('temp','水溫 °C','num')}${inp('time','總時間（分:秒）','time').replace('<input ','<input inputmode="numeric" placeholder="打 230 = 2:30" ')}${inp('dose','粉重 g','num')}${inp('water','注水量 g','num')}</div>
     <label class="f">分段注水<textarea data-pf="pours" data-t="str" rows="4">${esc(PF.pours||'')}</textarea></label>${inp('note','備註（選填）','str')}</div>
     <div class="sheet-foot">${PF._new?'':`<button class="btn danger" data-act="preDel">刪除</button>`}<button class="btn pri" data-act="preSave">儲存</button></div>`)}
 function openPreset(recId,pid,from){const rec=gearById(recId);if(!rec)return;const p=pid?(rec.presets||[]).find(x=>x.pid===pid):null;
