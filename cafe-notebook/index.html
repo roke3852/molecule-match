@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta charset="utf-8">
 <meta name="author" content="Jim Lu">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>咖啡店手帖</title>
 <link rel="preload" href="Unifont.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="Cubic_11.woff2" as="font" type="font/woff2" crossorigin>
@@ -1185,6 +1185,19 @@ html.dark .kc-add input{border-color:#5a534c}
 .reg-seg{flex-wrap:wrap;gap:6px}
 .reg-seg button{flex:1 1 28%!important;touch-action:none}
 
+/* 頁面不給兩指放大；地圖自己縮放 */
+*{touch-action:pan-x pan-y}
+.crop-vp,.reg-seg button{touch-action:none}
+#cafeMap{position:relative}
+.mz-wrap{position:relative;overflow:hidden;margin-top:6px;touch-action:pan-y}
+.mz-wrap.zoomed{touch-action:none}
+.mz-wrap svg{margin-top:0!important;will-change:transform;touch-action:inherit}
+.mz-wrap svg *{touch-action:inherit}
+.mz-ctl{position:absolute;right:6px;bottom:6px;display:flex;flex-direction:column;gap:4px;z-index:2}
+.mz-ctl button{width:34px;height:34px;border:2px solid var(--px);background:var(--card);color:var(--ink);font-size:18px;line-height:1;font-weight:700;box-shadow:2px 2px 0 var(--px);touch-action:manipulation}
+.mz-ctl button:disabled{opacity:.35}
+.mz-lv{position:absolute;left:6px;top:6px;background:var(--card);border:2px solid var(--px);font-size:11px;padding:0 5px;z-index:2;font-family:var(--ff-px)}
+
 </style>
 </head>
 <body>
@@ -1244,7 +1257,7 @@ html.dark .kc-add input{border-color:#5a534c}
   </section>
 
   <div class="jl-foot"><button class="btn ghost" id="shareBtn">🔗 複製這個 App 的連結</button><button class="btn ghost" id="themeBtn">🌙 深色／淺色</button></div>
-  <div class="jl-sig" style="text-align:center;font-size:var(--fs-s);line-height:1.4;letter-spacing:.08em;opacity:.6;padding:14px 12px;color:inherit;font-family:inherit">Made by <b style="font-weight:700">Jim Lu</b>　v1.7</div>
+  <div class="jl-sig" style="text-align:center;font-size:var(--fs-s);line-height:1.4;letter-spacing:.08em;opacity:.6;padding:14px 12px;color:inherit;font-family:inherit">Made by <b style="font-weight:700">Jim Lu</b>　v1.8</div>
 </main>
 
 <nav>
@@ -1301,7 +1314,7 @@ html.dark .kc-add input{border-color:#5a534c}
 <div class="toast" id="toast"></div>
 
 <script>
-const APPV='20261129h';
+const APPV='20261129i';
 
 /* 把 emoji 換成像素圖示 */
 (function(){
@@ -1394,6 +1407,8 @@ const REGN={fuk:'福岡',tpe:'台北',yh:'永和',tyn:'桃園',khh:'高雄',cyi:
 // 底圖上哪些行政區算「這個地區」
 const REG_OWN={tpe:m=>m.c==='tpe',yh:m=>m.c==='ntp'&&m.n==='永和區',tyn:m=>m.c==='tyn',khh:m=>m.c==='khh',cyi:m=>m.c==='cyi'};
 {const o=S.get('regOrder',[]),ix=k=>{const i=Array.isArray(o)?o.indexOf(k):-1;return i<0?9:i};REGS.sort((a,b)=>ix(a[0])-ix(b[0]))}
+// 地圖縮放狀態：k 倍率、dx/dy 中心位移（經緯度）
+const MZ={k:1,dx:0,dy:0,kk:1,ca:1};
 let reg=S.get('reg','fuk');if(!REGN[reg])reg='fuk';
 // 台北名單來自「咖啡人物誌」；ll 是依地址估的大約位置，只用來畫簡圖
 const TW_SHOPS=[
@@ -1445,7 +1460,7 @@ let TWG=null;function twGeo(){if(TWG)return TWG;TWG=TWGEO.map(([n,c,rs])=>{const
   return{n,c,R,bb:[a0,a1,l0,l1],ct:A?[cy/(3*A),cx/(3*A)]:[(a0+a1)/2,(l0+l1)/2]}});return TWG}
 function twMap(r,list){const el=$('#cafeMap'),P=list.map((s,i)=>({s,i})).filter(p=>p.s.ll);if(!P.length){el.innerHTML='';return}
  const LM=TW_LM[r]||[],all=P.map(p=>p.s.ll);let a0=Math.min(...all.map(x=>x[0])),a1=Math.max(...all.map(x=>x[0])),l0=Math.min(...all.map(x=>x[1])),l1=Math.max(...all.map(x=>x[1]));
- const W=340,H=250,ca=.906,pa=Math.max((a1-a0)*.22,((P.length<2?.13:.07)-(a1-a0))/2),pl=Math.max((l1-l0)*.24,((P.length<2?.18:.1)-(l1-l0))/2);a0-=pa;a1+=pa;l0-=pl;l1+=pl;const k=Math.min(W/((l1-l0)*ca),H/(a1-a0)),cx=(l0+l1)/2,cy=(a0+a1)/2;
+ const W=340,H=250,ca=.906,pa=Math.max((a1-a0)*.22,((P.length<2?.13:.07)-(a1-a0))/2),pl=Math.max((l1-l0)*.24,((P.length<2?.18:.1)-(l1-l0))/2);a0-=pa;a1+=pa;l0-=pl;l1+=pl;const k=Math.min(W/((l1-l0)*ca),H/(a1-a0))*MZ.k,cx=(l0+l1)/2+MZ.dx,cy=(a0+a1)/2+MZ.dy;MZ.kk=k;MZ.ca=ca;
  const X=l=>+(W/2+(l-cx)*ca*k).toFixed(1),Y=a=>+(H/2-(a-cy)*k).toFixed(1);const va0=cy-H/2/k,va1=cy+H/2/k,vl0=cx-W/2/(ca*k),vl1=cx+W/2/(ca*k);
  const own=REG_OWN[r]||(()=>false);
  let g=`<svg viewBox="0 0 ${W} ${H}" class="db-svg tw-svg"><rect width="${W}" height="${H}" class="twbg"/>`,lab='';
@@ -1455,21 +1470,25 @@ function twMap(r,list){const el=$('#cafeMap'),P=list.map((s,i)=>({s,i})).filter(
  LM.forEach(([la,lo,t])=>{const x=X(lo),y=Y(la);if(x<8||x>W-8||y<8||y>H-14)return;g+=`<rect x="${x-2}" y="${y-2}" width="4" height="4" class="lmd"/><text x="${x}" y="${y+11}" text-anchor="middle" class="lmt">${t}</text>`});
  P.forEach(p=>{const x=X(p.s.ll[1]),y=Y(p.s.ll[0]),on=cSel===p.s.id,left=x>W*.62||P.some(o=>{if(o===p)return false;const ox=X(o.s.ll[1]),oy=Y(o.s.ll[0]);return ox>x&&ox-x<70&&Math.abs(oy-y)<14}),nm=(/[A-Za-z]{3}/.test(p.s.n)?p.s.n.replace(/^.*?([A-Za-z][A-Za-z .!']*).*$/,'$1').trim():p.s.n.replace(/[（｜(].*$/,'')).slice(0,16);
   g+=`<g class="rs-pin cfp${on?' on':''}${cSel&&!on?' dim':''}" data-cfsel="${esc(p.s.id)}" style="--cc:${p.s.col}">${on?`<rect x="${x-14}" y="${y-14}" width="28" height="28" class="selr"/>`:''}<rect x="${x-10}" y="${y-10}" width="20" height="20" class="pb"/><text x="${x}" y="${y+4}" text-anchor="middle" class="pn">${p.i+1}</text><text x="${left?x-14:x+14}" y="${y+4}" text-anchor="${left?'end':'start'}" class="twl">${esc(nm)}</text></g>`});
- const km=1/(111*(va1-va0)/H),sk=km>60?1:km>25?2:5;
- g+=`<line x1="8" y1="${H-8}" x2="${(8+sk*km).toFixed(1)}" y2="${H-8}" class="sc"/><text x="8" y="${H-12}" class="st">${sk} km</text><text x="${W-6}" y="12" text-anchor="end" class="st">N ↑</text></svg>`;
- el.innerHTML=g+(cSel?`<div class="db-sel">📍 只看：<b>${esc((list.find(s=>s.id===cSel)||{}).n||'')}</b><button data-cfall="1">✕ 顯示全部</button></div>`:`<div class="db-hint">👆 點數字只看那一家。底圖是行政區界；導航請按店家的「地圖」。</div>`)}
+ const km=1/(111*(va1-va0)/H),sk=km>240?.2:km>100?.5:km>60?1:km>25?2:km>9?5:10;
+ g+=`<line x1="8" y1="${H-8}" x2="${(8+sk*km).toFixed(1)}" y2="${H-8}" class="sc"/><text x="8" y="${H-12}" class="st">${sk<1?sk*1000+' m':sk+' km'}</text><text x="${W-6}" y="12" text-anchor="end" class="st">N ↑</text></svg>`;
+ el.innerHTML=g+(cSel?`<div class="db-sel">📍 只看：<b>${esc((list.find(s=>s.id===cSel)||{}).n||'')}</b><button data-cfall="1">✕ 顯示全部</button></div>`:`<div class="db-hint">👆 點數字只看那一家。店擠在一起時按 ＋ 或兩指放大，放大後可以拖曳；導航請按店家的「地圖」。</div>`)}
 const REG_HINT={fuk:'點地圖上的數字只看那一家。喝過就點店名前的方框打勾；在店裡拿到名片，按「📇 收名片」拍照就會收進名片冊。地圖上的 🏨 是上次住的福岡蒙特利飯店（渡邊通），距離和步行時間從那裡算。營業時間可能異動，出發前請點「地圖」確認。',
  tpe:'名單來自你的「咖啡人物誌」。喝過點店名前的方框打勾，拿到名片按「📇 收名片」。營業時間請點「地圖」確認。想放店家照片：按「🖼️ 網路照片」找圖，長按照片選「拷貝」，回來按「📋 貼上照片」；或存到相簿後按「📷 加照片」。',
  yh:'季節香來自你的「咖啡店口袋清單」。其他想去的店按「＋ 新增咖啡店」。營業時間請點「地圖」確認。',
  khh:'先放了兩家：世界百大的 KEEP、世界烘豆冠軍的握咖啡。其他想去的店按「＋ 新增咖啡店」。營業時間請點「地圖」確認。',
  cyi:'嘉義放的是阿里山一帶的咖啡莊園，資料來自你的「咖啡風土圖鑑」和「嘆息之谷」。莊園多在山區、開放時間不固定，有幾家只開週末，去之前先打電話或看 Google 地圖。',
  tyn:'桃園先放了 TEN PAST TEN。其他想去的店按「＋ 新增咖啡店」填店名（可以貼 Google 地圖連結），加進來後一樣可以打勾、加照片、收名片。營業時間請點「地圖」確認。'};
+function mapCtl(){const el=$('#cafeMap'),svg=el&&el.querySelector('svg');if(!svg)return;let w=el.querySelector('.mz-wrap');if(!w){w=document.createElement('div');w.className='mz-wrap';svg.replaceWith(w);w.appendChild(svg)}
+ w.classList.toggle('zoomed',MZ.k>1.01);w.insertAdjacentHTML('beforeend',`<div class="mz-ctl"><button data-mz="in" aria-label="放大">＋</button><button data-mz="out" aria-label="縮小"${MZ.k<=1.01?' disabled':''}>－</button>${MZ.k>1.01?'<button data-mz="0" aria-label="還原">⟲</button>':''}</div>${MZ.k>1.01?`<div class="mz-lv">${MZ.k.toFixed(1)}×</div>`:''}`)}
+function mapRedraw(){if(reg==='fuk'){try{cafeMap()}catch(e){}}else twMap(reg,regShops(reg));mapCtl()}
+function mapZoom(f,ux,uy){const k=Math.max(1,Math.min(10,MZ.k*f)),r=k/MZ.k;ux=ux||0;uy=uy||0;MZ.dx+=ux/(MZ.ca*MZ.kk)*(1-1/r);MZ.dy-=uy/MZ.kk*(1-1/r);MZ.k=k;if(k<=1.01){MZ.k=1;MZ.dx=MZ.dy=0}mapRedraw()}
 function drawCafes(){const seg=$('#regSeg');if(seg)seg.innerHTML=REGS.map(r=>`<button data-reg="${r[0]}" class="${r[0]===reg?'on':''}">${r[1]}</button>`).join('');
  {const t=$('#regTitle');if(t)t.textContent='☕ '+REGN[reg]+'咖啡店';const h=$('#regHint');if(h)h.textContent=REG_HINT[reg]}
  const done=S.get('cafes',{}),ph=S.get('gphoto',{}),L=regShops(reg);
- if(reg==='fuk'){if(cSel&&!CAFES.some(c=>c.id===cSel))cSel=null;drawFukCafes();if(!cSel)$('#cafes').insertAdjacentHTML('beforeend',L.map((s,i)=>twCard(s,CAFES.length+i+1,done,ph)).join(''));return}
+ if(reg==='fuk'){if(cSel&&!CAFES.some(c=>c.id===cSel))cSel=null;drawFukCafes();if(!cSel)$('#cafes').insertAdjacentHTML('beforeend',L.map((s,i)=>twCard(s,CAFES.length+i+1,done,ph)).join(''));mapCtl();return}
  if(cSel&&!L.some(s=>s.id===cSel))cSel=null;twMap(reg,L);
- $('#cafes').innerHTML=L.length?L.map((s,i)=>[s,i]).filter(([s])=>!cSel||s.id===cSel).map(([s,i])=>twCard(s,i+1,done,ph)).join(''):'<div class="hint" style="text-align:center;padding:18px 8px">這個地區還沒有店。<br>按下面的「＋ 新增咖啡店」加第一家。</div>'}
+ $('#cafes').innerHTML=L.length?L.map((s,i)=>[s,i]).filter(([s])=>!cSel||s.id===cSel).map(([s,i])=>twCard(s,i+1,done,ph)).join(''):'<div class="hint" style="text-align:center;padding:18px 8px">這個地區還沒有店。<br>按下面的「＋ 新增咖啡店」加第一家。</div>';mapCtl()}
 function cardRow(id){const ks=cardKeys(id),ph=S.get('gphoto',{}),at=S.get('cardAt',{})[id],u=ks.length&&ph[ks[0]]&&ph[ks[0]].u;
  return `<div class="kc-row${ks.length?' on':''}">${u?`<img src="${u}" alt="名片" data-zoom="${ks[0]}">`:`<span class="kc-ph">📇</span>`}
   <div class="kc-tx"><b>${ks.length?'名片已收集':'還沒有這家的名片'}</b>${ks.length?esc((at||'')+(beansOf(id).length?'・豆卡 '+beansOf(id).length+' 張':'')):(beansOf(id).length?'豆卡 '+beansOf(id).length+' 張':'在店裡拿到就拍下來')}</div>
@@ -1564,7 +1583,7 @@ function cfFeat(c){const f=CFX[c.id];if(!f)return '';const st=f.g?Math.round(f.g
  ${f.w?`<div class="cfx-w">⚠️ ${esc(f.w)}</div>`:''}</div>`}
 function cafeMap(){const el=$('#cafeMap');if(!el)return;const P0=CAFES.map((c,i)=>({c,i,ll:CFX[c.id]&&CFX[c.id].ll})).filter(p=>p.ll),P=P0.filter(p=>llKm(p.ll,HOTEL_LL)<2.5),FAR=P0.filter(p=>!P.includes(p));
  const all=P.map(p=>p.ll).concat([HOTEL_LL]);let a0=Math.min(...all.map(x=>x[0])),a1=Math.max(...all.map(x=>x[0])),l0=Math.min(...all.map(x=>x[1])),l1=Math.max(...all.map(x=>x[1]));
- const W=340,H=260,ca=.835,pa=(a1-a0)*.15+.0015,pl=(l1-l0)*.25+.004;a0-=pa;a1+=pa;l0-=pl;l1+=pl;const k=Math.min(W/((l1-l0)*ca),H/(a1-a0)),cx=(l0+l1)/2,cy=(a0+a1)/2;
+ const W=340,H=260,ca=.835,pa=(a1-a0)*.15+.0015,pl=(l1-l0)*.25+.004;a0-=pa;a1+=pa;l0-=pl;l1+=pl;const k=Math.min(W/((l1-l0)*ca),H/(a1-a0))*MZ.k,cx=(l0+l1)/2+MZ.dx,cy=(a0+a1)/2+MZ.dy;MZ.kk=k;MZ.ca=ca;
  const X=l=>(W/2+(l-cx)*ca*k).toFixed(1),Y=a=>(H/2-(a-cy)*k).toFixed(1);const va0=cy-H/2/k,va1=cy+H/2/k,vl0=cx-W/2/(ca*k),vl1=cx+W/2/(ca*k);
  let g=`<svg viewBox="0 0 ${W} ${H}" class="db-svg"><rect width="${W}" height="${H}" class="sea"/>`;
  try{geoDec().filter(m=>!(m.bb[0]>va1||m.bb[1]<va0||m.bb[2]>vl1||m.bb[3]<vl0)).forEach(m=>{g+=`<path class="land pf${m.pf}" d="${m.R.map(r=>'M'+r.map(p=>X(p[1])+' '+Y(p[0])).join('L')+'Z').join('')}"/>`})}catch(e){}
@@ -1873,7 +1892,7 @@ $('#cafes').addEventListener('click',e=>{const d=e.target.closest('[data-xdel]')
  window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
  seg.addEventListener('touchmove',e=>{if(drag&&e.cancelable)e.preventDefault()},{passive:false});
  seg.addEventListener('contextmenu',e=>e.preventDefault());
- seg.addEventListener('click',e=>{if(skip||drag)return;const b=e.target.closest('[data-reg]');if(!b||b.dataset.reg===reg)return;reg=b.dataset.reg;S.set('reg',reg);cSel=null;drawCafes()})})();
+ seg.addEventListener('click',e=>{if(skip||drag)return;const b=e.target.closest('[data-reg]');if(!b||b.dataset.reg===reg)return;reg=b.dataset.reg;S.set('reg',reg);cSel=null;MZ.k=1;MZ.dx=MZ.dy=0;drawCafes()})})();
 
 /* ---------- 新增咖啡店 ---------- */
 function xsOpen(r){$('#xsReg').innerHTML=REGS.map(x=>`<option value="${x[0]}"${x[0]===(r||reg)?' selected':''}>${x[1]}</option>`).join('');['#xsName','#xsArea','#xsMap','#xsNote'].forEach(i=>$(i).value='');$('#xsModal').classList.add('on');document.body.classList.add('cl-lock');setTimeout(()=>$('#xsName').focus(),60)}
@@ -1955,6 +1974,32 @@ async function pastePhoto(id){const fail='沒辦法直接貼上：請把照片�
    const u=await photoFrom(await it.getType(t),640,.82);setPhotos([[photoTargets(id,1)[0],u]]);return}
   toast('剪貼簿裡沒有照片：先在網頁上長按照片選「拷貝」')}catch(e){toast(fail)}}
 $('#cafes').addEventListener('click',e=>{const b=e.target.closest('[data-paste]');if(b)pastePhoto(b.dataset.paste)});
+
+/* ---------- 地圖縮放／平移：＋－按鈕、兩指縮放；放大後單指拖曳 ---------- */
+(function(){const el=$('#cafeMap'),P=new Map();let g=null,moved=false;
+ const svgOf=()=>el.querySelector('.mz-wrap svg');
+ el.addEventListener('click',e=>{const b=e.target.closest('[data-mz]');if(b){e.stopPropagation();const m=b.dataset.mz;if(m==='0'){MZ.k=1;MZ.dx=MZ.dy=0;mapRedraw()}else mapZoom(m==='in'?1.7:1/1.7);return}
+  if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+ el.addEventListener('pointerdown',e=>{if(e.target.closest('.mz-ctl'))return;const svg=svgOf();if(!svg||!svg.contains(e.target))return;P.set(e.pointerId,[e.clientX,e.clientY]);
+  if(P.size===1){moved=false;g={x0:e.clientX,y0:e.clientY,tx:0,ty:0,f:1,d0:0,mx:0,my:0}}
+  if(P.size===2){const a=[...P.values()];g.d0=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);g.mx=(a[0][0]+a[1][0])/2;g.my=(a[0][1]+a[1][1])/2;g.x0=g.mx-g.tx;g.y0=g.my-g.ty}});
+ window.addEventListener('pointermove',e=>{if(!g||!P.has(e.pointerId))return;P.set(e.pointerId,[e.clientX,e.clientY]);const svg=svgOf();if(!svg)return;const a=[...P.values()];
+  if(P.size>=2&&g.d0){const d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),mx=(a[0][0]+a[1][0])/2,my=(a[0][1]+a[1][1])/2;g.f=Math.max(1/MZ.k,Math.min(10/MZ.k,d/g.d0));g.tx=mx-g.x0;g.ty=my-g.y0;g.mx=mx;g.my=my;moved=true}
+  else if(P.size===1&&MZ.k>1.01&&!g.d0){g.tx=a[0][0]-g.x0;g.ty=a[0][1]-g.y0;if(Math.hypot(g.tx,g.ty)>6)moved=true}
+  else return;
+  const r=svg.getBoundingClientRect.call(svg.parentNode);const ox=g.d0?g.mx-g.tx-r.left:r.width/2,oy=g.d0?g.my-g.ty-r.top:r.height/2;
+  svg.style.transformOrigin=`${ox}px ${oy}px`;svg.style.transform=`translate(${g.tx}px,${g.ty}px) scale(${g.f})`});
+ const end=e=>{if(!P.has(e.pointerId))return;P.delete(e.pointerId);if(P.size||!g)return;const svg=svgOf(),G=g;g=null;if(!svg||!moved){if(svg)svg.style.transform='';return}
+  const r=svg.parentNode.getBoundingClientRect(),u=340/r.width; // 畫面 px → viewBox 單位
+  // 先平移，再以手指中心為準縮放
+  MZ.dx-=G.tx*u/(MZ.ca*MZ.kk);MZ.dy+=G.ty*u/MZ.kk;
+  if(G.d0&&Math.abs(G.f-1)>.03){mapZoom(G.f,(G.mx-r.left-r.width/2)*u,(G.my-r.top-r.height/2)*u)}else mapRedraw();
+  setTimeout(()=>moved=false,350)};
+ window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end)})();
+
+/* ---------- 整個頁面不要被兩指放大（只有地圖和裁切畫面可以縮放） ---------- */
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
 
 /* ---------- 分頁 ---------- */
 const VIEWS=['shops','jp','cup','cards'];
