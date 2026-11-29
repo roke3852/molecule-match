@@ -101,7 +101,8 @@ svg.ic{width:1.15em;height:1.15em;vertical-align:-.2em;flex:none;filter:drop-sha
 .of-b{height:8px;border-radius:99px;background:#eee9dd;overflow:hidden}.of-b i{display:block;height:100%;background:var(--pc);border-radius:99px;opacity:.55}.of-r.w .of-b i{opacity:1}
 .of-v{text-align:right;font-variant-numeric:tabular-nums;min-width:86px}.of-v small{display:inline-block;min-width:44px;margin-left:4px;font-size:10.5px;font-weight:400;color:var(--muted)}
 .li-all{font-size:12.5px;line-height:1.6;background:#faf8f3;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:10px 0}
-.li-ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.li-ctl select,#liQ{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:9px 10px;border:1px solid #d8d0bf;border-radius:10px;background:#fff;color:inherit}
+.li-ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.of-sel{margin-bottom:4px}.li-h small{font-size:11px;color:var(--muted);font-weight:400}.li-v .li-h{flex-wrap:wrap}
+.li-ctl select,.of-sel,#liQ{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:9px 10px;border:1px solid #d8d0bf;border-radius:10px;background:#fff;color:inherit}
 .li-sum{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:13px;margin:8px 0}.li-sum span{font-size:11.5px;padding:2px 8px;border-radius:99px;border:1px solid var(--pc);color:var(--pc);font-weight:700}
 .li-v{border-top:1px solid var(--line);padding:8px 0 5px}.li-h{display:flex;gap:6px;align-items:center;margin-bottom:2px}.li-h b{font-size:14.5px}
 .li-h em{font-style:normal;font-size:10.5px;padding:1px 7px;border-radius:99px;background:#ebe8e1;color:#6b6878}.li-h em.t{background:#fff4cf;color:#a8700f}
@@ -490,8 +491,18 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px 0 30px}
   <div class="card">
     <h2>官方開票結果</h2>
     <div class="note">資料來自<a href="https://vote.cec.gov.tw/2026-local/zh-TW/indexP.html" target="_blank" rel="noopener">中選會計票資訊查詢網站</a>（資料時間 11/29 00:21）。◎ 是計票結果的當選註記，正式當選名單以各選委會公告為準。</div>
-    <div class="seg" id="ofSeg"><button data-o="cm" class="on">22 縣市長</button><button data-o="li">村里長（7,781）</button></div>
+    <div class="seg" id="ofSeg"><button data-o="cm" class="on">縣市長</button><button data-o="co">議員</button><button data-o="td">鄉鎮市長</button><button data-o="li">村里長</button></div>
     <div id="ofCmBox"><div id="ofCm"></div></div>
+    <div id="ofCoBox" hidden>
+      <div class="li-all">全國直轄市與縣市議員共 919 席：國民黨 344、民進黨 309、無黨籍 220、民眾黨 34、其他政黨 12（時代力量 5、勞動黨 2、親民黨 2、新黨 1、社會民主黨 1、台聯黨 1）。</div>
+      <select id="coC" class="of-sel" aria-label="縣市"></select>
+      <div class="li-sum" id="coSum"></div><div id="coOut"></div>
+    </div>
+    <div id="ofTdBox" hidden>
+      <div class="li-all">全國鄉鎮市長與直轄市原住民區長共 204 位：無黨籍 104、國民黨 66、民進黨 34。</div>
+      <select id="tdC" class="of-sel" aria-label="縣市"></select>
+      <div class="li-sum" id="tdSum"></div><div id="tdOut"></div>
+    </div>
     <div id="ofLiBox" hidden>
       <div class="li-all">全國 7,781 個村里：無黨籍 6,785、國民黨 805、民進黨 173、民眾黨 2、其他政黨 7；同額競選 3,190 個；同票待抽籤 9 個；2 個計票尚未完成（新北市永和區永成里、嘉義縣太保市安仁里）。</div>
       <div class="li-ctl"><select id="liC" aria-label="縣市"></select><select id="liD" aria-label="鄉鎮市區"></select></div>
@@ -571,7 +582,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px 0 30px}
   </div>
 </div>
 </main>
-<footer>2026 九合一選情圖鑑 v2.44・Made by <b>Jim Lu</b></footer>
+<footer>2026 九合一選情圖鑑 v2.45・Made by <b>Jim Lu</b></footer>
 
 <script>
 const P={K:{n:'國民黨',c:'var(--kmt)',l:'var(--kmt-l)'},D:{n:'民進黨',c:'var(--dpp)',l:'var(--dpp-l)'},T:{n:'民眾黨',c:'var(--tpp)',l:'var(--tpp-l)'},I:{n:'無黨籍',c:'var(--ind)',l:'var(--ind-l)'}};
@@ -1491,8 +1502,21 @@ document.querySelectorAll('#ntabs button').forEach(b=>b.onclick=()=>{gon(b.datas
     load(c,draw)}
   selC.onchange=()=>{q.value='';setC(selC.value)};selD.onchange=()=>{q.value='';draw()};q.oninput=draw;
   const seg=document.getElementById('ofSeg');let inited=false;
-  function show(k){seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.o===k));document.getElementById('ofCmBox').hidden=k!=='cm';document.getElementById('ofLiBox').hidden=k!=='li';
+  function show(k){seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.o===k));document.getElementById('ofCmBox').hidden=k!=='cm';document.getElementById('ofLiBox').hidden=k!=='li';document.getElementById('ofCoBox').hidden=k!=='co';document.getElementById('ofTdBox').hidden=k!=='td';if(k==='co'||k==='td')xInit();
     if(k==='li'&&!inited){inited=true;setC('65000','永和區')}}
+  const X2={"co":{"63000":[61,28,23,6,2,2],"65000":[68,30,31,3,4,0],"68000":[65,30,24,2,9,0],"66000":[65,28,29,3,5,0],"67000":[57,15,26,1,14,1],"64000":[65,26,33,0,6,0],"10004":[37,17,7,4,5,4],"10005":[38,10,8,1,19,0],"10007":[55,26,16,3,10,0],"10008":[37,13,8,0,16,0],"10009":[45,8,13,2,22,0],"10010":[37,7,21,0,9,0],"10013":[55,19,16,0,20,0],"10002":[34,12,14,0,7,1],"10015":[33,14,6,1,12,0],"10014":[30,17,3,0,10,0],"10016":[19,2,4,0,13,0],"09020":[19,4,1,1,13,0],"09007":[9,5,0,0,4,0],"10017":[32,13,11,2,5,1],"10018":[35,12,9,5,6,3],"10020":[23,8,6,0,9,0]},"td":{"65000":[1,0,0,0,1,0],"68000":[1,0,0,0,1,0],"66000":[1,0,0,0,1,0],"64000":[3,0,0,0,3,0],"10004":[13,9,1,0,3,0],"10005":[18,3,0,0,15,0],"10007":[26,8,1,0,17,0],"10008":[13,9,1,0,3,0],"10009":[20,2,5,0,13,0],"10010":[18,1,9,0,8,0],"10013":[33,5,8,0,20,0],"10002":[12,4,7,0,1,0],"10015":[13,5,0,0,8,0],"10014":[16,11,0,0,5,0],"10016":[6,1,2,0,3,0],"09020":[6,4,0,0,2,0],"09007":[4,4,0,0,0,0]}},coC=document.getElementById('coC'),tdC=document.getElementById('tdC');let xi=false;
+  const chips=(a,unit)=>[['K',a[1]],['D',a[2]],['T',a[3]],['I',a[4]],['O',a[5]]].filter(x=>x[1]).map(x=>`<span style="--pc:${pc(x[0])}">${x[0]==='O'?'其他政黨':pn(x[0])} ${x[1]}</span>`).join('');
+  const crow=(c,mx,tot)=>`<div class="of-r${c[3]===1||c[3]===4?' w':''}" style="--pc:${pc(c[1])}"><span class="of-n">${c[3]===1?'<i>◎</i>':c[3]===4?'<i>●</i>':c[3]===2?'<i>?</i>':''}${c[0]}<small>${pn(c[1])}</small></span><span class="of-b"><i style="width:${(c[2]/mx*100||0).toFixed(1)}%"></i></span><span class="of-v">${c[2].toLocaleString()}<small>${(c[2]/tot*100).toFixed(1)}%</small></span></div>`;
+  const blk=(h,sub,cs,url,inc)=>{const mx=Math.max(...cs.map(c=>c[2]))||1,tot=cs.reduce((a,c)=>a+c[2],0)||1;return `<div class="li-v"><div class="li-h"><b>${h}</b>${sub}${inc?'<em class="t">計票未完成</em>':''}<a href="https://vote.cec.gov.tw/2026-local/zh-TW/${url}.html" target="_blank" rel="noopener" style="margin-left:auto;font-size:11.5px;text-decoration:none">中選會 ›</a></div>`+cs.map(c=>crow(c,mx,tot)).join('')+'</div>'};
+  function drawCo(){const d=LI.x;if(!d)return;const c=coC.value,a=X2.co[c];document.getElementById('coSum').innerHTML=`<b>${coC.selectedOptions[0].text}</b>：${a[0]} 席`+chips(a);
+    document.getElementById('coOut').innerHTML=d.co[c].map(y=>blk(y[0],`<em>應選 ${y[2]}</em>${y[1]?`<small>${y[1]}</small>`:''}`,y[3],y[4],y[5])).join('')+'<div class="note">● 是婦女保障名額當選。得票率為該選舉區內各候選人得票占比。</div>'}
+  function drawTd(){const d=LI.x;if(!d)return;const c=tdC.value,a=X2.td[c];document.getElementById('tdSum').innerHTML=`<b>${tdC.selectedOptions[0].text}</b>：${a[0]} 位`+chips(a);
+    document.getElementById('tdOut').innerHTML=d.td[c].map(y=>blk(y[0],y[1].length===1?'<em>同額競選</em>':'',y[1],'TD/'+y[2],y[3])).join('')}
+  function xInit(){if(xi)return;xi=true;coC.innerHTML=M.idx.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('');coC.value='65000';
+    tdC.innerHTML=M.idx.filter(x=>X2.td[x[0]]).map(x=>`<option value="${x[0]}">${x[1]}${/市$/.test(x[1])&&x[0]>'6'?'（原住民區）':''}</option>`).join('');
+    coC.onchange=drawCo;tdC.onchange=drawTd;
+    const fail=()=>{['coOut','tdOut'].forEach(i=>document.getElementById(i).innerHTML=`<div class="note">這個版本載不到資料，請到 <a href="${CEC}" target="_blank" rel="noopener">中選會計票網站</a> 查詢。</div>`)};
+    if(LI.x){drawCo();drawTd();return}(wait.x=wait.x||[]).push(()=>{drawCo();drawTd()});const sc=document.createElement('script');sc.src='li/x.js';sc.onerror=fail;document.head.appendChild(sc)}
   seg.querySelectorAll('button').forEach(b=>b.onclick=()=>show(b.dataset.o));
   // 用官方完整票數更新開票頁
   try{M.cm.forEach(([code,nm,cs])=>{const r=RES[nm];if(!r)return;const known=(N[nm]||[]).map(x=>x[1]).concat(Object.keys(r.v));const v={};
