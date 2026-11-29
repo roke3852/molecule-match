@@ -223,9 +223,11 @@ details.src a{color:var(--s1)}
 .ecot b{display:block;font-size:11.5px;color:var(--muted);font-weight:600}.ecot .v{font:700 15px var(--sans);margin:2px 0}
 .ecot .nx{border-color:var(--s1);background:color-mix(in srgb,var(--s1) 7%,transparent)}
 .ecotime{font:600 12px var(--mono);background:var(--grid);border-radius:6px;padding:3px 8px;display:inline-block;margin:6px 0 0}
-.ecoup{display:grid;grid-template-columns:86px 1fr;gap:4px 10px;font-size:13.5px}.ecoup div:nth-child(odd){font:600 12px var(--mono);color:var(--muted);padding-top:2px}
-.ecoup a{color:var(--fg);text-decoration:none;border-bottom:1px dotted var(--s1)}
+.ecoup{font-size:13.5px}.ecorow{display:grid;grid-template-columns:86px 1fr;gap:10px;padding:3px 4px;margin:0 -4px;border-radius:6px;cursor:pointer}.ecorow>div:first-child{font:600 12px var(--mono);color:var(--muted);padding-top:2px}.ecorow.sel{background:color-mix(in srgb,var(--s1) 12%,transparent);font-weight:700}.ecorow.dim{opacity:.45}
+.ecoup a{color:var(--fg);text-decoration:none;border-bottom:1px dotted var(--s1);pointer-events:none}
 .coyoy{display:grid;grid-template-columns:96px 1fr 54px;gap:8px;align-items:center;font-size:12.5px;padding:3px 0;cursor:pointer}
+.coyoy.sel{background:color-mix(in srgb,var(--s1) 12%,transparent);border-radius:6px;font-weight:700}.coyoy.dim{opacity:.45}
+.cosel{display:flex;align-items:center;gap:8px;margin:-4px 0 10px;font-size:14px}.cosel b{flex:1}
 .coyoy i{display:block;height:12px;border-radius:0 6px 6px 0;background:var(--s1)}.coyoy i.neg{background:var(--bear)}.coyoy b{text-align:right;font:600 12px var(--mono)}
 /* 我的 */
 .f{width:100%;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:10px;padding:9px 10px;font:15px var(--sans);margin:4px 0 8px}
@@ -2272,7 +2274,7 @@ function glBuild(){
   const asc=ks.filter(k=>/^[\x00-\x7f]+$/.test(k)).map(esc_),cjk=ks.filter(k=>!/^[\x00-\x7f]+$/.test(k)).map(esc_);
   GLRE=new RegExp(`((?<![A-Za-z0-9&\\-])(?:${asc.join("|")})(?![A-Za-z0-9\\-])|${cjk.join("|")})`,"g");
 }
-const GL_SKIP="svg,button,a,script,style,input,textarea,select,.chip,[data-gl],.gl-pop,summary,.ix,.day,.aip2";
+const GL_SKIP="svg,button,a,script,style,input,textarea,select,.chip,[data-gl],.gl-pop,summary,.ix,.day,.aip2,.coyoy,.ecorow";
 /* 導覽員對白：打字完成後把名詞加底線（點了跳解釋，不會跳下一句） */
 function glLine(el){try{if(!el||typeof GL==="undefined")return;if(!GLRE)glBuild();const t=el.textContent,used=new Set();GLRE.lastIndex=0;let m,last=0,frag=null;
   while((m=GLRE.exec(t))){const key=GLMAP[m[0]];if(!key||used.has(key))continue;used.add(key);frag=frag||document.createDocumentFragment();
@@ -2351,7 +2353,8 @@ applyFold();
 <div class="jl-sig" style="text-align:center;font-size:11px;line-height:1.4;letter-spacing:.08em;opacity:.6;padding:14px 12px;color:inherit;font-family:inherit">Made by <b style="font-weight:700">Jim Lu</b></div>
 <script>/*offline*/if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});
 /* ---------- 公司・數據分頁 ---------- */
-let coG=LS.get("cog","all");
+let coG=LS.get("cog","all"),coSel=null;
+const coId=c=>c.tk==="未上市"?c.n.replace(/\W/g,""):c.tk;
 const COG={all:"全部",core:"AI 核心",hw:"硬體與雲端",wk:"這週財報",pvt:"未上市"};
 const ECOG={job:["👷","就業"],inf:["🔥","通膨"],biz:["🏭","景氣與消費"],house:["🏠","房市"],fed:["🏦","聯準會"]};
 function usd(v){if(v==null)return"—";const a=Math.abs(v)*10;return(v<0?"−":"")+(a>=10000?fmt(a/10000,2)+" 兆":fmt(a,a>=100?0:1)+" 億")+"美元"}
@@ -2366,17 +2369,18 @@ function coCard(c){const q=c.q,num=c.seg.length&&typeof c.seg[0][1]==="number",m
   <div class="why"><b>和這次大事的關係</b>${esc(c.note)}</div>
   <div class="conx">下次財報：<b>${esc(c.nx||"尚未公布")}</b></div>
   <details class="src"><summary>資料來源（${c.src.length}）</summary>${c.src.map(x=>`<div><a href="${x[1]}" target="_blank" rel="noopener">${esc(x[0])}</a></div>`).join("")}</details></div>`}
-function renderCo(){const L=CO.filter(c=>coG==="all"||(coG==="wk"?c.wk:c.g===coG));
+function renderCo(){const L=coSel?CO.filter(c=>coId(c)===coSel):CO.filter(c=>coG==="all"||(coG==="wk"?c.wk:c.g===coG));
   const yy=CO.filter(c=>c.q.yoy!=null).sort((a,b)=>b.q.yoy-a.q.yoy),lg=v=>Math.log10(1+Math.max(0,v)),mx=lg(yy[0].q.yoy);
-  $("#dbCo").innerHTML=`<div class="card"><h2>🏢 焦點公司：背景與財務</h2><div style="font-size:12px;color:var(--faint);margin-top:2px">股價、市值為 ${CO_D}。點公司名稱跳到那張卡片</div>
-   <div class="fig"><div class="t">最新一季營收年增率</div><div class="s">長條用對數比例（成長太快的公司差距太大）；未上市公司為公司自報或媒體報導</div>${yy.map(c=>`<div class="coyoy" data-cojump="${c.tk==="未上市"?c.n.replace(/\W/g,""):c.tk}"><span>${esc(c.n.split(/[（ ]/)[0])}</span><i style="width:${Math.max(3,lg(c.q.yoy)/mx*100)}%"></i><b>+${fmt(c.q.yoy,0)}%</b></div>`).join("")}</div></div>
-   <div class="chips">${Object.entries(COG).map(([k,v])=>`<button class="chip${coG===k?" on":""}" data-cog="${k}">${v}</button>`).join("")}</div>${L.map(coCard).join("")}
+  $("#dbCo").innerHTML=`<div class="card"><h2>🏢 焦點公司：背景與財務</h2><div style="font-size:12px;color:var(--faint);margin-top:2px">股價、市值為 ${CO_D}。點長條只看那家公司，再點一次看全部</div>
+   <div class="fig"><div class="t">最新一季營收年增率</div><div class="s">長條用對數比例（成長太快的公司差距太大）；未上市公司為公司自報或媒體報導</div>${yy.map(c=>`<div class="coyoy${coSel?(coSel===coId(c)?" sel":" dim"):""}" data-cosel="${coId(c)}"><span>${esc(c.n.split(/[（ ]/)[0])}</span><i style="width:${Math.max(3,lg(c.q.yoy)/mx*100)}%"></i><b>+${fmt(c.q.yoy,0)}%</b></div>`).join("")}</div></div>
+   <div class="chips">${Object.entries(COG).map(([k,v])=>`<button class="chip${!coSel&&coG===k?" on":""}" data-cog="${k}">${v}</button>`).join("")}</div>${coSel?`<div class="cosel">只看 <b>${esc(L[0].n)}</b><button class="chip" data-cosel="">✕ 看全部</button></div>`:""}${L.map(coCard).join("")}
    <p class="disc">財務數字取自各公司財報與公開報導；非投資建議。</p>`}
+let ecoSel=null;
 function renderEco(){const up=ECO.filter(e=>e.next&&e.next.date).slice().sort((a,b)=>a.next.date<b.next.date?-1:1);
   $("#dbEco").innerHTML=`<div class="card"><h2>📊 美國定期公布的經濟數據</h2><div style="font-size:12px;color:var(--faint);margin-top:2px">這些數字決定聯準會要不要升息，所以會讓股市大動。台北時間為冬令時間（11 月初到 3 月初），夏令時間各早 1 小時</div>
-   <div class="fig"><div class="t">接下來依序公布</div><div class="ecoup">${up.map(e=>`<div>${esc(e.next.tw.replace(/（.*/,""))} ${esc((e.next.tw.match(/（.）/)||[""])[0])}</div><div><a href="#" data-ecojump="${e.k}">${esc(e.n.replace(/（.*）/,""))}</a> <span style="color:var(--faint);font-size:12px">${esc(e.next.per)}${e.next.cons?"・預估 "+esc(e.next.cons):""}</span></div>`).join("")}</div></div>
+   <div class="fig"><div class="t">接下來依序公布</div><div class="s">點一項只看那個數據，再點一次看全部</div><div class="ecoup">${up.map(e=>`<div class="ecorow${ecoSel?(ecoSel===e.k?" sel":" dim"):""}" data-ecosel="${e.k}"><div>${esc(e.next.tw.replace(/（.*/,""))} ${esc((e.next.tw.match(/（.）/)||[""])[0])}</div><div><a href="#">${esc(e.n.replace(/（.*）/,""))}</a> <span style="color:var(--faint);font-size:12px">${esc(e.next.per)}${e.next.cons?"・預估 "+esc(e.next.cons):""}</span></div></div>`).join("")}</div></div>
    <div class="why"><b>怎麼看（現在的環境）</b>聯準會正在升息，所以「數據太熱」（就業、物價高於預期）通常讓股市跌、美元漲；數據溫和放緩反而是好消息。數據公布當下股市常大起大落，台股要到隔天開盤才反應。</div></div>
-   ${Object.entries(ECOG).map(([g,[ic,lab]])=>`<div class="meta" style="margin:14px 0 6px;font-size:14px;font-weight:700;color:var(--fg)">${ic} ${lab}</div>`+ECO.filter(e=>e.g===g).map(e=>`<div class="card" id="eco-${e.k}"><div class="ecohd"><div class="ic">${ic}</div><div><h2>${esc(e.n)}</h2><small>${esc(e.en)}・${esc(e.org)}・${esc(e.freq)}</small></div></div>
+   ${ecoSel?`<div class="cosel">只看 <b>${esc(ECO.find(e=>e.k===ecoSel).n)}</b><button class="chip" data-ecosel="">✕ 看全部</button></div>`:""}${Object.entries(ECOG).filter(([g])=>!ecoSel||ECO.find(e=>e.k===ecoSel).g===g).map(([g,[ic,lab]])=>`<div class="meta" style="margin:14px 0 6px;font-size:14px;font-weight:700;color:var(--fg)">${ic} ${lab}</div>`+ECO.filter(e=>e.g===g&&(!ecoSel||e.k===ecoSel)).map(e=>`<div class="card" id="eco-${e.k}"><div class="ecohd"><div class="ic">${ic}</div><div><h2>${esc(e.n)}</h2><small>${esc(e.en)}・${esc(e.org)}・${esc(e.freq)}</small></div></div>
     <div class="ecotime">⏰ ${esc(e.when)} ＝ ${esc(e.tw)}</div>
     <p style="font-size:14px;margin:8px 0 0">${esc(e.what)}</p>
     <div class="ecot"><div><b>最新（${esc(e.last.per)}・${esc(e.last.date.slice(5).replace("-","/"))}）</b><div class="v">${esc(e.last.val)}</div>${e.last.prev?`<div class="d" style="font-size:12px;color:var(--muted)">前值 ${esc(e.last.prev)}</div>`:""}${e.last.cons?`<div style="font-size:12px;color:var(--muted)">當時預估 ${esc(e.last.cons)}</div>`:""}</div>
@@ -2387,9 +2391,10 @@ function renderEco(){const up=ECO.filter(e=>e.next&&e.next.date).slice().sort((a
 function setDbSub(k){LS.set("dbsub",k);document.querySelectorAll("#dbSub .chip").forEach(b=>b.classList.toggle("on",b.dataset.dbsub===k));$("#dbCo").style.display=k==="co"?"":"none";$("#dbEco").style.display=k==="eco"?"":"none"}
 document.addEventListener("click",e=>{const t=e.target;
   const s=t.closest("[data-dbsub]");if(s){setDbSub(s.dataset.dbsub);window.scrollTo(0,0);return}
-  const g=t.closest("[data-cog]");if(g){coG=g.dataset.cog;LS.set("cog",coG);renderCo();return}
+  const g=t.closest("[data-cog]");if(g){coG=g.dataset.cog;coSel=null;LS.set("cog",coG);renderCo();return}
+  const cs=t.closest("[data-cosel]");if(cs){const v=cs.dataset.cosel,y=window.scrollY;coSel=v&&coSel!==v?v:null;renderCo();window.scrollTo(0,y);return}
   const j=t.closest("[data-cojump]");if(j){if(coG!=="all"){coG="all";renderCo()}const el=document.getElementById("co-"+j.dataset.cojump);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});return}
-  const k=t.closest("[data-ecojump]");if(k){e.preventDefault();const el=document.getElementById("eco-"+k.dataset.ecojump);if(el)el.scrollIntoView({behavior:"smooth",block:"start"});return}});
+  const k=t.closest("[data-ecosel]");if(k){e.preventDefault();const v=k.dataset.ecosel,y=window.scrollY;ecoSel=v&&ecoSel!==v?v:null;renderEco();window.scrollTo(0,y);return}});
 renderCo();renderEco();setDbSub(LS.get("dbsub","co"));
 </script>
 <div id="glBg"></div><div id="glPop"></div>
