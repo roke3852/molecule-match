@@ -1453,7 +1453,7 @@ window.BGM=(()=>{
     <div class="err" id="tErr"></div>
   </div>
   <button class="t-more" id="tMore" type="button" aria-label="咖啡宇宙：更多咖啡 App 與遊戲">咖啡宇宙</button>
-  <div class="t-foot">© 2026 Jim Lu　ver. 12.12</div>
+  <div class="t-foot">© 2026 Jim Lu　ver. 13.0</div>
 </div>
 <nav class="modes" aria-label="導覽"><div class="in">
   <button class="homebtn" id="homeBtn" type="button" hidden>‹ 主選單</button>
@@ -3630,6 +3630,7 @@ function bnToRecipe(b,beans){
   const dshort=String(b.dripper||'').replace(/不鏽鋼|樹脂|陶瓷|（.*?）/g,'').trim();
   const meth=String(b.method||'').replace(/（.*?）/g,'').trim();
   return {p,name:[meth||dshort,gtxt,(+b.temp||'')+'°C'].filter(Boolean).join('・').slice(0,24),dshort};}
+window.BN={plan:bnPlan,grinder:bnGrinder,dripper:bnDripper,G:()=>GRINDERS};
 async function bnFetch(){let d=null;try{d=JSON.parse(localStorage.getItem(BN_KEY)||'null');}catch(e){}
   if(!d||!Array.isArray(d.brews)||!d.brews.length){try{const r=await fetch('../brew-notes/inbox.json',{cache:'no-store'});if(r.ok)d=await r.json();}catch(e){}}
   return d&&Array.isArray(d.brews)?d:null;}
@@ -10376,6 +10377,7 @@ if(window.PREF){PREF.bar('gcPref',()=>$('gxChart'));PREF.on(()=>render());
 .cc-stp{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:10px}.cc-stp button{font:inherit;font-size:17px;min-width:34px;min-height:38px;border:0;background:transparent;color:var(--ink);cursor:pointer}.cc-stp button:disabled{opacity:.25}.cc-stp b{font-size:13.5px;color:var(--accent);white-space:nowrap}
 .cc-tip{font-size:12px;color:var(--muted);font-weight:400}.cc-chart .orea-dot{cursor:pointer}.cc-att{border:1px solid #f0c040;border-radius:12px;padding:8px 11px;margin:6px 0}.cc-att .ok{color:#5ec98c;font-weight:700;font-size:13px}.cc-att .ng{color:#d9625e;font-weight:700;font-size:13px}.cc-ap{margin:4px 0;font-size:14px}
 .cc-atl{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}.cc-atl button{font:inherit;font-size:13px;min-width:38px;min-height:36px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer}.cc-atl button.bx{border-color:#5ec98c;color:#5ec98c}.cc-atl button.sv{border-color:#5ec98c;background:rgba(94,201,140,.18);color:#5ec98c;font-weight:700}.cc-atl button[aria-pressed=true]{border-color:#f0c040;background:#f0c040;color:#2a1d08;font-weight:800}
+.cc-miss{border-style:dashed;border-color:#e8b04a}.cc-miss small{color:#e8b04a}.cc-svb label{display:flex;flex-direction:column;font-size:13px;color:var(--muted)}.cc-real{border:1px solid #6fa8dc;border-radius:12px;padding:8px 11px;margin:8px 0;font-size:13.5px}.cc-real p{margin:4px 0}.cc-rl{display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--muted);margin-top:6px}
 .cc-jt{display:flex;flex-direction:column;gap:2px}.cc-jt>b{font-size:16px}.cc-cups{display:flex;gap:2px;align-items:center;flex-wrap:wrap}.cc-ch svg{flex:none}.cc-ch .cc-jarsvg{margin-left:auto}
 .cc-jar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13.5px;margin:10px 0 6px}.cc-jar span{color:var(--muted)}.cc-jar button,.cc-hb,.cc-reset{font:inherit;font-size:13.5px;padding:8px 12px;border-radius:10px;border:1px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer}
 .cc-go{width:100%;font:inherit;font-size:17px;font-weight:800;padding:13px;border-radius:14px;border:0;background:var(--accent);color:#1a1512;cursor:pointer}.cc-go:disabled{opacity:.4}
@@ -10415,8 +10417,90 @@ ST=Object.assign({dr:'v60',cur:null,jar:{},coin:1500,tr:{},tries:{},blind:false,
 const save=()=>{try{localStorage.setItem(CK,JSON.stringify(ST));}catch(e){}};
 let tab='play',msg='',busy=false,tplOpen=false,svOpen=false,selA=-1,attSv=false;
 const B=id=>BEANS.find(b=>b.id===id),K=(c,d)=>c.b+'|'+d,drName=d=>(DRIPPER[d]||{name:d}).name.replace(/（.*$/,'');
+// ===== 我的豆子：從沖煮筆記帶入，依產地、品種、處理法、烘焙度、風味推薦目標 =====
+const BASEN=CH.length,BNK='brewlog-v1';
+const bnAll=()=>{try{const d=JSON.parse(localStorage.getItem(BNK)||'null');return d&&Array.isArray(d.beans)?d.beans.filter(b=>b&&b.id&&b.name):[];}catch(e){return [];}};
+const numv=v=>v===''||v==null||isNaN(+v)?null:+v;
+const missing=b=>[numv(b.agtron)==null?'整豆 Agtron':null,numv(b.agtronG)==null?'粉的 Agtron':null].filter(Boolean);
+function bnTraits(b){const t=[b.name,b.origin,b.region,b.variety,b.process,b.notes,b.roastLevel].join(' '),aw=numv(b.agtron),ag=numv(b.agtronG);
+  // 焙度：用粉的 Agtron（萃取時接觸到的是磨開的豆芯）；整豆和粉差很多＝外深內淺，豆芯沒烘透，比較難萃
+  const roast=Math.max(1,Math.min(5,1+(88-ag)/45*4)),gap=ag-aw,kx=+(Math.max(.7,Math.min(1.1,1.02-Math.max(0,gap-6)*.012))).toFixed(2);
+  const f=[1,1,1,1,1,1,.6+(roast-1)*.3],why=[],has=re=>re.test(t);
+  if(has(/水洗|washed/i)){f[0]+=.15;f[5]+=.1;why.push('水洗：酸質乾淨明亮');}
+  if(has(/日曬|natural/i)){f[2]+=.15;f[5]+=.3;f[0]-=.05;why.push('日曬：果甜、發酵香氣多');}
+  if(has(/蜜處理|honey/i)){f[2]+=.2;why.push('蜜處理：甜感圓潤');}
+  if(has(/厭氧|anaerobic|酒/i)){f[5]+=.4;f[2]+=.1;why.push('厭氧／酒香：香氣強、好萃');}
+  if(has(/肯亞|kenya/i)){f[0]+=.3;why.push('肯亞：酸質強烈');}
+  if(has(/衣索比亞|ethiopia|耶加|古吉|guji|yirga/i)){f[5]+=.35;why.push('衣索比亞：花香明顯');}
+  if(has(/巴西|brazil|曼特寧|蘇門答臘|sumatra|印尼/i)){f[0]-=.2;f[4]+=.1;f[6]+=.2;why.push('低酸、厚實的產區');}
+  if(has(/哥倫比亞|colombia|瓜地馬拉|guatemala|哥斯大黎加|costa/i)){f[2]+=.1;why.push('中美洲／哥倫比亞：甜感均衡');}
+  if(has(/藝伎|瑰夏|gesha|geisha/i)){f[5]+=.35;why.push('藝伎：花香細緻');}
+  if(has(/花|茉莉|jasmine|floral|佛手柑/i)){f[5]+=.3;why.push('風味寫到花香');}
+  if(has(/檸檬|柑橘|橘|柚|citrus|lemon/i)){f[0]+=.15;why.push('風味寫到柑橘');}
+  if(has(/莓|葡萄|芒果|桃|熱帶|果/)){f[5]+=.15;f[2]+=.05;why.push('風味寫到水果');}
+  if(has(/巧克力|可可|堅果|焦糖|黑糖|chocolate|nut|caramel/i)){f[6]+=.25;f[4]+=.1;f[2]+=.1;why.push('風味寫到巧克力／堅果／焦糖');}
+  if(has(/茶|tea|烏龍/i)){f[0]+=.05;why.push('風味寫到茶感');}
+  const r=v=>+Math.max(.5,Math.min(2.5,v)).toFixed(2);
+  why.unshift('整豆 Agtron '+aw+'、粉 '+ag+' → '+ROAST_NAME(roast)+(gap>12?'，粉比整豆亮很多：豆芯偏淺、比較難萃':''));
+  return {roast:+roast.toFixed(2),kx,f:f.map(r),why,floral:f[5],acid:f[0],sweet:f[2],dark:roast>=3.2||f[6]>=1.1};}
+function bnStyle(tr){
+  if(tr.dark)return {t:'厚實甜苦平衡',ey:[18.5,20],tds:[1.32,1.45],fk:'bitter',why:'焙度偏深或風味偏巧克力堅果：好萃又容易苦，目標放在濃郁但不過萃的位置。'};
+  if(tr.acid>=1.3)return {t:'酸甜平衡',ey:[19,20.2],tds:[1.30,1.40],fk:'sweet',why:'酸質很強：要有足夠的濃度和甜感把酸撐住。'};
+  if(tr.floral>=1.6&&tr.roast<2.3)return {t:'清透花香',ey:[19.8,21],tds:[1.15,1.26],fk:'bitter',why:'淺焙、花香多：適合偏淡、萃得夠的茶感杯子，苦一點就會蓋掉花香。'};
+  if(tr.sweet>=1.15)return {t:'圓潤甜感',ey:[19,20.3],tds:[1.27,1.38],fk:'sweet',why:'果甜、蜜甜多：中段萃取、稍濃一點最甜。'};
+  return {t:'明亮均衡',ey:[19.3,20.5],tds:[1.22,1.33],fk:'bitter',why:'特性均衡：放在金杯中段、偏亮的位置。'};}
+function bnCH(b){const tr=bnTraits(b),st=bnStyle(tr),id='bn_'+b.id;
+  let bean=BEANS.find(x=>x.id===id);const tags=String(b.notes||'').split(/[、,，\/\s]+/).filter(Boolean).slice(0,4);
+  const cm=(ST.mycal&&ST.mycal[b.id]&&ST.mycal[b.id].m)||1,o={id,price:300,region:'我的豆子',name:b.name,sub:[b.origin,b.process].filter(Boolean).join('・')||'沖煮筆記',roast:tr.roast,kx:+(tr.kx*cm).toFixed(3),f:tr.f,tags:tags.length?tags:['我的豆子'],my:1};
+  if(bean)Object.assign(bean,o);else BEANS.push(o);
+  return {b:id,my:1,src:b.id,t:st.t,ey:st.ey,tds:st.tds,fk:st.fk,sv:null,why:st.why+'（推薦依據：'+tr.why.join('；')+'）',tr};}
+function refreshMine(){CH.splice(BASEN);bnAll().filter(b=>!missing(b).length).forEach(b=>{const c=bnCH(b),cache=ST.mysv&&ST.mysv[c.b];if(cache&&cache.k===JSON.stringify([c.ey,c.tds,c.tr.f,c.tr.roast,(ST.mycal&&ST.mycal[c.src]||{}).m||1])){c.ey=cache.ey;c.tds=cache.tds;c.sv=cache.sv;}CH.push(c);});}
+// 銀杯門檻：用模型隨機試沖，取進框配方裡這項風味的中位數；進框太少就把框放寬一點
+function calibrate(c){const k=JSON.stringify([c.ey,c.tds,c.tr.f,c.tr.roast,(ST.mycal&&ST.mycal[c.src]||{}).m||1]);let ey=c.ey.slice(),tds=c.tds.slice(),hits=[];
+  const rnd=(a,b,st)=>a+Math.round(Math.random()*(b-a)/st)*st;
+  for(let round=0;round<4&&hits.length<6;round++){hits=[];
+    for(let i=0;i<700;i++){const dose=rnd(11,18,.5),n=rnd(2,5,1),bl=Math.round(dose*2.5),W=rnd(170,300,10),temp=rnd(84,98,1),bS=rnd(25,50,5),gap=rnd(20,40,5),sty=Math.random()<.5?'r':'c',segs=[{ml:bl,t:0,temp,sty}];
+      for(let j=1;j<n;j++)segs.push({ml:Math.round((W-bl)/(n-1)),t:bS+(j-1)*gap,temp,sty});
+      const x=brew(c,{dose,clk:rnd(14,32,1),segs,byp:0},ST.dr);if(x.ey>=ey[0]&&x.ey<=ey[1]&&x.tds>=tds[0]&&x.tds<=tds[1])hits.push(x[c.fk]);}
+    if(hits.length<6){ey=[ey[0]-.25,ey[1]+.25];tds=[+(tds[0]-.02).toFixed(2),+(tds[1]+.02).toFixed(2)];}}
+  hits.sort((a,b)=>a-b);const med=hits.length?hits[hits.length>>1]:(c.fk==='sweet'?1.5:2.5);
+  c.ey=ey;c.tds=tds;c.sv=[c.fk,c.fk==='sweet'?'>=':'<=',+med.toFixed(1)];
+  ST.mysv=ST.mysv||{};ST.mysv[c.b]={k,ey,tds,sv:c.sv};save();}
+function fixBean(id,aw,ag){try{const d=JSON.parse(localStorage.getItem(BNK)||'null');const b=d&&d.beans.find(x=>x.id===id);if(!b)return false;if(aw!=null)b.agtron=aw;if(ag!=null)b.agtronG=ag;b.u=Date.now();localStorage.setItem(BNK,JSON.stringify(d));return true;}catch(e){return false;}}
+// ===== 用沖煮筆記的實測（有量 TDS、萃取率的紀錄）校正這支豆子的萃取速度 =====
+const bnBrewsAll=()=>{try{const d=JSON.parse(localStorage.getItem(BNK)||'null');return d&&Array.isArray(d.brews)?d.brews:[];}catch(e){return [];}};
+const realOf=src=>bnBrewsAll().filter(x=>x&&x.beanId===src&&numv(x.tds)!=null&&numv(x.ey)!=null&&numv(x.dose)!=null);
+function realRec(br){if(!window.BN)return null;const {plan:bnPlan,grinder:bnGrinder,dripper:bnDripper}=window.BN,GRINDERS=window.BN.G();const pl=bnPlan(br.pours,+br.dose||15,+br.water||0);if(!pl||!pl.plan||!pl.plan.length)return null;
+  const gid=bnGrinder(br.grinder);let clk=24;
+  if(gid==='c40'&&br.grind!=null)clk=+br.grind;else{const G=gid&&GRINDERS.find(g=>g.id===gid);if(G&&G.um&&window.GRH&&br.grind!=null)clk=window.GRH.gSize(G,+br.grind)/CLICK;}
+  let dr=bnDripper(br.dripper,br.paper);if(!DR.includes(dr))dr='v60';const temp=+br.temp||92;
+  const segs=pl.plan.map((ml,i)=>({ml:Math.max(5,Math.round(ml)),t:Math.round(pl.planT[i]||0),temp,sty:(pl.sty||[])[i]==='c'?'c':'r'}));segs[0].t=0;
+  return {dr,r:{dose:+br.dose,clk:Math.max(8,Math.min(45,clk)),segs,byp:0},sw:/switch/i.test(br.dripper||'')};}
+function calReal(c){const bean=BEANS.find(x=>x.id===c.b),rs=realOf(c.src).map(br=>({br,R:realRec(br)})).filter(x=>x.R);if(!rs.length||!bean)return null;
+  const base=c.tr.kx,me=m=>{bean.kx=base*m;let e=0,mm=0,re=0;const out=rs.map(({br,R})=>{const x=brew(c,R.r,R.dr);mm+=x.ey;re+=+br.ey;e+=Math.abs(x.ey-br.ey);return {x,br,R};});return {mm:mm/rs.length,re:re/rs.length,err:e/rs.length,out};};
+  const b0=me(1);let m=1;for(let i=0;i<6;i++){const z=me(m);m=Math.max(.5,Math.min(1.8,m*Math.pow(z.re/z.mm,1.6)));}
+  const a=me(m);bean.kx=base*m;ST.mycal=ST.mycal||{};ST.mycal[c.src]={m:+m.toFixed(3),n:rs.length,e0:+b0.err.toFixed(2),e1:+a.err.toFixed(2),at:Date.now()};save();
+  if(ST.mysv)delete ST.mysv[c.b];return a;}
+function realBox(c){const rs=realOf(c.src),cal=ST.mycal&&ST.mycal[c.src];
+  let h='<div class="cc-real"><b>🔬 用我的實測校正</b>';
+  if(!rs.length)return h+'<p class="label">沖煮筆記裡這支豆還沒有量過 TDS 和萃取率的紀錄。在沖煮筆記記一杯時填上 Difluid 量到的 TDS、萃取率，回來就能用實測把模型對準你的豆子。</p></div>';
+  h+='<p class="label">沖煮筆記裡有 <b>'+rs.length+'</b> 杯這支豆的實測紀錄。校正會調整這支豆的「好萃程度」，讓模型算出來的萃取率對上你量到的。</p>';
+  if(cal)h+='<p>已校正：好萃程度 ×'+cal.m+'（萃取率平均誤差 '+cal.e0+'% → <b>'+cal.e1+'%</b>，'+new Date(cal.at).toLocaleDateString('zh-TW')+'）</p>';
+  h+='<button type="button" class="cc-hb" data-calreal="1">'+(cal?'用最新紀錄重新校正':'開始校正')+'</button>';
+  if(cal){const bean=BEANS.find(x=>x.id===c.b);h+='<div class="cc-rl">'+rs.slice(-6).map(br=>{const R=realRec(br);if(!R)return '';const x=brew(c,R.r,R.dr);return '<span>'+esc(String(br.date||br.d||'').slice(5,10))+' '+esc(drName(R.dr))+'：實測 '+(+br.ey).toFixed(1)+'%／'+(+br.tds).toFixed(2)+'%・模型 '+x.ey.toFixed(1)+'%／'+x.tds.toFixed(2)+'%'+(R.sw?'（Switch 浸泡沒算進去）':'')+'</span>';}).join('')+'</div>';}
+  return h+'</div>';}
+let fixOpen=null;
+function myList(d){const all=bnAll();
+  if(!all.length)return '<h3 class="cc-h">☕ 我的豆子</h3><p class="label">'+(/github\.io$/.test(location.hostname)||location.protocol==='file:'?'沖煮筆記裡還沒有豆子。先到沖煮筆記新增豆子，填好整豆和粉的 Agtron，就能在這裡挑戰自己的豆子。':'這個版本讀不到沖煮筆記的資料，「我的豆子」只能在 GitHub 上的咖啡實驗室使用。')+'</p>';
+  let h='<h3 class="cc-h">☕ 我的豆子 <small class="cc-tip">從沖煮筆記帶入，依產地、處理法、烘焙度和風味推薦目標</small></h3><div class="cc-list">';
+  all.forEach(b=>{const ms=missing(b);
+    if(ms.length)h+='<button type="button" class="cc-ch cc-miss" data-fix="'+esc(b.id)+'">'+cup(0,30)+'<span><b>'+esc(b.name)+'</b><small>⚠ 缺 '+ms.join('、')+'，點這裡補上</small></span></button>';
+    else{const c=CH.find(x=>x.src===b.id),t=c&&ST.tr[K(c,d)];h+='<button type="button" class="cc-ch'+(c&&ST.cur===c.b?' on':'')+'" data-ch="'+(c?c.b:'')+'">'+cup(t&&t.tier,30,t&&t.blind)+'<span><b>'+esc(b.name)+'</b><small>'+(c?c.t:'')+'</small></span>'+(c?jarSvg(jar(c.b),22):'')+'</button>';}});
+  h+='</div>';
+  if(fixOpen){const b=all.find(x=>x.id===fixOpen);if(b)h+='<div class="cc-svb"><b>補上「'+esc(b.name)+'」的烘焙度</b><p class="label">整豆和磨成粉後各量一次 Agtron（例如 Difluid Roast）。兩個數字都有，模型才算得準：粉的數字決定萃取難易，兩者差很多代表豆芯沒烘透。會一起存回沖煮筆記。</p><div class="cc-sgf" style="grid-template-columns:1fr 1fr"><label>整豆 Agtron<input id="ccAw" type="number" inputmode="decimal" min="20" max="120" value="'+(numv(b.agtron)??'')+'"></label><label>粉的 Agtron<input id="ccAg" type="number" inputmode="decimal" min="20" max="120" value="'+(numv(b.agtronG)??'')+'"></label></div><div class="cc-row"><button type="button" class="cc-go" style="flex:1" data-fixok="'+esc(b.id)+'">儲存</button><button type="button" class="cc-hb" data-fix="">取消</button></div></div>';}
+  return h;}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
-function dailyPick(){const s=today();let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return {c:CH[h%CH.length],d:DR[(h>>4)%DR.length]};}
+function dailyPick(){const s=today();let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return {c:CH[h%BASEN],d:DR[(h>>4)%DR.length]};}
 // 錢：有登入咖啡店就用咖啡店的錢包，否則用挑戰自己的零用金
 const money=()=>{const m=window.WALLET&&WALLET.money();return m==null?ST.coin:m;};
 const pay=n=>{if(money()<n)return false;if(!(window.WALLET&&WALLET.add(-n)))ST.coin-=n;save();return true;};
@@ -10562,16 +10646,17 @@ function hintFor(c,r,d){const last=brew(c,r,d),cx=(c.ey[0]+c.ey[1])/2,cy=(c.tds[
     return a.join('、')+(inBox(c,x)?(svOk(c,x)?'，<span class="ok">會進框、風味也達標</span>':'，<span class="ok">會在框裡</span>'):'，還在框外但更接近');};
   const step=(o,i)=>'<div class="cc-hs"><b>'+(i?'其次：':'最有效：')+o.n+'</b><p>模型預估：'+chg(o)+'。</p><p><i>為什麼：</i>'+WHY[o.w]+'</p></div>';
   return '<b>💡 教練提示</b><p>'+dir.join('；')+'。</p>'+(inb&&!svOk(c,last)?'<p class="label">'+FWHY[fk]+'</p>':'')+best.slice(0,2).map(step).join('')+'<p class="label">這只是從現在的配方「動一個地方」的試算，也可以兩個一起調。</p>';}
-function renderPlay(){const d=ST.dr,dp=dailyPick(),dk=today();
+function renderPlay(){refreshMine();const d=ST.dr,dp=dailyPick(),dk=today();
   let h='<h3 class="cc-h">① 選濾杯</h3><div class="cc-drs">'+DR.map(x=>'<button type="button" data-dr="'+x+'" aria-pressed="'+(x===d)+'">'+(window.dripSvg?window.dripSvg(x):'')+'<span>'+esc(drName(x))+'</span></button>').join('')+'</div>';
   const dDone=ST.daily[dk];
   h+='<button type="button" class="cc-daily'+(dDone?' done':'')+'" data-daily="1"><b>📅 今日挑戰</b><span>'+(ST.blind?'神秘豆':esc(B(dp.c.b).name))+' × '+esc(drName(dp.d))+'：'+dp.c.t+'</span><small>'+(dDone?'✓ 今天完成了':'第一次進框加碼 '+NT(500))+'</small></button>';
   h+='<div class="cc-row"><h3 class="cc-h">② 選豆子</h3><label class="cc-blind"><input type="checkbox" id="ccBlind"'+(ST.blind?' checked':'')+'> 🕶 盲豆模式（獎金 ×1.5）</label></div><div class="cc-list">'+
-   CH.map(c=>{const t=ST.tr[K(c,d)],b=B(c.b),bl=ST.blind&&!t;return '<button type="button" class="cc-ch'+(ST.cur===c.b?' on':'')+'" data-ch="'+c.b+'">'+cup(t&&t.tier,30,t&&t.blind)+'<span><b>'+(bl?'🕶 神秘豆 #'+(CH.indexOf(c)+1):esc(b.name))+'</b><small>'+c.t+(b.lab?'・🔥 難':'')+'</small></span>'+jarSvg(jar(c.b),22)+'</button>';}).join('')+'</div>';
-  const c=CH.find(x=>x.b===ST.cur);
+   CH.slice(0,BASEN).map(c=>{const t=ST.tr[K(c,d)],b=B(c.b),bl=ST.blind&&!t;return '<button type="button" class="cc-ch'+(ST.cur===c.b?' on':'')+'" data-ch="'+c.b+'">'+cup(t&&t.tier,30,t&&t.blind)+'<span><b>'+(bl?'🕶 神秘豆 #'+(CH.indexOf(c)+1):esc(b.name))+'</b><small>'+c.t+(b.lab?'・🔥 難':'')+'</small></span>'+jarSvg(jar(c.b),22)+'</button>';}).join('')+'</div>';
+  h+=myList(d);
+  const c=CH.find(x=>x.b===ST.cur);if(c&&c.my&&!c.sv)calibrate(c);
   if(c){const r=recOf(c),k=K(c,d),t=ST.tr[k],lg=ST.log[k]||[],bl=ST.blind&&!t,tries=ST.tries[k]||0,fails=lg.length&&!inBox(c,lg[lg.length-1])||lg.length&&!svOk(c,lg[lg.length-1])?(ST.fail&&ST.fail[k])||0:0;
     h+='<div class="cc-panel" id="ccPanel"><h3 class="cc-h">③ 讀豆子、看目標</h3>'+beanCard(c,bl)+
-     '<div class="cc-goal"><b>🎯 目標：'+c.t+'</b><span>萃取率 '+c.ey[0]+'–'+c.ey[1]+'%、濃度 '+c.tds[0].toFixed(2)+'–'+c.tds[1].toFixed(2)+'%</span><span>'+cup(1,18)+'進框 '+cup(2,18)+'進框且'+svTxt(c)+' '+cup(3,18)+'3 杯內拿到銀杯</span>'+(t?'<span>目前：'+cup(t.tier,18)+tierName[t.tier]+'（'+t.tries+' 杯）</span>':'')+'</div>'+
+     (c.my?realBox(c):'')+'<div class="cc-goal"><b>🎯 目標：'+c.t+(c.my?'（依豆子特性推薦）':'')+'</b><span>萃取率 '+c.ey[0]+'–'+c.ey[1]+'%、濃度 '+c.tds[0].toFixed(2)+'–'+c.tds[1].toFixed(2)+'%</span><span>'+cup(1,18)+'進框 '+cup(2,18)+'進框且'+svTxt(c)+' '+cup(3,18)+'3 杯內拿到銀杯</span>'+(t?'<span>目前：'+cup(t.tier,18)+tierName[t.tier]+'（'+t.tries+' 杯）</span>':'')+'</div>'+
      '<div class="cc-row"><h3 class="cc-h">④ 設計配方</h3><span class="cc-row" style="gap:6px"><button type="button" class="cc-hb" data-tpo="1" aria-expanded="'+tplOpen+'">📋 '+(tplOpen?'收起':'預設配方')+'</button><button type="button" class="cc-hb" data-svo="1" aria-expanded="'+svOpen+'">💾 儲存手法</button></span></div>'+(svOpen?saveBox(c,r):'')+(tplOpen?tplList(r):'')+ctrls(r)+
      '<div class="cc-jar">'+jarSvg(jar(c.b),56)+'<div class="cc-jt"><b>'+jar(c.b)+' g</b><span>還能沖 <b>'+Math.floor(jar(c.b)/r.dose)+'</b> 杯</span>'+cupsRow(jar(c.b),r.dose)+'</div>'+(jar(c.b)<r.dose*2?'<button type="button" data-buy="1">補豆 100 g・'+NT(B(c.b).price)+'</button>':'')+'<span>這次用 '+r.dose+' g・第 '+(tries+1)+' 杯</span></div>'+
      '<button type="button" class="cc-go" data-brew="1"'+(jar(c.b)<r.dose?' disabled':'')+'>☕ 沖煮</button>'+
@@ -10608,7 +10693,7 @@ function bookDetail(k){const t=ST.tr[k];if(!t)return '';const [bid,d]=k.split('|
    '<h4 class="cc-h">同一套配方換成其他豆子</h4><div class="cc-other">'+CH.filter(x=>x!==c).slice(0,14).map(x=>{const y=brew(x,r,d),ok=inBox(x,y);return '<span class="'+(ok?'ok':'')+'">'+esc(B(x.b).name)+'：'+y.ey.toFixed(1)+'%・'+y.tds.toFixed(2)+'%'+(ok?' ✓ 也進框':'')+'</span>';}).join('')+'</div>'+
    '<p class="label">大部分的豆子都會跑出各自的目標框：這就是每支豆要各自設計配方的原因。</p>'+
    '<div class="cc-row"><button type="button" class="cc-hb" data-todz="'+k+'">帶進手法設計</button><button type="button" class="cc-hb" data-again="'+k+'">再挑戰一次</button></div></div>';}
-function render(){const v=$('cupView');if(!v||v.hidden)return;$('ccWal').innerHTML='<b>'+NT(money())+'</b><small>'+(window.WALLET&&WALLET.who()?esc(WALLET.who())+' 的錢包':'挑戰零用金')+'</small>';
+function render(){const v=$('cupView');if(!v||v.hidden)return;refreshMine();$('ccWal').innerHTML='<b>'+NT(money())+'</b><small>'+(window.WALLET&&WALLET.who()?esc(WALLET.who())+' 的錢包':'挑戰零用金')+'</small>';
   document.querySelectorAll('[data-cct]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cct===tab));
   $('ccBody').innerHTML=tab==='book'?renderBook():renderPlay();}
 function doBrew(){selA=-1;attSv=false;const c=CH.find(x=>x.b===ST.cur);if(!c||busy)return;const d=ST.dr,r=recOf(c),k=K(c,d);if(jar(c.b)<r.dose)return;
@@ -10655,6 +10740,9 @@ function bind(){if(bound)return;bound=true;
     else if(ds.useatt){const c=CH.find(x=>x.b===ST.cur),lg=ST.log[K(c,ST.dr)]||[],x=lg[+ds.useatt];if(x&&x.rec){ST.rec[c.b]=clone(x.rec);save();msg='↩ 已套回第 '+(x.no||+ds.useatt+1)+' 杯的配方';const y=scrollY;render();scrollTo(0,y);}}
     else if(ds.svatt){attSv=!attSv;const y=scrollY;render();scrollTo(0,y);const n=$('ccAtN');if(n)n.focus();}
     else if(ds.svattok){const c=CH.find(x=>x.b===ST.cur),lg=ST.log[K(c,ST.dr)]||[],x=lg[+ds.svattok];if(x&&x.rec){const nm=saveRec(c,x.rec,$('ccAtN').value);attSv=false;msg=nm?'💾 已儲存「'+esc(nm)+'」，在手法設計的 📁 金杯挑戰 資料夾':'儲存失敗';const y=scrollY;render();scrollTo(0,y);}}
+    else if(ds.fix!==undefined&&t.matches('[data-fix]')){fixOpen=ds.fix||null;const y=scrollY;render();scrollTo(0,y);const i=$('ccAw');if(i)i.focus();}
+    else if(ds.fixok){const aw=numv($('ccAw').value),ag=numv($('ccAg').value);if(aw==null||ag==null){msg='兩個 Agtron 都要填';}else if(fixBean(ds.fixok,aw,ag)){fixOpen=null;refreshMine();const c=CH.find(x=>x.src===ds.fixok);if(c){ST.cur=c.b;save();}msg='已補上並存回沖煮筆記，可以開始挑戰了';}else msg='存檔失敗';render();const p=$('ccPanel');if(p)p.scrollIntoView({behavior:'smooth'});}
+    else if(ds.calreal){const c=CH.find(x=>x.b===ST.cur);if(c){const a=calReal(c);msg=a?'🔬 已用 '+a.out.length+' 杯實測校正，萃取率平均誤差 '+ST.mycal[c.src].e0+'% → '+ST.mycal[c.src].e1+'%；目標和銀杯門檻也重新計算了':'沒有可以用的實測紀錄';refreshMine();const c2=CH.find(x=>x.b===ST.cur);if(c2&&!c2.sv)calibrate(c2);const y=scrollY;render();scrollTo(0,y);}}
     else if(ds.sall){const c=CH.find(x=>x.b===ST.cur),r=recOf(c);r.segs.forEach(q=>q.temp=r.segs[0].temp);putRec(c,r);}
     else if(ds.brew)doBrew();
     else if(ds.buy){const c=CH.find(x=>x.b===ST.cur);if(pay(B(c.b).price)){ST.jar[c.b]=jar(c.b)+100;save();msg='補了 100 g。';}else msg='錢不夠了：去咖啡店賺一點，或先挑戰其他豆子拿獎金。';render();}

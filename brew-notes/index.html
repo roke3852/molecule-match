@@ -599,7 +599,7 @@ function vBeans(){
   return demoBanner()+`<div class="between" style="align-items:center"><h2 style="margin:0">我的豆子</h2><button class="btn sm pri" data-act="newBean">＋ 新增豆子</button></div>`+
   (bs.length?bs.map((b,ix)=>{const st=beanStatus(b),d=restDay(b),rem=remaining(b),n=brews().filter(x=>x.beanId===b.id).length,adv=beanAdvice(b);
     return `<div class="card ${ix===0&&adv.rank>=60?'rec1':''}">${ix===0&&adv.rank>=60?'<div class="rec-badge">★ 推薦先喝</div>':''}<div class="between" style="align-items:flex-start;gap:10px"><div data-act="beanDetail" data-id="${esc(b.id)}" style="cursor:pointer;flex:0 0 auto">${bagSvg(b,46)}</div><div data-act="beanDetail" data-id="${esc(b.id)}" style="cursor:pointer;flex:1;min-width:0"><div class="title">${esc(b.name)} ›</div>${sameKind(b).length>1?`<span class="tag mono">批次 ${md(b.roast)} 烘</span>`:''}<div class="sub">${esc([b.origin,b.region,b.station,b.variety,b.process,b.roaster].filter(Boolean).join(' · '))}</div></div>${d!=null?`<div class="score">${d}<small>養豆天</small></div>`:''}</div>
-    <div class="row"><span class="pill ${st.c}">${st.t}</span>${has(b.agtron)?`<span class="tag mono">Agtron ${esc(b.agtron)}</span>`:''}${rem!=null?`<span class="tag mono" ${rem<45?'style="color:var(--warn)"':''}>剩 ${rem}g${rem<45?'，快用完':''}</span>`:''}<span class="tag">${n} 杯</span></div>
+    <div class="row"><span class="pill ${st.c}">${st.t}</span>${has(b.agtron)?`<span class="tag mono">Agtron ${esc(b.agtron)}${has(b.agtronG)?'／粉 '+esc(b.agtronG):''}</span>`:''}${rem!=null?`<span class="tag mono" ${rem<45?'style="color:var(--warn)"':''}>剩 ${rem}g${rem<45?'，快用完':''}</span>`:''}<span class="tag">${n} 杯</span></div>
     <div class="adv">${esc(adv.t)}</div>${d!=null?curveSvg(b,{h:40}):''}${b.notes?`<div class="sub">標示風味：${esc(b.notes)}</div>`:''}<div class="sub mono">烘焙日 ${esc(b.roast||'—')} · 適飲窗口 第 ${b.winStart??7}–${b.winEnd??30} 天</div>
     <div class="row"><button class="btn sm" data-act="freeze" data-id="${esc(b.id)}">${b.frozenSince?'解凍，繼續計時':'冷凍，暫停計時'}</button><button class="btn sm" data-act="editBean" data-id="${esc(b.id)}">編輯</button><button class="btn sm" data-act="new" data-bean="${esc(b.id)}">用這支記一杯</button><button class="btn sm pri" data-act="beanDetail" data-id="${esc(b.id)}">分析</button><button class="btn sm" data-act="archive" data-id="${esc(b.id)}">喝完了，收進收藏庫</button></div></div>`}).join(''):'<div class="card sub">還沒有豆子。</div>')+
   (arc.length?`<details class="card"><summary><b>收藏庫</b> <span class="sub">${arc.length} 支喝完的豆子</span></summary>${arc.slice().sort((a,c)=>(c.archivedAt||0)-(a.archivedAt||0)).map(b=>{const n=brewsOf(b.id),best=n.filter(x=>rk(x)!=null).sort((x,y)=>rk(y)-rk(x))[0];return `<div class="between" style="padding:8px 0;border-bottom:1px solid var(--line)"><div data-act="beanDetail" data-id="${esc(b.id)}" style="cursor:pointer;min-width:0"><div style="font-weight:600">${esc(b.name)}</div><div class="sub">${esc(b.roaster||'')}${b.roast?' · '+md(b.roast)+' 烘':''} · ${n.length} 杯${best?' · 最高總評 '+rk(best):''}${b.archivedAt?' · '+iso(b.archivedAt)+' 喝完':''}</div></div><button class="btn sm" data-act="unarchive" data-id="${esc(b.id)}">取回</button></div>`}).join('')}</details>`:'')+
@@ -1306,7 +1306,7 @@ function drawBean(){
   const inp=(k,l,t='text',x='')=>`<label class="f">${l}<input id="b-${k}" data-b="${k}" type="${t}" value="${esc(BF[k]??'')}" ${t==='number'?'step="any" inputmode="decimal" class="mono"':''} ${x}></label>`;
   openSheet(`<div class="sheet-head"><b>${b?'編輯豆子':'新增豆子'}</b><button class="btn sm" data-act="close">取消</button></div><div class="sheet-body">
     ${S.canPhoto?`<fieldset><legend>從截圖帶入</legend><div class="row"><button type="button" class="btn sm" data-act="beanPhoto">選擇豆袋照片或 App 截圖（可多張）</button><span class="sub" id="beanMsg">${esc(BF._msg||'')}</span></div></fieldset>`:''}
-    <fieldset><legend>基本資料</legend>${inp('name','名稱','text','placeholder="例如 衣索比亞 果丁丁 水洗"')}<div class="grid2">${inp('origin','產國')}${inp('region','產區')}${inp('station','處理廠／莊園')}${inp('variety','品種')}${inp('process','處理法')}${inp('roaster','烘焙商')}${inp('agtron','烘焙度（Difluid Agtron）','number')}</div>${inp('notes','烘焙商標示的風味（選填）')}</fieldset>
+    <fieldset><legend>基本資料</legend>${inp('name','名稱','text','placeholder="例如 衣索比亞 果丁丁 水洗"')}<div class="grid2">${inp('origin','產國')}${inp('region','產區')}${inp('station','處理廠／莊園')}${inp('variety','品種')}${inp('process','處理法')}${inp('roaster','烘焙商')}${inp('agtron','整豆烘焙度（Agtron）','number')}${inp('agtronG','粉的烘焙度（研磨後 Agtron）','number')}</div>${inp('notes','烘焙商標示的風味（選填）')}</fieldset>
     <fieldset><legend>養豆</legend><div class="grid2">${inp('roast','烘焙日','date')}${inp('weight','整包重量 g','number')}${inp('winStart','適飲期從第幾天','number')}${inp('winEnd','到第幾天','number')}</div>
       <div class="sub">每次記一杯會自動帶入養豆天數，並從重量扣掉粉重。冷凍期間不計入天數。</div></fieldset>
     <fieldset><legend>介紹（選填）</legend><div class="grid2">${inp('altitude','海拔')}${inp('roastLevel','標示烘焙度')}${inp('pack','包裝（例：單向閥豆袋、密封鐵罐）')}${inp('agtronNote','色值備註')}</div><label class="f">豆子介紹<textarea data-b="intro" rows="5">${esc(BF.intro||'')}</textarea></label></fieldset>
@@ -1314,7 +1314,7 @@ function drawBean(){
 }
 async function saveBean(){
   if(!BF.name.trim()){toast('請填豆子名稱');return}
-  const b={...BF};delete b._edit;delete b._msg;['agtron','weight','winStart','winEnd'].forEach(k=>b[k]=num(b[k]));
+  const b={...BF};delete b._edit;delete b._msg;['agtron','agtronG','weight','winStart','winEnd'].forEach(k=>b[k]=num(b[k]));
   if(b.winStart==null)b.winStart=7;if(b.winEnd==null)b.winEnd=30;
   try{await store.save('beans',b);closeSheet();toast('已儲存')}catch(e){toast('儲存失敗，請再試一次')}
 }
@@ -1513,7 +1513,7 @@ function miniRest(b){const d=restDay(b);if(d==null)return '';const st=beanStatus
 const md=d=>{if(!d)return'';const p=String(d).split('-');return +p[1]+'/'+(+p[2])};
 const sameKind=b=>S.beans.filter(x=>x.name===b.name&&!x.archived);
 function batchLine(b){const multi=sameKind(b).length>1;
-  return `<div class="bt mono"><span class="${multi?'bt-m':''}">${b.roast?md(b.roast)+' 烘':'未填烘焙日'}</span>${has(b.agtron)?`<span class="bt-a">Agtron ${esc(b.agtron)}</span>`:'<span class="bt-a bt-n">Agtron —</span>'}</div>`}
+  return `<div class="bt mono"><span class="${multi?'bt-m':''}">${b.roast?md(b.roast)+' 烘':'未填烘焙日'}</span>${has(b.agtron)?`<span class="bt-a">Agtron ${esc(b.agtron)}${has(b.agtronG)?'／粉 '+esc(b.agtronG):''}</span>`:'<span class="bt-a bt-n">Agtron —</span>'}</div>`}
 function deskHtml(){
   const c=curSel(),map={bean:c.bean,grinder:c.g,dripper:c.d,paper:c.p,kettle:c.k,water:c.w,method:c.m};
   return `<div class="desk${missing().length?' sticky':''}">${SLOTS.filter(([t])=>itemsOf(t).length||t==='bean').map(([t,l])=>{const x=map[t];
