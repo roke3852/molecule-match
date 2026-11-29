@@ -325,7 +325,7 @@ const PARAMS=[{k:'grinder',l:'磨豆機'},{k:'grind',l:'刻度'},{k:'dripper',l:
 const fmtP=(p,v)=>!has(v)?'—':p.k==='time'?fmtTime(v):p.k==='pours'?String(v).split('\n').join(' / '):v+(p.u||'');
 const SC=[['嗅覺',[['fa','前嗅覺'],['ra','後嗅覺']]],['味覺',[['acid','酸'],['sweet','甜'],['bitter','苦']]],['觸覺',[['body','厚度'],['astr','澀感']]],['後韻',[['fin_acid','酸'],['huigan','甘'],['fin_bitter','苦'],['fin_astr','澀']]],['整體',[['overall','整體']]]];
 const SCL=Object.fromEntries(SC.flatMap(g=>g[1]));
-/* 品質（杯測式）：−1 差、0 普通、1 很好、2 傑出 */
+/* 品質（杯測式）：−1 差、0 普通、1 很好、2 傑出；換算總評 0 普通＝60、0.5 好＝70、1 很好＝80、1.5 優異＝90、2 傑出＝100、−1 差＝40 */
 const QI=[['q_flavor','香氣／風味',20],['q_acid','酸／鹹',15],['q_sweet','甜／苦',20],['q_mouth','口感',15],['q_bal','平衡',15],['q_clar','清晰度',15],['q_clean','乾淨度',10],['q_fin','餘韻',10]];
 /* 品飲狀態：主觀感受有沒有被干擾 */
 const COND=[['ok','正常'],['nose','鼻塞／感冒'],['smell','環境有氣味'],['mouth','口腔干擾（剛吃東西、刷牙）'],['fatigue','味覺疲勞（喝太多杯）'],['tired','疲倦、沒睡好'],['rush','匆忙、沒專心']];
@@ -662,7 +662,7 @@ let MED=null,MEDN=-1;
 function medians(){const n=S.brews.length;if(MED&&MEDN===n)return MED;MED={};MEDN=n;
   for(const[t]of TEMPS){MED[t]={};for(const k of SKEYS){const v=S.brews.map(b=>b.temps?.[t]?.s?.[k]).filter(has).map(Number).sort((a,c)=>a-c);MED[t][k]=v.length?v[Math.floor(v.length/2)]:SFALL[k]}}return MED}
 function qScore(q){let a=0,w=0;const pres=QI.filter(([k])=>has(q?.[k]));if(!pres.length)return null;const mean=pres.reduce((p,[k])=>p+ +q[k],0)/pres.length;
-  for(const[k,,wt]of QI){if((k==='q_fin'||k==='q_clean')&&!has(q[k]))continue;const v=has(q[k])?+q[k]:mean;a+=wt*(v+1)/3;w+=wt}return Math.round(a/w*100)}
+  for(const[k,,wt]of QI){if((k==='q_fin'||k==='q_clean')&&!has(q[k]))continue;const v=has(q[k])?+q[k]:mean;a+=wt*(60+20*v);w+=wt}return Math.round(a/w)}
 function qualTotal(b){const c=scoreCfg(),hasT=t=>Object.values(b.temps?.[t]?.q||{}).some(has);
   if(!TEMPS.some(([t])=>hasT(t))){if(b.q&&Object.values(b.q).some(has)){const v=qScore(b.q);return{v,per:{hot:v,warm:v,room:v},conf:Math.round(QI.filter(([k])=>has(b.q[k])).length/6*100),q:true}}return null}
   const per={};let sum=0,ws=0,got=0,acc={};const first=TEMPS.find(([t])=>hasT(t))[0];acc={...b.temps[first].q};
@@ -844,8 +844,8 @@ function drawForm(){
       <div class="sub">0 無、3 中、5 強。同一格再點一次加 0.5，第三次清除。沒喝到的溫度直接跳過。</div>
       ${F._slot!=='hot'?`<div class="relsw"><span>${RELM?'增減模式：從高溫的分數開始，按 ＋／− 調整':'直接填分數'}</span><button type="button" class="btn sm" data-act="relmode">${RELM?'改成直接填':'改成增減模式'}</button></div>`:''}
       ${SC.map(g=>`<div class="grp">${g[0]}</div>`+g[1].map(([k,l])=>`<div class="srow"><span>${l}</span>${sRow(k)}</div>`).join('')).join('')}
-      <div class="grp">品質（−1 差、0 普通、0.5 好、1 很好、1.5 優異、2 傑出）</div>${QI.map(([k,l])=>`<div class="srow q"><span>${l}</span>${qRow(k,slot().q[k],true)}</div>`).join('')}`:
-    `<div class="grp">品質（−1 差、0 普通、0.5 好、1 很好、1.5 優異、2 傑出）</div>${QI.map(([k,l])=>`<div class="srow q"><span>${l}</span>${qRow(k,(F.q||{})[k],false)}</div>`).join('')}`+(base?`<div class="sub">跟上一杯（${when(base.ts)}）比</div>${REL.map(([k,l])=>`<div class="srow"><span>${l}</span><div class="seg txt">${[[-1,'↓ 少'],[0,'＝'],[1,'↑ 多']].map(o=>`<button type="button" data-act="rel" data-k="${k}" data-v="${o[0]}" class="${F.rel[k]===o[0]?'on':''}">${o[1]}</button>`).join('')}</div></div>`).join('')}`:'<div class="sub">這是這支豆子的第一杯，之後的紀錄會拿它當比較基準。</div>');
+      <div class="grp">品質（−1 差、0 普通、0.5 好、1 很好、1.5 優異、2 傑出）<small class="sub" style="display:block;font-weight:400">換算總評：普通 60、好 70、很好 80、優異 90、傑出 100</small></div>${QI.map(([k,l])=>`<div class="srow q"><span>${l}</span>${qRow(k,slot().q[k],true)}</div>`).join('')}`:
+    `<div class="grp">品質（−1 差、0 普通、0.5 好、1 很好、1.5 優異、2 傑出）<small class="sub" style="display:block;font-weight:400">換算總評：普通 60、好 70、很好 80、優異 90、傑出 100</small></div>${QI.map(([k,l])=>`<div class="srow q"><span>${l}</span>${qRow(k,(F.q||{})[k],false)}</div>`).join('')}`+(base?`<div class="sub">跟上一杯（${when(base.ts)}）比</div>${REL.map(([k,l])=>`<div class="srow"><span>${l}</span><div class="seg txt">${[[-1,'↓ 少'],[0,'＝'],[1,'↑ 多']].map(o=>`<button type="button" data-act="rel" data-k="${k}" data-v="${o[0]}" class="${F.rel[k]===o[0]?'on':''}">${o[1]}</button>`).join('')}</div></div>`).join('')}`:'<div class="sub">這是這支豆子的第一杯，之後的紀錄會拿它當比較基準。</div>');
   openSheet(`<div class="sheet-head"><b>${F._edit?'編輯紀錄':'記一杯'}</b><button class="btn sm" data-act="close">取消</button></div><div class="sheet-body">
     ${true?`<fieldset><legend>貼上筆記</legend>${F._paste?`<label class="f">把整段沖煮筆記貼在這裡<textarea id="f-_pasteText" data-f="_pasteText" data-t="str" rows="6">${esc(F._pasteText||'')}</textarea></label><div class="row"><button type="button" class="btn sm pri" data-act="parse">自動填寫</button><span class="sub" id="parseMsg">${esc(F._parseMsg||'')}</span></div>`:`<div class="row"><button type="button" class="btn sm pri" data-act="voice">🎤 語音記一杯（有提示卡）</button><button type="button" class="btn sm" data-act="pasteToggle">貼上文字筆記，自動填寫下面的欄位</button><span class="sub">${esc(F._parseMsg||'')}</span></div>`}</fieldset>`:''}
     <fieldset><legend>豆子</legend>${blendFormHtml()}${F.blend||F._bl?'':`<label class="f">豆子<select id="f-beanId" data-f="beanId" data-t="str">${S.beans.map(b=>`<option value="${esc(b.id)}" ${b.id===F.beanId?'selected':''}>${esc(b.name)}</option>`).join('')}</select></label>`}
