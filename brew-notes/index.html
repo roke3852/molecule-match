@@ -322,7 +322,7 @@ const fmtP=(p,v)=>!has(v)?'—':p.k==='time'?fmtTime(v):p.k==='pours'?String(v).
 const SC=[['嗅覺',[['fa','前嗅覺'],['ra','後嗅覺']]],['味覺',[['acid','酸'],['sweet','甜'],['bitter','苦']]],['觸覺',[['body','厚度'],['astr','澀感']]],['後韻',[['fin_acid','酸'],['huigan','甘'],['fin_bitter','苦'],['fin_astr','澀']]],['整體',[['overall','整體']]]];
 const SCL=Object.fromEntries(SC.flatMap(g=>g[1]));
 /* 品質（杯測式）：−1 差、0 普通、1 很好、2 傑出 */
-const QI=[['q_flavor','香氣／風味',20],['q_acid','酸／鹹',15],['q_sweet','甜／苦',20],['q_mouth','口感',15],['q_bal','平衡',15],['q_clar','清晰度',15],['q_fin','餘韻',10]];
+const QI=[['q_flavor','香氣／風味',20],['q_acid','酸／鹹',15],['q_sweet','甜／苦',20],['q_mouth','口感',15],['q_bal','平衡',15],['q_clar','清晰度',15],['q_clean','乾淨度',10],['q_fin','餘韻',10]];
 /* 品飲狀態：主觀感受有沒有被干擾 */
 const COND=[['ok','正常'],['nose','鼻塞／感冒'],['smell','環境有氣味'],['mouth','口腔干擾（剛吃東西、刷牙）'],['fatigue','味覺疲勞（喝太多杯）'],['tired','疲倦、沒睡好'],['rush','匆忙、沒專心']];
 const CONDL=Object.fromEntries(COND);
@@ -658,7 +658,7 @@ let MED=null,MEDN=-1;
 function medians(){const n=S.brews.length;if(MED&&MEDN===n)return MED;MED={};MEDN=n;
   for(const[t]of TEMPS){MED[t]={};for(const k of SKEYS){const v=S.brews.map(b=>b.temps?.[t]?.s?.[k]).filter(has).map(Number).sort((a,c)=>a-c);MED[t][k]=v.length?v[Math.floor(v.length/2)]:SFALL[k]}}return MED}
 function qScore(q){let a=0,w=0;const pres=QI.filter(([k])=>has(q?.[k]));if(!pres.length)return null;const mean=pres.reduce((p,[k])=>p+ +q[k],0)/pres.length;
-  for(const[k,,wt]of QI){if(k==='q_fin'&&!has(q[k]))continue;const v=has(q[k])?+q[k]:mean;a+=wt*(v+1)/3;w+=wt}return Math.round(a/w*100)}
+  for(const[k,,wt]of QI){if((k==='q_fin'||k==='q_clean')&&!has(q[k]))continue;const v=has(q[k])?+q[k]:mean;a+=wt*(v+1)/3;w+=wt}return Math.round(a/w*100)}
 function qualTotal(b){const c=scoreCfg(),hasT=t=>Object.values(b.temps?.[t]?.q||{}).some(has);
   if(!TEMPS.some(([t])=>hasT(t))){if(b.q&&Object.values(b.q).some(has)){const v=qScore(b.q);return{v,per:{hot:v,warm:v,room:v},conf:Math.round(QI.filter(([k])=>has(b.q[k])).length/6*100),q:true}}return null}
   const per={};let sum=0,ws=0,got=0,acc={};const first=TEMPS.find(([t])=>hasT(t))[0];acc={...b.temps[first].q};
@@ -894,7 +894,7 @@ function parseLocal(txt){ // 沒有 AI 可用時，照固定的筆記格式用�
   /* 語音／一行式：關鍵字後面接數字 */
   const NUM='\\s*(?:是|大概|約)?\\s*(\\d+(?:\\.\\d+)?)';
   for(const t of ['hot','warm','room']){if(!sec[t])continue;const all=sec[t].join(' '),s=j.temps[t].s,put=(k,re)=>{if(s[k]===undefined){const v=g(all,re+NUM.replace(/\\\\/g,'\\'));if(v!==undefined&&v<=5)s[k]=v}};
-    {const q={},QWD=[['傑出',2],['優異',1.5],['很好',1],['偏差',-0.5],['普通',0],['差',-1],['好',0.5]],QRE=[['q_flavor','(?:風味|香氣)(?:品質)?'],['q_acid','酸(?:質|鹹|感)?(?:品質)?'],['q_sweet','甜(?:感|苦)?(?:品質)?'],['q_mouth','口感(?:品質)?'],['q_bal','平衡(?:感)?'],['q_clar','(?:清晰度?|乾淨度?)'],['q_fin','(?:餘韻|尾韻)(?:品質)?']];
+    {const q={},QWD=[['傑出',2],['優異',1.5],['很好',1],['偏差',-0.5],['普通',0],['差',-1],['好',0.5]],QRE=[['q_flavor','(?:風味|香氣)(?:品質)?'],['q_acid','酸(?:質|鹹|感)?(?:品質)?'],['q_sweet','甜(?:感|苦)?(?:品質)?'],['q_mouth','口感(?:品質)?'],['q_bal','平衡(?:感)?'],['q_clar','清晰度?'],['q_clean','(?:乾淨度?|雜味少?)'],['q_fin','(?:餘韻|尾韻)(?:品質)?']];
       for(const[k,re]of QRE){const m=all.match(new RegExp(re+'\\s*(?:是|算|有)?\\s*('+QWD.map(x=>x[0]).join('|')+')'));if(m)q[k]=QWD.find(x=>x[0]===m[1])[1]}
       if(Object.keys(q).length)j.temps[t].q=q}
     put('sweet','甜(?:感|度)?');put('acid','酸(?:感|度|值)?');put('bitter','(?<!後)苦(?:味|感)?');put('astr','澀(?:感)?');put('body','(?:厚度?|body|醇厚)');put('huigan','(?:回甘|尾韻|餘韻)');put('fa','(?:前嗅|香氣?)')}
@@ -1247,7 +1247,7 @@ async function parseNote(){
   const sk='fa(前嗅覺),ra(後嗅覺),acid(酸),sweet(甜),bitter(苦),body(厚度),astr(澀),fin_acid(後韻酸),huigan(後韻甘),fin_bitter(後韻苦),fin_astr(後韻澀),overall(該溫度整體分)';
   const prompt=`把下面這段手沖咖啡筆記（可能是語音轉文字，數字可能是中文念法，例如「三點五」就是 3.5）整理成一個 JSON 物件，只回傳 JSON，不要其他文字。筆記沒寫的欄位填 null，不要猜。
 欄位：cond(品飲狀態陣列，可多選：ok 正常、nose 鼻塞感冒、smell 環境有氣味、mouth 口腔干擾如剛吃東西刷牙、fatigue 味覺疲勞喝太多杯、tired 疲倦、rush 匆忙；沒提到就省略), arom({bean:豆香/乾香/粉香分數,pot:壺香分數,wet:濕香分數}，0-5，沒提到就省略), aromN({bean,pot,wet} 各自的形容詞原文，沒提到就省略), bean(豆子名稱字串), grinder, grind(刻度數字，例如 29clix 填 29), dripper(濾杯), paper(濾紙), method(手法或注水比例，例如 60-40 繞繞中中), temp(水溫數字), dose(粉重 g), water(總注水量 g，沒寫但有分段時填各段總和), time(總時間或流乾時間，換成秒), pours(分段注水原文，一段一行), tds, ey(萃取率 %), bev(咖啡液重 g), target(這杯的測試目的), dry(壺香或乾香的描述), score(整杯總分 0-5，沒寫填 null), note(整體總結原文), next(下次調整方向原文，保留換行), met(是否達成目標：達成→"yes"、部分達成→"part"、未達成→"no"，沒提到填 null),
-temps: {hot:{...}, warm:{...}, room:{...}} 分別是高溫、中溫、常溫，每個是 {s:{${sk}}, q:{q_flavor(香氣風味品質),q_acid(酸質),q_sweet(甜感品質),q_mouth(口感品質),q_bal(平衡),q_clar(清晰度/乾淨度),q_fin(餘韻品質)}, f:[風味], n:"該溫度的文字敘述原文"}，s 內分數是 0-5 的數字（可有 0.5）；q 是品質，用 −1 到 2：差 −1、偏差 −0.5、普通 0、好 0.5、很好 1、優異 1.5、傑出 2。沒寫的鍵省略。
+temps: {hot:{...}, warm:{...}, room:{...}} 分別是高溫、中溫、常溫，每個是 {s:{${sk}}, q:{q_flavor(香氣風味品質),q_acid(酸質),q_sweet(甜感品質),q_mouth(口感品質),q_bal(平衡),q_clar(清晰度：風味層次分不分得清),q_clean(乾淨度：有沒有雜味、土味、澀感等瑕疵),q_fin(餘韻品質)}, f:[風味], n:"該溫度的文字敘述原文"}，s 內分數是 0-5 的數字（可有 0.5）；q 是品質，用 −1 到 2：差 −1、偏差 −0.5、普通 0、好 0.5、很好 1、優異 1.5、傑出 2。沒寫的鍵省略。
 f 只能從這份清單選，格式是「大類」或「大類/細項」：${JSON.stringify(WHEEL)}
 rel: {acid, sweet, bitter, body} 筆記有明寫跟前一杯或另一個設定比較時，填 1(增加)、-1(減少)、0(相同)，沒寫省略。
 筆記：
