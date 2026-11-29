@@ -204,6 +204,7 @@ details.src a{color:var(--s1)}
 .cal .ev{padding:10px 0;border-top:1px solid var(--line)}
 .cal .ev b{display:block}
 .cal .ev span{font-size:13px;color:var(--muted)}
+.cal .ev span.ust{display:table;font:600 12px var(--mono);color:var(--fg);background:var(--grid);border-radius:6px;padding:2px 7px;margin:3px 0 4px}.cal .ev span.ust em{font-style:normal;white-space:nowrap}
 /* 我的 */
 .f{width:100%;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:10px;padding:9px 10px;font:15px var(--sans);margin:4px 0 8px}
 textarea.f{min-height:80px;resize:vertical}
@@ -371,7 +372,7 @@ input[type=range]{width:100%;accent-color:var(--s1)}
   <section class="pane" id="p-cal">
     <div class="card">
       <h2>接下來要盯的日子</h2>
-      <div class="meta">時間皆換算為台北時間；圓圈裡的數字＝那天有幾件事，上方小點＝類別</div>
+      <div class="meta">時間皆換算為台北時間（有時刻的另附美東時間）；圓圈裡的數字＝那天有幾件事，上方小點＝類別</div>
       <div id="calTlW" class="caltl"><div id="calTl"></div></div>
       <div class="legend" id="calLeg" style="margin:4px 0 8px"></div>
       <div class="calhint" id="calHint"></div>
@@ -1151,6 +1152,12 @@ const CALK=t=>/台股|櫃買|融資|金管會|證交所|國安|台指|加權/.te
 const CALC={tw:["台股","#e0662e"],macro:["總經／Fed","#8a5cf6"],earn:["財報","#2f80ed"],co:["公司／政策","#16a085"],oth:["其他","#8a8f98"]};
 let CALSEL=null;
 function calDate(md){if(!/^\d{1,2}\/\d{1,2}$/.test(md))return null;const[m,d]=md.split("/").map(Number);const y=m<10?2027:2026;return new Date(y,m-1,d)}
+/* 台北時間 → 美東時間（自動處理夏令／冬令時間）；只在有 HH:MM 的項目顯示 */
+function calUS(c){const dt=calDate(c[0]),t=/(\d{1,2}):(\d{2})/.exec(c[1]);if(!dt||!t)return"";
+  const u=new Date(Date.UTC(dt.getFullYear(),dt.getMonth(),dt.getDate(),+t[1]-8,+t[2]));
+  try{const f=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"numeric",day:"numeric",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(u),g=k=>(f.find(x=>x.type===k)||{}).value;
+    const wk={Sun:"日",Mon:"一",Tue:"二",Wed:"三",Thu:"四",Fri:"五",Sat:"六"}[g("weekday")];
+    return `<span class="ust"><em>🇹🇼 台北 ${t[1].padStart(2,"0")}:${t[2]}</em> ＝ <em>🇺🇸 美東 ${g("month")}/${g("day")}（${wk}）${g("hour")}:${g("minute")}</em></span>`}catch(e){return""}}
 function renderCal(){
   const days=[];CAL.forEach(c=>{if(!days.includes(c[0]))days.push(c[0])});
   const wk="日一二三四五六",today=new Date(ASOF.slice(0,10)+"T00:00");
@@ -1172,8 +1179,8 @@ function renderCal(){
   $("#calTl").innerHTML=svg;
   $("#calLeg").innerHTML=Object.values(CALC).map(v=>`<span><i style="background:${v[1]}"></i>${v[0]}</span>`).join("")+`<span><i style="background:transparent;border:2px solid var(--bear)"></i>今天</span>`;
   const list=CALSEL?CAL.filter(c=>c[0]===CALSEL):CAL;
-  $("#calHint").innerHTML=CALSEL?`<b>${CALSEL}</b> 共 ${list.length} 件　<button class="chip" data-calall="1">看全部</button>`:`時間皆為台北時間・點時間軸上的日期，只看那天的大事（共 ${CAL.length} 件、${days.length} 天）`;
-  $("#calList").innerHTML=list.map(c=>`<div class="day">${c[0]}<small>${c[1]}</small></div><div class="ev"><b><i class="cdot" style="background:${CALC[CALK(c[2]+c[3])][1]}"></i>${esc(c[2])}</b><span>${esc(c[3])}</span></div>`).join("");
+  $("#calHint").innerHTML=CALSEL?`<b>${CALSEL}</b> 共 ${list.length} 件　<button class="chip" data-calall="1">看全部</button>`:`時間為台北時間，有時刻的另附美東時間・點時間軸上的日期，只看那天的大事（共 ${CAL.length} 件、${days.length} 天）`;
+  $("#calList").innerHTML=list.map(c=>`<div class="day">${c[0]}<small>${c[1]}</small></div><div class="ev"><b><i class="cdot" style="background:${CALC[CALK(c[2]+c[3])][1]}"></i>${esc(c[2])}</b>${calUS(c)}<span>${esc(c[3])}</span></div>`).join("");
 }
 document.addEventListener("click",e=>{const g=e.target.closest("[data-cald]");if(g){const d=g.dataset.cald;CALSEL=CALSEL===d?null:d;const sc=$("#calTlW").scrollLeft;renderCal();$("#calTlW").scrollLeft=sc;return}
  if(e.target.closest("[data-calall]")){CALSEL=null;const sc=$("#calTlW").scrollLeft;renderCal();$("#calTlW").scrollLeft=sc}});
