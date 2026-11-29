@@ -40,6 +40,12 @@ h2{font-size:15px;color:var(--mute);margin:18px 2px 8px;font-weight:600}
 .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:8px;background:#efe6da;color:#6b5646}
 .ver{font-size:11px;padding:1px 7px;border-radius:8px;background:#eef2f6;color:#475569;font-variant-numeric:tabular-nums}
 .ver.new{background:#fde8e8;color:var(--new);font-weight:700}
+.note.rc{background:#f6f1ea;color:#5b4636;cursor:pointer;position:relative;z-index:2}
+.note.rc>span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.note.rc.open>span{display:block}
+body.rtab .ds{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#list h2 .rcn{font-size:12px;font-weight:500;margin-left:6px;opacity:.75}
+body.rtab .bar{display:none}
 .note{font-size:12px;color:#7a4b12;background:#fff4e5;border-radius:8px;padding:4px 8px;margin-top:6px;line-height:1.4}
 .star{position:absolute;top:8px;right:8px;z-index:2;width:34px;height:34px;border:0;background:none;font-size:22px;line-height:1;cursor:pointer;color:#cbbfb2;border-radius:10px}
 .star.on{color:var(--star)}
@@ -82,7 +88,7 @@ h2{font-size:15px;color:var(--mute);margin:18px 2px 8px;font-weight:600}
 #list h2:first-child{margin-top:4px}
 .empty{color:var(--mute);font-size:14px;padding:28px 12px;text-align:center;background:var(--card);border:1px dashed var(--line);border-radius:16px;line-height:1.6}
 .tabs{display:flex;gap:4px;background:#ebe2d6;padding:4px;border-radius:12px;margin-bottom:12px}
-.tabs button{flex:1;font:inherit;font-size:15px;font-weight:600;border:0;background:none;color:var(--mute);padding:9px 6px;border-radius:9px;cursor:pointer}
+.tabs button{flex:1;font:inherit;font-size:14px;white-space:nowrap;font-weight:600;border:0;background:none;color:var(--mute);padding:9px 6px;border-radius:9px;cursor:pointer}
 .tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(59,42,32,.15)}
 .tabs .cnt{font-size:12px;font-weight:500;margin-left:4px;opacity:.7}
 footer{margin-top:28px;font-size:12px;color:var(--mute);text-align:center;line-height:1.6}
@@ -101,7 +107,8 @@ footer{margin-top:28px;font-size:12px;color:var(--mute);text-align:center;line-h
 
   <div class="tabs" id="tabs">
     <button data-tab="all">全部 App<span class="cnt" id="cntAll"></span></button>
-    <button data-tab="fav">⭐ 我的最愛<span class="cnt" id="cntFav"></span></button>
+    <button data-tab="fav">⭐ 最愛<span class="cnt" id="cntFav"></span></button>
+    <button data-tab="recent">🆕 最近更新<span class="cnt" id="cntRecent"></span></button>
   </div>
 
   <div class="cats" id="cats"></div>
@@ -126,7 +133,7 @@ footer{margin-top:28px;font-size:12px;color:var(--mute);text-align:center;line-h
   <footer>按右上角「↻ 更新」會重新抓這頁和所有 App 的最新版。<br>長按卡片可拖曳排序；按「編輯」可換分類（只記在這台裝置）。<br>新增或更新 App：在這頁的 APPS 清單加一行或改 ver / updated（日期＋時間）/ note。<br>版本號一變，首頁就會在那個 App 上顯示「新版」。<br><span id="hubVer"></span></footer>
 </main>
 <script>
-const HUB_VER = "2.9";
+const HUB_VER = "2.10";
 /* 分類：App 的 cat 填這裡的 id；順序就是分類標籤與分組的順序 */
 const CATS = [
   { id:"coffee", name:"咖啡", icon:"☕" },
@@ -251,7 +258,8 @@ function card(a, i, n){
         ${a.tag?`<span class="tag">${a.tag}</span>`:""}
         ${a.ver?`<span class="ver${nw?" new":""}">v${a.ver}${nw?" 新版":""}${a.updated?" · "+fmtDate(a.updated):""}</span>`:""}
       </div>
-      ${nw && a.note ? `<div class="note">${a.updated?`<b>${fmtFull(a.updated)}</b> 更新：`:"更新："}${a.note}</div>` : ""}
+      ${S.tab === "recent" && a.note ? `<div class="note rc" data-rc><span>${a.updated?`<b>${fmtDate(a.updated)}</b> `:""}${a.note}</span></div>`
+        : nw && a.note ? `<div class="note">${a.updated?`<b>${fmtFull(a.updated)}</b> 更新：`:"更新："}${a.note}</div>` : ""}
     </div>
     <button class="star${isFav(a)?" on":""}" data-fav="${a.path}" aria-label="我的最愛">${isFav(a)?"★":"☆"}</button>
     <button class="share" data-share="${a.path}" aria-label="複製連結">🔗</button>
@@ -274,9 +282,32 @@ const subOf = a => { const l = subsOf(catOf(a)); const v = a.sub || SUB_OF[a.pat
 const subName = (cat,id) => { const x = subsOf(cat).find(x=>x.id===id); return x ? `${x.icon} ${x.name}` : "其他"; };
 const subIds = cat => [...subsOf(cat).map(x=>x.id), "other"];
 const inTab = a => S.tab !== "fav" || isFav(a);
+/* 最近更新分頁：依更新日期分組（今天、昨天、M/D（週）…，14 天前的放「更早」） */
+const dayKey = d => { const t = new Date(d); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`; };
+const daysAgo = date => { const [y,m,d] = date.split("-").map(Number); const t = new Date(); return Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate()) - new Date(y,m-1,d)) / 864e5); };
+const isRecent = a => a.updated && daysAgo(a.updated.split(" ")[0]) <= 7;
+function dayLabel(date){
+  const n = daysAgo(date), [y,m,d] = date.split("-").map(Number);
+  if(n > 14) return "更早";
+  const wk = "日一二三四五六"[new Date(y,m-1,d).getDay()];
+  return (n === 0 ? "今天 " : n === 1 ? "昨天 " : n === 2 ? "前天 " : "") + `${m}/${d}（${wk}）`;
+}
+function recentBlocks(){
+  const list = APPS.filter(a => S.cat === "all" || catOf(a) === S.cat)
+    .slice().sort((a,b)=>(b.updated||"").localeCompare(a.updated||"") || isNew(b)-isNew(a));
+  const out = [];
+  list.forEach(a => {
+    const t = a.updated ? dayLabel(a.updated.split(" ")[0]) : "更早";
+    let b = out[out.length-1];
+    if(!b || b.key !== t){ b = { key:t, items:[] }; out.push(b); }
+    b.items.push(a);
+  });
+  return out.map(b => ({ title:`${b.key}<span class="rcn">${b.items.length} 個</span>`, items:b.items }));
+}
 const visible = () => sorted(APPS).filter(a => inTab(a) && (S.cat === "all" || catOf(a) === S.cat) && (S.cat === "all" || !subsOf(S.cat).length || !S.sub || S.sub === "all" || subOf(a) === S.sub));
 /* 依分類分組（看「全部分類」且排序為預設／自訂／名稱時）；其他情況一整串 */
 function blocks(){
+  if(S.tab === "recent") return recentBlocks();
   const list = visible();
   const canGroup = ["default","custom","name"].includes(S.sort);
   const bySub = (cat, items, withCat) => subIds(cat).map((sid,i) => ({ title: withCat && i===0 ? catName(cat) : "", sub: subName(cat,sid), items: items.filter(a=>subOf(a)===sid) })).filter(b=>b.items.length);
@@ -305,7 +336,10 @@ function render(){
     : "";
 
   /* 分頁 */
-  if(S.tab !== "fav") S.tab = "all";
+  if(!["fav","recent"].includes(S.tab)) S.tab = "all";
+  if(S.tab === "recent") editing = false;
+  document.body.classList.toggle("rtab", S.tab === "recent");
+  document.getElementById("cntRecent").textContent = APPS.filter(isRecent).length;
   document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === S.tab));
   document.getElementById("cntAll").textContent = APPS.length;
   document.getElementById("cntFav").textContent = APPS.filter(isFav).length;
@@ -319,7 +353,7 @@ function render(){
     used.map(id => `<button data-cat="${id}" class="${S.cat===id?"on":""}">${catName(id)}<span class="cnt">${pool.filter(a=>catOf(a)===id).length}</span></button>`).join("");
   /* 子分類（目前只有咖啡） */
   const sl = subsOf(S.cat), inCat = pool.filter(a=>catOf(a)===S.cat);
-  const subUsed = sl.length ? subIds(S.cat).filter(id => inCat.some(a=>subOf(a)===id)) : [];
+  const subUsed = sl.length && S.tab !== "recent" ? subIds(S.cat).filter(id => inCat.some(a=>subOf(a)===id)) : [];
   if(S.sub && S.sub!=="all" && !subUsed.includes(S.sub)) S.sub = "all";
   document.getElementById("subs").innerHTML = subUsed.length ?
     `<button data-sub="all" class="${!S.sub||S.sub==="all"?"on":""}">全部咖啡<span class="cnt">${inCat.length}</span></button>` +
@@ -436,6 +470,7 @@ let press = null, D = null, swapAt = 0, swallowClick = false;
 function cancelPress(){ if(press){ clearTimeout(press.timer); press = null; } }
 function pressStart(x, y, target){
   cancelPress();
+  if(S.tab === "recent") return;
   if(D || !target.closest) return;
   const el = target.closest(".app");
   if(!el || target.closest("button,select,.mv,.ce")) return;
@@ -527,6 +562,8 @@ listEl.addEventListener("dragstart", e=>e.preventDefault());
 listEl.addEventListener("contextmenu", e=>{ if(D) e.preventDefault(); });
 
 document.getElementById("list").addEventListener("click", e=>{
+  const rc = e.target.closest("[data-rc]");
+  if(rc){ e.preventDefault(); rc.classList.toggle("open"); return; }
   const sh = e.target.closest("[data-share]");
   if(sh){ e.preventDefault(); copyLink(sh.dataset.share); return; }
   const f = e.target.closest("[data-fav]");
