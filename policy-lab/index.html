@@ -106,6 +106,13 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:20px 20px 0}
 #tour.on{display:grid}#tour.dim::before{content:"";position:fixed;inset:-100vh -100vw;background:rgba(3,20,28,.72);z-index:-1}
 #tour svg{width:64px;height:64px}#tour h3{margin:0 0 4px;font-size:17px}#tour p{margin:0;font-size:15px}
 #tour .nav{grid-column:1/-1;display:flex;gap:8px;align-items:center}#tour .nav span{font-size:13px;color:var(--mute);margin-right:auto}
+.gl{border-bottom:1.5px dotted var(--hot2);cursor:pointer}.gl:focus-visible{outline:2px solid var(--hot)}
+.glt{text-decoration:underline dotted;cursor:pointer}
+#gloss{position:fixed;inset:0;background:rgba(3,20,28,.55);z-index:60;display:none;align-items:flex-end;justify-content:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+#gloss.on{display:flex}
+#gloss .sheet{background:var(--card);border:2px solid var(--hot);border-radius:18px;padding:16px;width:min(560px,100%);display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;max-height:70vh;overflow:auto}
+#gloss svg{width:52px;height:52px}#gloss h3{margin:0 0 6px;font-size:19px;display:flex;justify-content:space-between;gap:8px}#gloss p{margin:0;font-size:16px;line-height:1.65}
+#glX{border:1px solid var(--line);background:var(--card2);border-radius:999px;min-width:40px;min-height:40px;font-size:16px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
 .toast.on{opacity:1}
 @media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
@@ -147,9 +154,10 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:20px 20px 0}
 <section class="view acad" id="v-acad"></section>
 </main>
 <footer>簡化教學模型，數字僅供學習，不代表任何真實商品</footer>
-<div class="jl-sig">保單精算實驗室 v1.3・Made by <b style="font-weight:700">Jim Lu</b></div>
+<div class="jl-sig">保單精算實驗室 v1.4・Made by <b style="font-weight:700">Jim Lu</b></div>
 <div class="modal" id="modal"><div class="card" id="modalBody"></div></div>
 <div id="tour" role="dialog" aria-live="polite"><svg viewBox="0 0 16 16" id="tourAv"></svg><div><h3 id="tourT"></h3><p id="tourP"></p></div><div class="nav"><span id="tourN"></span><button class="ghost" id="tourSkip">跳過</button><button class="ghost" id="tourPrev">上一步</button><button class="primary" id="tourNext" style="min-height:40px;padding:8px 18px">下一步</button></div></div>
+<div id="gloss" role="dialog" aria-modal="true"><div class="sheet"><svg viewBox="0 0 16 16" id="glAv"></svg><div><h3><span id="glT"></span><button id="glX" aria-label="關閉">✕</button></h3><p id="glP"></p></div></div></div>
 <div class="toast" id="toast"></div>
 <script>
 // 保單精算實驗室 — 精算引擎（簡化教學模型）
@@ -558,9 +566,9 @@ function renderLevers() {
   const d = S.d, g = leverGroups(d);
   $('#levTabs').innerHTML = Object.keys(g).map(k => `<button class="${k === levTab ? 'on' : ''}" data-k="${k}">${k}</button>`).join('');
   $('#levers').innerHTML = g[levTab].map(l => {
-    if (l.info) return `<p class="note" style="margin:0">${l.info}</p>`;
-    if (l.seg) return `<div class="lever"><div class="top"><label>${l.t}</label></div><div class="seg">${l.seg.map(([v, n]) => `<button data-k="${l.k}" data-v="${v}" class="${d[l.k] === v ? 'on' : ''}">${n}</button>`).join('')}</div><p>${l.p}</p></div>`;
-    return `<div class="lever"><div class="top"><label for="r-${l.k}">${l.t}</label><span class="val" id="o-${l.k}">${l.f(d[l.k])}</span></div><input type="range" id="r-${l.k}" data-k="${l.k}" min="${l.min}" max="${l.max}" step="${l.step}" value="${d[l.k]}"><p>${l.std != null ? `<span class="std">市場標準 ${l.f(l.std)}</span>　` : ''}${l.p}</p></div>`;
+    if (l.info) return `<p class="note" style="margin:0">${glLink(l.info)}</p>`;
+    if (l.seg) return `<div class="lever"><div class="top"><label>${glLink(l.t)}</label></div><div class="seg">${l.seg.map(([v, n]) => `<button data-k="${l.k}" data-v="${v}" class="${d[l.k] === v ? 'on' : ''}">${n}</button>`).join('')}</div><p>${glLink(l.p)}</p></div>`;
+    return `<div class="lever"><div class="top"><label for="r-${l.k}">${glLink(l.t)}</label><span class="val" id="o-${l.k}">${l.f(d[l.k])}</span></div><input type="range" id="r-${l.k}" data-k="${l.k}" min="${l.min}" max="${l.max}" step="${l.step}" value="${d[l.k]}"><p>${l.std != null ? `<span class="std">市場標準 ${l.f(l.std)}</span>　` : ''}${glLink(l.p)}</p></div>`;
   }).join('');
 }
 $('#levTabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; levTab = b.dataset.k; renderLevers(); };
@@ -611,7 +619,8 @@ function update() {
   <div class="kpi"><b>新契約 CSM</b><span class="big ${E.csmTotal < 0 ? 'neg' : ''}">${money(E.csmTotal)}</span><i>資本效率 ${pct(E.roc, 0)}</i></div>
   <div class="policy"><div class="seal ${onerous ? 'loss' : ''}">${onerous ? '虧損<br>合約' : '核可'}</div><h3>${P.name}・${d.prod === 'sav' ? '6 年期繳 20 年還本' : (d.prod === 'med' ? '每年 ' + d.sa + ' 萬額度' : '保額 ' + d.sa + ' 萬')}</h3>
   <div class="meta">${d.age} 歲${{ M: '男', F: '女', X: '' }[d.gender]}・${d.prod === 'term' ? d.term + ' 年期' : d.prod === 'wl' ? '終身・' + d.pay + ' 年繳' : d.prod === 'sav' ? '每年 10 萬' : '保至 ' + (d.prod === 'med' ? 75 : 80) + ' 歲'}${d.wp != null && (d.prod === 'med' || d.prod === 'ci') ? '・等待期 ' + d.wp + ' 天' : ''}${d.prod === 'med' ? '・自負額 ' + d.ded.toLocaleString() : ''}・預定利率 ${d.ip.toFixed(2)}%・核保${UW[d.uw].name}</div></div>`;
-  $('#hint').innerHTML = hint(E, d);
+  $('#hint').innerHTML = glLink(hint(E, d));
+  $('#kpis').querySelectorAll('.kpi>b').forEach(b => b.innerHTML = glLink(b.textContent));
   drawChart(); renderResults(); save();
 }
 function hint(e, d) {
@@ -666,7 +675,7 @@ const ro = new ResizeObserver(drawChart); ro.observe(fig);
 
 // ---------- 結果分頁 ----------
 const RES = ['IFRS 17 拆解', '利潤釋出', '市場競爭', '客戶視角', '新舊制對照'];
-function bars(list, max) { return `<div class="rows">${list.map(([n, v, c, txt]) => `<div class="row"><span>${n}</span><div class="bar"><span style="width:${Math.max(0, Math.min(100, Math.abs(v) / max * 100))}%;background:${c}"></span></div><span class="v">${txt}</span></div>`).join('')}</div>`; }
+function bars(list, max) { return `<div class="rows">${list.map(([n, v, c, txt]) => `<div class="row"><span>${/</.test(n) ? n : glLink(n)}</span><div class="bar"><span style="width:${Math.max(0, Math.min(100, Math.abs(v) / max * 100))}%;background:${c}"></span></div><span class="v">${txt}</span></div>`).join('')}</div>`; }
 function renderResults() {
   $('#resTabs').innerHTML = RES.map(k => `<button class="${k === resTab ? 'on' : ''}" data-k="${k}">${k}</button>`).join('');
   const e = E, d = S.d, pv = e.pv, el = $('#results');
@@ -758,9 +767,75 @@ $('#years').onclick = e => { const b = e.target.closest('.yr'); if (!b) return; 
 $('#dice').onclick = () => { S.ev = S.ev.map(() => Math.random() < 0.45 ? 0 : 1 + Math.floor(Math.random() * (EVENTS.length - 1))); S.noise = S.ev.map(() => +(Math.random() * 0.3 - 0.15).toFixed(3)); renderAfter(); save(); };
 $('#clearEv').onclick = () => { S.ev = [0, 0, 0, 0, 0]; S.noise = [0, 0, 0, 0, 0]; renderAfter(); save(); };
 
+// ---------- 名詞解釋（點畫線的字） ----------
+const GL = {
+  '預定三率': '保費的三個零件：預定死亡率（或罹病率）、預定利率、預定附加費用率。精算師用這三個假設算出保費；實際發生的跟假設不同，就會產生死差、利差、費差。',
+  '預定利率': '定價時假設「客戶繳的保費，公司拿去投資每年能滾出多少利息」。例如假設 2%，就代表今天收 100 元，一年後當作 102 元來用。預定利率越高，客戶要繳的保費越便宜、越好賣；但公司實際投資賺不到這麼多，就會產生利差損。',
+  '附加費用率': '保費裡面「不是拿來付理賠」的那一部分比例，用來付業務員佣金、公司營運費用，以及公司的利潤。例如附加費用率 25%，代表每收 100 元保費，有 25 元是費用與利潤、75 元是準備未來理賠的淨保費。調高＝保費變貴、每張賺更多；調低＝保費便宜好賣，但可能不夠付佣金。',
+  '預定死亡率': '定價時假設每個年齡一年內有多少比例的人會身故。通常用經驗生命表再乘上安全係數。假設得越保守（越高），保費越貴，但實際死亡比較少時公司會有死差益。',
+  '預定罹病率': '跟預定死亡率一樣的概念，只是換成「每年有多少人會住院或罹癌」，用在醫療險、癌症險。',
+  '安全係數': '把經驗統計的死亡率或罹病率再乘上一個比例（例如 110%），多留一點緩衝，避免實際理賠比預期高。',
+  '死差益': '實際死亡（或理賠）比預定的少，公司省下來的錢。反過來就是死差損。',
+  '利差益': '實際投資報酬比預定利率高，多賺的部分。',
+  '利差損': '實際投資報酬比預定利率低，公司要自己貼錢。台灣過去賣了很多高預定利率保單，遇上低利率時代就是大規模的利差損。',
+  '費差益': '實際花掉的佣金與費用比附加費用少，剩下來的就是費差益。',
+  '淨保費': '只用來支付理賠的那部分保費，用預定死亡率與預定利率算出來，不含任何費用。',
+  '毛保費': '客戶實際要繳的保費＝淨保費 ÷（1 − 附加費用率）。',
+  '等價原則': '「收的錢的現值 ＝ 要付的錢的現值」。精算師用這個式子反推保費。',
+  '保費現值': '把未來每一年會收到的保費，用折現率換算成今天的價值加總起來。',
+  '給付現值': '把未來可能要付的理賠、滿期金，用機率與折現率換算成今天的價值。',
+  '現值': '未來的一筆錢換算成今天值多少。利率越高、時間越久，未來的錢在今天就越不值錢。',
+  '折現率': '把未來的錢換算成今天價值時用的利率。IFRS 17 要求用反映市場現況的折現率，不是用保單的預定利率。',
+  'IFRS 17': '國際財務報導準則第 17 號「保險合約」，台灣保險業 2026 年起適用。重點：利潤不能在賣出保單時一次認列，要隨著提供保障慢慢認列（CSM）；負債要用現況假設重新衡量。',
+  'BEL': '最佳估計負債（Best Estimate Liability）：用最新、最可能發生的假設，估算未來理賠、費用、解約金等現金流量的現值，扣掉未來保費。',
+  'RA': '風險調整（Risk Adjustment）：因為未來理賠有不確定性，公司要多留的一筆緩衝。風險越大（例如癌症險、醫療險）RA 越高；再保可以降低 RA。',
+  'CSM': '合約服務邊際（Contractual Service Margin）：一張保單預期能賺、但還沒賺到的利潤。上市時先記成負債，之後隨著提供保障一年一年釋出到損益表。',
+  '履約現金流量': 'BEL＋RA，也就是公司為了履行這張保單預計要付出的一切（含風險緩衝）。比保費現值小，差額就是 CSM；比保費現值大，就是虧損性合約。',
+  '保障單位': '用來決定 CSM 每年釋出多少的「服務量」，通常是每年仍有效的保額。保障越多的年度，認列越多利潤。',
+  '虧損性合約': '履約現金流量大於保費現值的保單，也就是預期會虧錢。IFRS 17 要求上市當天就把虧損一次認列，不能攤到未來。',
+  '損失要素': '虧損性合約第一天認列的那筆損失，會記錄下來；之後如果情況好轉，先把這筆損失迴轉回來。',
+  '投資成分': '不論有沒有發生保險事故，公司都一定要還給客戶的錢，例如儲蓄險的滿期金、解約金。這部分不能算進保險收入。',
+  '保險收入': 'IFRS 17 損益表上的營收，只算「提供保險服務」的部分，不含投資成分。所以賣很多儲蓄險，保險收入不會跟著變大。',
+  '保險服務結果': '保險收入減掉保險服務費用，也就是保險本業賺多少。主要來自 CSM 釋出、RA 釋出，加上實際理賠跟預期的差異。',
+  '經驗差異': '當年實際理賠跟預期理賠的落差。這是過去的事，直接進當期損益，不調整 CSM。',
+  'OCI': '其他綜合損益。IFRS 17 下，利率變動造成負債價值變化，公司可以選擇放在這裡，不影響當期損益，也不動 CSM。',
+  'GMM': '一般衡量模型（General Measurement Model），大多數長年期保單用的方法，本 App 的商品都用這個。',
+  'PAA': '保費分攤法（Premium Allocation Approach），保障期間一年以內的短期合約可用的簡化方法。',
+  'VFA': '變動費用法（Variable Fee Approach），用在分紅保單、投資型保單這種「客戶直接分享投資績效」的合約。',
+  '逆選擇': '覺得自己身體不好的人，比較想買保險。如果公司不過濾，進來的客戶體況會比平均差，理賠就比定價時預期的高。',
+  '核保': '保險公司審核要保人能不能投保、用什麼條件承保（健康告知、體檢、病歷）。嚴格可以降低理賠，但成本高、客戶會流失。',
+  '等待期': '投保後一段時間內發生的事故不賠（例如癌症險常見 90 天），用來防止「發現生病了才來買」。',
+  '自負額': '每次理賠客戶要自己先負擔的金額，例如 3,000 元以下自付。可以過濾小額理賠、降低保費。',
+  '再保險': '保險公司的保險：把一部分理賠風險分給再保公司，付再保費給它，發生理賠時再保公司攤回一部分。',
+  '分出': '把風險轉給再保公司。分出比例 30% 代表每筆理賠由再保公司負擔三成。',
+  '佣金': '付給業務員或保經代的銷售報酬，通常首年最高。佣金高業務員更願意推，但它是上市第一年就要付出的現金。',
+  '解約金': '客戶中途解約時，公司退還的錢，來自保單累積的準備金扣掉解約費用。',
+  '解約率': '每年有多少比例的客戶解約。定期壽險、醫療險這類沒有解約金的保單，早期解約反而可能讓公司收不回佣金。',
+  '醫療通膨': '醫療費用每年上漲的速度。實支實付醫療險定價時如果低估，未來理賠會越來越高。',
+  'TW-ICS': '台灣新一代清償能力制度，2026 年起實施。依各種風險要求保險公司準備資本：保證利率越高、期間越長，利率風險資本越重。',
+  '資本效率': '本 App 的簡化指標：CSM ÷ 所需資本。同樣準備 100 元資本，能換到多少未來利潤。',
+  '市佔': '在這個商品市場中，客戶選擇你的比例。由價格、條款、核保難易和業務員推不推決定。',
+  '保障分': '從客戶角度打分：保額夠不夠、划不划算、好不好投保、條款友不友善，滿分 100。',
+  '黃金保單區': '每一關的目標區：市佔和 CSM 率同時達標的區域。把你的保單推進這個框，再顧好保障分，就能拿到三顆星。',
+  '市場標準': '同業的標準商品：同一位客戶、保額照需求、用市場常見的定價。拿來當參考點。',
+};
+const GL_ALIAS = { '預定附加費用率': '附加費用率', '預定死亡率（安全係數）': '預定死亡率', '最佳估計負債': 'BEL', '風險調整': 'RA', '合約服務邊際': 'CSM', '死差': '死差益', '利差': '利差益', '費差': '費差益', '再保': '再保險', '一般衡量模型': 'GMM', '保費分攤法': 'PAA', '變動費用法': 'VFA', '其他綜合損益': 'OCI', '保險財務損益': 'OCI', '分出比例': '分出', '首年佣金率': '佣金', '核保嚴格度': '核保', '定價醫療通膨': '醫療通膨', '理賠攤回': '再保險', '再保費': '再保險', 'onerous': '虧損性合約', '虧損': '虧損性合約', '資本': 'TW-ICS', 'CSM 率': 'CSM', '保單價值': '解約金' };
+const GL_KEYS = [...Object.keys(GL), ...Object.keys(GL_ALIAS)].sort((a, b) => b.length - a.length);
+const GL_RE = new RegExp(GL_KEYS.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
+const glOf = k => GL[k] ? k : GL_ALIAS[k];
+function glFind(s) { if (/<tspan/.test(s)) return null; GL_RE.lastIndex = 0; const m = GL_RE.exec(s); return m ? glOf(m[0]) : null; }
+function glLink(s) { const seen = new Set(); return String(s).replace(GL_RE, m => { const k = glOf(m); if (seen.has(k)) return m; seen.add(k); return `<span class="gl" data-gl="${k}" role="button" tabindex="0">${m}</span>`; }); }
+function glOpen(k) {
+  if (!GL[k]) return;
+  $('#glT').textContent = k; $('#glP').innerHTML = glLink(GL[k]).replace(new RegExp(`<span class="gl" data-gl="${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"[^>]*>([^<]*)</span>`), '$1');
+  $('#gloss').classList.add('on');
+}
+document.addEventListener('click', e => { const g = e.target.closest('[data-gl]'); if (g) { e.preventDefault(); e.stopPropagation(); glOpen(g.dataset.gl); return; } if (e.target.id === 'gloss' || e.target.id === 'glX') $('#gloss').classList.remove('on'); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.gl) glOpen(e.target.dataset.gl); if (e.key === 'Escape') $('#gloss').classList.remove('on'); });
+
 // ---------- 精算學院 ----------
 const G = (() => {
-  const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.sz || 13}" fill="${o.c || 'var(--ink)'}" text-anchor="${o.a || 'middle'}" font-weight="${o.w || 500}">${s}</text>`;
+  const T = (x, y, s, o = {}) => { const k = glFind(String(s)); return `<text ${k ? `data-gl="${k}" class="glt" ` : ''}x="${x}" y="${y}" font-size="${o.sz || 13}" fill="${o.c || 'var(--ink)'}" text-anchor="${o.a || 'middle'}" font-weight="${o.w || 500}">${s}</text>`; };
   const B = (x, y, w, h, f, o = {}) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.r != null ? o.r : 8}" fill="${f}" ${o.s ? `stroke="${o.s}" stroke-width="${o.sw || 1.5}"` : ''} ${o.d ? 'stroke-dasharray="4 3"' : ''}/>`;
   const A = (x1, y1, x2, y2, c = 'var(--mute)') => { const a = Math.atan2(y2 - y1, x2 - x1), h = 7; const p = (k) => `${x2 - h * Math.cos(a + k)},${y2 - h * Math.sin(a + k)}`; return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="2"/><polygon points="${x2},${y2} ${p(0.45)} ${p(-0.45)}" fill="${c}"/>`; };
   const svg = (h, body) => `<svg viewBox="0 0 360 ${h}" role="img">${body}</svg>`;
@@ -818,7 +893,7 @@ const ACAD = [
   ['再保險', 'reins', 'IFRS 17 下持有的再保合約要另外衡量；這裡用淨額方式呈現比較好懂。'],
   ['TW-ICS 與資本效率', 'ics', '資本效率＝CSM ÷ 所需資本（App 裡是簡化概念值）。保證利率越高、期間越長，利率風險資本越重。'],
 ];
-$('#v-acad').innerHTML = `<div class="guide" style="margin:0 0 14px"><svg viewBox="0 0 16 16">${$('#avatar').innerHTML}</svg><div class="bubble">我是精算師<b>阿算</b>。每個拉桿背後的觀念，都畫成一張圖了。</div></div><div class="acad-grid">` + ACAD.map(([t, k, p], i) => `<article class="acard"><h3>${i + 1}. ${t}</h3>${G[k]()}<p>${p}</p></article>`).join('') + `</div><p class="note">模型是教學簡化版：死亡率、罹病率、通膨、市場反應都為示意參數，不對應任何真實公司或商品。</p>`;
+$('#v-acad').innerHTML = `<div class="guide" style="margin:0 0 14px"><svg viewBox="0 0 16 16">${$('#avatar').innerHTML}</svg><div class="bubble">我是精算師<b>阿算</b>。每個拉桿背後的觀念，都畫成一張圖了。<b>點有虛線的字</b>（圖裡的也可以）就會跳出解釋。</div></div><div class="acad-grid">` + ACAD.map(([t, k, p], i) => `<article class="acard"><h3>${i + 1}. ${t}</h3>${G[k]()}<p>${glLink(p)}</p></article>`).join('') + `</div><p class="note">模型是教學簡化版：死亡率、罹病率、通膨、市場反應都為示意參數，不對應任何真實公司或商品。</p>`;
 
 // ---------- 共用 ----------
 function show(v) { document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v)); document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); if (v === 'levels') renderLevels(); if (v === 'after') renderAfter(); if (v === 'lab') drawChart(); }
@@ -841,7 +916,7 @@ const TOUR = [
   { t: '小技巧', p: '1. 先把保額拉到客戶需要的額度（保障分）。<br>2. 用附加費用率和佣金找價格與利潤的平衡（市佔 vs CSM 率）。<br>3. 最後用核保、等待期、再保微調。<br>觀念卡在「精算學院」，隨時按右上「怎麼玩」可以再看一次。' },
 ];
 let ti = 0, spot = null;
-$('#tourAv').innerHTML = $('#avatar').innerHTML;
+$('#tourAv').innerHTML = $('#avatar').innerHTML; $('#glAv').innerHTML = $('#avatar').innerHTML;
 function tourShow() {
   if (spot) spot.classList.remove('tour-spot'); spot = null;
   const st = TOUR[ti], box = $('#tour');
