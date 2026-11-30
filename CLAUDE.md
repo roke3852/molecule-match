@@ -24,3 +24,9 @@
 
 - 手法設計 ⑤ 手法比較的「🤖 AI 分析」用 Claude Artifact 的 `sample` 能力，只有 Claude App 版 https://claude.ai/artifact/R6hnnAbRcCx5UppvcLw9Jc 能用；GitHub Pages 版改成提供「複製給 Claude 的提示詞」與連結。
 - 每次更新 extraction-sim/index.html 推上 GitHub 後，也要同步這個 Artifact（slug c3272f19-6d0e-4ec7-aea8-6d7685acbc5d）：用 publish_files 發布 extraction-sim/index.html 為 index.html（base_version 先用 get_artifact 取得），不要另外新建，也不要改掉已宣告的 sample。
+
+## us-market：Roke 貼文章或連結時（2026-11-30 起，Roke 的要求）
+
+- Roke 在對話中貼文章全文、截圖或連結時，照這樣處理：整理成新的大事卡（或補進相關的既有卡片），來源寫清楚（例如「華爾街見聞（Roke 提供全文）」「永豐投顧筆記（Roke 提供）」）；傳言、券商筆記、公司自己的說法要在標題或摘要註明「未證實」「公司說法」等，並盡量另外找可靠來源佐證。
+- 同時在導覽員新增一集每日導覽（依當下時間選 ic），只講這則新消息，最後接 cal（沒變就沿用原本的 v）；TODAY 加一筆（前綴依時段，例如「晚間：」）；新名詞補進 GL；英文版同步；根目錄 index.html 的 us-market 那筆與 sw.js 也要更新。
+- 連結打不開時（例如網站擋自動讀取），不要用其他方式硬抓，請 Roke 貼全文或截圖。
