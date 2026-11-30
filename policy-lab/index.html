@@ -88,6 +88,9 @@ th{color:var(--mute);font-weight:600}
 .years{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .yr{border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--card);min-height:112px;display:flex;flex-direction:column;gap:6px;text-align:left}
 .yr b{font-size:13px;color:var(--mute)}.yr span{font-size:14px;font-weight:700}
+.acad-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.acard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.acard h3{margin:0 0 8px;font-size:17px}.acard svg{width:100%;height:auto;display:block;font-family:Inter,"Noto Sans TC",sans-serif}.acard p{margin:8px 0 0;font-size:14px;color:var(--mute)}
 .acad details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px}
 .acad summary{font-weight:700;cursor:pointer;min-height:28px}
 .acad p{margin:8px 0 0;font-size:15px}
@@ -144,7 +147,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:20px 20px 0}
 <section class="view acad" id="v-acad"></section>
 </main>
 <footer>簡化教學模型，數字僅供學習，不代表任何真實商品</footer>
-<div class="jl-sig">保單精算實驗室 v1.2・Made by <b style="font-weight:700">Jim Lu</b></div>
+<div class="jl-sig">保單精算實驗室 v1.3・Made by <b style="font-weight:700">Jim Lu</b></div>
 <div class="modal" id="modal"><div class="card" id="modalBody"></div></div>
 <div id="tour" role="dialog" aria-live="polite"><svg viewBox="0 0 16 16" id="tourAv"></svg><div><h3 id="tourT"></h3><p id="tourP"></p></div><div class="nav"><span id="tourN"></span><button class="ghost" id="tourSkip">跳過</button><button class="ghost" id="tourPrev">上一步</button><button class="primary" id="tourNext" style="min-height:40px;padding:8px 18px">下一步</button></div></div>
 <div class="toast" id="toast"></div>
@@ -756,21 +759,66 @@ $('#dice').onclick = () => { S.ev = S.ev.map(() => Math.random() < 0.45 ? 0 : 1 
 $('#clearEv').onclick = () => { S.ev = [0, 0, 0, 0, 0]; S.noise = [0, 0, 0, 0, 0]; renderAfter(); save(); };
 
 // ---------- 精算學院 ----------
+const G = (() => {
+  const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.sz || 13}" fill="${o.c || 'var(--ink)'}" text-anchor="${o.a || 'middle'}" font-weight="${o.w || 500}">${s}</text>`;
+  const B = (x, y, w, h, f, o = {}) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${o.r != null ? o.r : 8}" fill="${f}" ${o.s ? `stroke="${o.s}" stroke-width="${o.sw || 1.5}"` : ''} ${o.d ? 'stroke-dasharray="4 3"' : ''}/>`;
+  const A = (x1, y1, x2, y2, c = 'var(--mute)') => { const a = Math.atan2(y2 - y1, x2 - x1), h = 7; const p = (k) => `${x2 - h * Math.cos(a + k)},${y2 - h * Math.sin(a + k)}`; return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="2"/><polygon points="${x2},${y2} ${p(0.45)} ${p(-0.45)}" fill="${c}"/>`; };
+  const svg = (h, body) => `<svg viewBox="0 0 360 ${h}" role="img">${body}</svg>`;
+  const pill = (x, y, w, txt, f, c = 'var(--ink)') => B(x, y, w, 34, f, { r: 17 }) + T(x + w / 2, y + 22, txt, { c, w: 700 });
+  return {
+    flow: () => { const st = [['客戶怕什麼？', '死亡・住院・罹癌・活太久', 'var(--card2)'], ['商品條件', '保額・期間・等待期・自負額', 'var(--card2)'], ['預定三率定價', '死亡率・利率・附加費用', 'var(--zone)'], ['新制檢查', 'IFRS 17 CSM・TW-ICS 資本', 'var(--zone)'], ['跟同業比', '價格・條款・通路', 'var(--card2)']];
+      return svg(300, st.map(([a, b, f], i) => { const y = 6 + i * 60; return B(20, y, 320, 44, f, { s: i === 4 ? 'var(--hot)' : 'var(--line)' }) + T(36, y + 20, `${i + 1}. ${a}`, { a: 'start', w: 700 }) + T(36, y + 37, b, { a: 'start', sz: 12, c: 'var(--mute)' }) + (i < 4 ? A(180, y + 46, 180, y + 58) : ''); }).join('')); },
+    three: () => { const col = (x, name, pre, act, good, unit) => { const H = 110, base = 150; return T(x + 40, 18, name, { w: 700 }) + B(x, base - pre * H, 34, pre * H, 'var(--mute)', { r: 4 }) + B(x + 44, base - act * H, 34, act * H, good ? 'var(--ok)' : 'var(--bad)', { r: 4 }) + T(x + 17, base + 16, '預定', { sz: 11, c: 'var(--mute)' }) + T(x + 61, base + 16, '實際', { sz: 11, c: 'var(--mute)' }) + T(x + 40, base + 38, unit, { w: 700, c: 'var(--hot2)' }); };
+      return svg(196, col(8, '死亡率', 0.9, 0.7, true, '死差益') + col(128, '利率', 0.55, 0.85, true, '利差益') + col(248, '費用', 0.8, 0.55, true, '費差益')); },
+    scale: () => svg(200, `<line x1="180" y1="40" x2="180" y2="170" stroke="var(--mute)" stroke-width="4"/><polygon points="150,180 210,180 180,160" fill="var(--mute)"/><line x1="50" y1="56" x2="310" y2="56" stroke="var(--ink)" stroke-width="4"/>
+      <line x1="80" y1="56" x2="60" y2="100" stroke="var(--mute)"/><line x1="80" y1="56" x2="100" y2="100" stroke="var(--mute)"/><line x1="280" y1="56" x2="260" y2="100" stroke="var(--mute)"/><line x1="280" y1="56" x2="300" y2="100" stroke="var(--mute)"/>
+      ${B(14, 100, 132, 58, 'var(--zone)', { s: 'var(--gold)' })}${T(80, 122, '保費現值', { w: 700 })}${T(80, 142, '×（1 − 附加費用率）', { sz: 12 })}
+      ${B(214, 100, 132, 58, 'var(--card2)', { s: 'var(--line)' })}${T(280, 122, '給付現值', { w: 700 })}${T(280, 142, '預定死亡率＋預定利率', { sz: 11, c: 'var(--mute)' })}
+      ${T(180, 28, '收的錢 ＝ 要付的錢', { w: 700, c: 'var(--hot2)' })}`),
+    blocks: () => svg(220, `${B(30, 20, 110, 180, 'var(--ok)', { r: 6 })}${T(85, 104, '保費現值', { c: '#fff', w: 700 })}${T(85, 124, '（流入）', { c: '#fff', sz: 12 })}
+      ${B(200, 20, 130, 120, 'var(--card2)', { s: 'var(--line)', r: 6 })}${T(265, 76, 'BEL', { w: 700, sz: 16 })}${T(265, 96, '理賠＋費用現值', { sz: 12, c: 'var(--mute)' })}
+      ${B(200, 142, 130, 24, 'var(--gold)', { r: 4 })}${T(265, 159, 'RA 風險調整', { sz: 12, w: 700, c: '#06222e' })}
+      ${B(200, 168, 130, 32, 'var(--hot)', { r: 4 })}${T(265, 189, 'CSM 未賺利潤', { sz: 13, w: 700, c: '#fff' })}
+      ${A(146, 110, 192, 110)}${T(180, 214, '右邊三塊加起來 ＝ 保險合約負債', { sz: 12, c: 'var(--mute)' })}`),
+    release: () => { let s = '', bal = 150; for (let i = 0; i < 8; i++) { const r = bal * 0.2; const x = 22 + i * 42; s += B(x, 170 - bal, 26, bal, 'var(--hot)', { r: 3 }) + B(x, 186, 26, r * 0.5, 'var(--gold)', { r: 2 }); bal -= r; } return svg(230, `${T(180, 14, 'CSM 餘額每年依保障單位釋出', { w: 700 })}${s}<line x1="16" y1="172" x2="350" y2="172" stroke="var(--line)"/>${T(180, 222, '金色＝當年進損益表的利潤（賣出當天 = 0）', { sz: 12, c: 'var(--mute)' })}`); },
+    onerous: () => { const side = (x, ok) => B(x, 30, 60, 140, 'var(--ok)', { r: 4 }) + T(x + 30, 186, '保費現值', { sz: 11, c: 'var(--mute)' }) + B(x + 74, ok ? 60 : 10, 60, ok ? 110 : 160, 'var(--card2)', { s: 'var(--line)', r: 4 }) + T(x + 104, 186, '履約現金流量', { sz: 11, c: 'var(--mute)' }) + (ok ? B(x + 74, 30, 60, 28, 'var(--hot)', { r: 4 }) + T(x + 104, 49, 'CSM', { c: '#fff', w: 700 }) : B(x + 74, 10, 60, 18, 'var(--bad)', { r: 4 }) + T(x + 104, 23, '損失', { c: '#fff', w: 700, sz: 11 }));
+      return svg(222, side(14, true) + side(196, false) + T(84, 214, '有利潤：留下 CSM', { w: 700, c: 'var(--ok)' }) + T(266, 214, '虧損：第一天認列', { w: 700, c: 'var(--bad)' })); },
+    invest: () => { const bar = (y, name, inv) => T(14, y + 20, name, { a: 'start', w: 700 }) + B(96, y, 250 * inv, 30, 'var(--mute)', { r: 4 }) + B(96 + 250 * inv, y, 250 * (1 - inv), 30, 'var(--hot)', { r: 4 }) + (inv > 0.2 ? T(96 + 125 * inv, y + 20, '投資成分', { c: '#fff', sz: 12 }) : '') + T(96 + 250 * inv + 125 * (1 - inv), y + 20, '保險收入', { c: '#fff', sz: 12 });
+      return svg(150, T(180, 16, '同樣收 100 元保費', { w: 700 }) + bar(32, '保障型', 0.05) + bar(82, '儲蓄型', 0.85) + T(180, 140, '灰色那段一定要還給客戶，不能算營收', { sz: 12, c: 'var(--mute)' })); },
+    rates: () => { const wave = [0, 1, 2, 3, 4, 5, 6].map(i => `${30 + i * 50},${90 + [0, -18, 10, 26, 6, 30, 20][i]}`).join(' ');
+      return svg(200, `<line x1="30" y1="90" x2="330" y2="90" stroke="var(--hot)" stroke-width="3"/>${T(330, 80, 'CSM 用：上市時鎖定的利率', { a: 'end', sz: 12, c: 'var(--hot2)', w: 700 })}<polyline points="${wave}" fill="none" stroke="var(--gold)" stroke-width="3"/>${T(330, 140, '負債用：每期現況折現率', { a: 'end', sz: 12, c: 'var(--gold)', w: 700 })}${B(40, 156, 280, 34, 'var(--card2)', { s: 'var(--line)' })}${T(180, 178, '兩條線的差 → 保險財務損益／OCI，不動 CSM', { sz: 12 })}`); },
+    models: () => svg(246, `${pill(120, 6, 120, '保險合約', 'var(--card2)')}${A(180, 42, 180, 62)}${B(70, 64, 220, 34, 'var(--zone)', { s: 'var(--gold)', r: 8 })}${T(180, 86, '客戶直接分享投資績效？', { w: 700, sz: 12 })}
+      ${A(290, 81, 318, 81)}${T(304, 74, '是', { sz: 11 })}${B(300, 100, 56, 34, 'var(--hot)', { r: 17 })}${T(328, 122, 'VFA', { c: '#fff', w: 700 })}
+      ${A(180, 100, 180, 124)}${T(192, 116, '否', { sz: 11, a: 'start' })}${B(70, 126, 220, 34, 'var(--zone)', { s: 'var(--gold)', r: 8 })}${T(180, 148, '保障期間 ≤ 1 年？', { w: 700, sz: 12 })}
+      ${A(120, 162, 80, 186)}${T(90, 172, '是', { sz: 11 })}${pill(24, 188, 90, 'PAA', 'var(--ok)', '#fff')}${A(240, 162, 280, 186)}${T(272, 172, '否', { sz: 11 })}${pill(236, 188, 100, 'GMM', 'var(--ink)', 'var(--bg)')}
+      ${T(328, 150, '分紅・投資型', { sz: 10, c: 'var(--mute)' })}${T(69, 240, '短期・簡化', { sz: 10, c: 'var(--mute)' })}${T(286, 240, '大多數長年期', { sz: 10, c: 'var(--mute)' })}`),
+    adverse: () => { let s = ''; const ppl = (x0, y0, sick, n) => { for (let i = 0; i < n; i++) { const x = x0 + (i % 6) * 16, y = y0 + Math.floor(i / 6) * 18; s += `<circle cx="${x}" cy="${y}" r="6" fill="${sick.includes(i) ? 'var(--bad)' : 'var(--ok)'}"/>`; } };
+      ppl(20, 50, [1, 4, 7, 10, 13, 16, 19, 22], 24); ppl(262, 50, [3, 14], 18);
+      s += `<polygon points="130,36 214,64 214,104 130,132" fill="var(--zone)" stroke="var(--gold)"/>` + T(172, 80, '核保', { w: 700, sz: 12 }) + T(172, 98, '等待期', { w: 700, sz: 12 }) + A(112, 84, 128, 84) + A(216, 84, 250, 84);
+      return svg(190, T(70, 24, '想投保的人', { w: 700 }) + T(300, 24, '真正承保', { w: 700 }) + s + T(180, 160, '<tspan fill="var(--bad)">●</tspan> 體況差　<tspan fill="var(--ok)">●</tspan> 健康', { sz: 12 }) + T(180, 180, '濾太鬆→理賠高；濾太嚴→客戶跑光', { sz: 12, c: 'var(--mute)' })); },
+    reins: () => svg(200, `${B(14, 60, 120, 70, 'var(--card2)', { s: 'var(--line)' })}${T(74, 90, '保險公司', { w: 700 })}${T(74, 110, '留存 70%', { sz: 12, c: 'var(--mute)' })}
+      ${B(226, 60, 120, 70, 'var(--zone)', { s: 'var(--gold)' })}${T(286, 90, '再保公司', { w: 700 })}${T(286, 110, '分出 30%', { sz: 12, c: 'var(--mute)' })}
+      ${A(136, 76, 224, 76, 'var(--bad)')}${T(180, 68, '付再保費', { sz: 12, c: 'var(--bad)' })}${A(224, 116, 136, 116, 'var(--ok)')}${T(180, 134, '理賠攤回', { sz: 12, c: 'var(--ok)' })}
+      ${T(180, 170, '換到：理賠波動↓　RA↓　資本↓', { sz: 13, w: 700, c: 'var(--hot2)' })}${T(180, 190, '代價：再保公司的利潤會吃掉一些 CSM', { sz: 12, c: 'var(--mute)' })}`),
+    ics: () => { const col = (x, name, a, b, csm) => B(x, 170 - a - b, 70, a, 'var(--gold)', { r: 3 }) + B(x, 170 - b, 70, b, 'var(--mute)', { r: 3 }) + T(x + 35, 188, name, { w: 700 }) + B(x + 84, 170 - csm, 30, csm, 'var(--hot)', { r: 3 }) + T(x + 99, 165 - csm, 'CSM', { sz: 11, c: 'var(--hot2)' });
+      return svg(220, col(30, '保障型', 30, 50, 70) + col(200, '儲蓄型', 120, 20, 14) + T(180, 16, '要準備的資本 vs 賺到的 CSM', { w: 700 }) + T(180, 210, '<tspan fill="var(--gold)">■</tspan> 利率風險資本　<tspan fill="var(--mute)">■</tspan> 保險風險資本', { sz: 12 })); },
+  };
+})();
 const ACAD = [
-  ['精算師怎麼設計一張保單？', '從「客戶怕什麼」開始：死亡、生病住院、罹癌、活太久。接著選商品型態與給付條件（保額、期間、等待期、自負額），再用「預定三率」定價，最後用 IFRS 17 與 TW-ICS 檢查：這張單長期賺不賺、要放多少資本、跟同業比賣不賣得動。這個 App 的拉桿就是照這個順序排的。'],
-  ['預定三率：死差、利差、費差', '預定死亡率（或罹病率）、預定利率、預定附加費用率，就是保費的三個零件。實際死亡比預期少 → 死差益；實際投資報酬比預定利率高 → 利差益；實際費用比附加費用少 → 費差益。高預定利率保單在低利率時代會變成利差損，這是台灣壽險業過去最痛的一課。'],
-  ['等價原則', '保費現值 ×（1 − 附加費用率）＝ 給付現值。這個 App 的毛保費就是這樣算出來的：先用預定死亡率與預定利率算出淨保費，再除以（1 − 附加費用率）。'],
-  ['IFRS 17 的三塊積木：BEL、RA、CSM', '最佳估計負債（未來現金流量的現值，用現況折現率）、風險調整（為非財務風險的不確定性多留的緩衝）、合約服務邊際 CSM（還沒賺到的利潤）。三者合起來就是保險合約負債。'],
-  ['CSM 為什麼不能一次認列？', '新制下，賣保單那天不認列利潤；CSM 依「保障單位」在保障期間慢慢釋出到損益表。所以業界現在比的是每年能累積多少新契約 CSM，而不是首年保費。'],
-  ['虧損性合約（onerous）', '如果履約現金流量加 RA 已經大於保費現值，就沒有 CSM，差額必須在上市日立刻認列為損失（損失要素）。之後若情況好轉，先迴轉損失，再重建 CSM。'],
-  ['投資成分與保險收入', '不論保險事故是否發生都會還給客戶的錢（例如儲蓄險的滿期金、解約金），叫做投資成分，不能算保險收入。過去大賣儲蓄險讓保費收入很好看，新制下就不再如此。'],
-  ['折現率：鎖定 vs 現況', 'GMM 下，CSM 的利息增值與調整用「原始鎖定利率」；負債本身則用每期現況折現率重新衡量，利率變動的影響進保險財務損益（可選擇放 OCI），不調整 CSM。在「上市後」頁的「利率下跌」命運卡就會看到這件事。'],
-  ['GMM、PAA、VFA', '一般衡量模型（GMM）適用大多數長年期保單；保費分攤法（PAA）是一年期以下短期合約的簡化版；變動費用法（VFA）用在分紅保單、投資型保單等「直接參與」的合約，公司收入是基礎項目報酬的變動費用。'],
-  ['逆選擇與核保', '覺得自己身體不好的人，比較想買保險。核保（健康告知、體檢）與等待期，就是用來過濾逆選擇；太寬鬆好賣但理賠率高，太嚴格客戶跑光。'],
-  ['再保險', '把部分風險分給再保公司。要付再保費（含再保公司的利潤），換來理賠波動下降、RA 與資本需求降低。IFRS 17 下，持有的再保合約要另外衡量；這裡為了好理解，用淨額方式呈現。'],
-  ['TW-ICS 與資本效率', '台灣新一代清償能力制度，按風險要求資本：保證利率越高、期間越長，利率風險資本越重。這個 App 的「資本效率」＝ CSM ÷ 所需資本，是簡化概念值。'],
+  ['精算師怎麼設計一張保單？', 'flow', '這個 App 的拉桿就是照這五步排的。'],
+  ['預定三率：死差、利差、費差', 'three', '實際比預定好就賺，比預定差就虧。高預定利率遇上低利率時代，就是利差損——台灣壽險業最痛的一課。'],
+  ['等價原則', 'scale', '先算出淨保費，再除以（1 − 附加費用率）就是毛保費。'],
+  ['IFRS 17 的三塊積木', 'blocks', 'BEL 是未來理賠與費用的最佳估計；RA 是不確定性的緩衝；剩下的就是 CSM。'],
+  ['CSM 為什麼不能一次認列？', 'release', '業界現在比的是每年累積多少新契約 CSM，而不是首年保費。'],
+  ['虧損性合約（onerous）', 'onerous', '沒有 CSM 可以吸收，差額上市當天就進損益表；之後好轉，先迴轉損失再重建 CSM。'],
+  ['投資成分與保險收入', 'invest', '大賣儲蓄險不再讓營收好看，這是各家轉向保障型的原因之一。'],
+  ['折現率：鎖定 vs 現況', 'rates', '到「上市後」抽「利率下跌」命運卡就看得到：CSM 不變，衝擊走財務損益。'],
+  ['GMM、PAA、VFA 怎麼選', 'models', '這個 App 的商品都用 GMM。'],
+  ['逆選擇與核保', 'adverse', '核保嚴格度和等待期這兩個拉桿，就是在調這個濾網。'],
+  ['再保險', 'reins', 'IFRS 17 下持有的再保合約要另外衡量；這裡用淨額方式呈現比較好懂。'],
+  ['TW-ICS 與資本效率', 'ics', '資本效率＝CSM ÷ 所需資本（App 裡是簡化概念值）。保證利率越高、期間越長，利率風險資本越重。'],
 ];
-$('#v-acad').innerHTML = `<div class="guide" style="margin:0 0 14px"><svg viewBox="0 0 16 16">${$('#avatar').innerHTML}</svg><div class="bubble">我是精算師<b>阿算</b>。這裡是每個拉桿背後的觀念，配著設計台一起看最有感。</div></div>` + ACAD.map(([t, p]) => `<details><summary>${t}</summary><p>${p}</p></details>`).join('') + `<p class="note">模型是教學簡化版：死亡率、罹病率、通膨、市場反應都為示意參數，不對應任何真實公司或商品。</p>`;
+$('#v-acad').innerHTML = `<div class="guide" style="margin:0 0 14px"><svg viewBox="0 0 16 16">${$('#avatar').innerHTML}</svg><div class="bubble">我是精算師<b>阿算</b>。每個拉桿背後的觀念，都畫成一張圖了。</div></div><div class="acad-grid">` + ACAD.map(([t, k, p], i) => `<article class="acard"><h3>${i + 1}. ${t}</h3>${G[k]()}<p>${p}</p></article>`).join('') + `</div><p class="note">模型是教學簡化版：死亡率、罹病率、通膨、市場反應都為示意參數，不對應任何真實公司或商品。</p>`;
 
 // ---------- 共用 ----------
 function show(v) { document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v)); document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); if (v === 'levels') renderLevels(); if (v === 'after') renderAfter(); if (v === 'lab') drawChart(); }
