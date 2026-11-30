@@ -138,7 +138,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:20px 20px 0}
 <section class="view acad" id="v-acad"></section>
 </main>
 <footer>簡化教學模型，數字僅供學習，不代表任何真實商品</footer>
-<div class="jl-sig">保單精算實驗室 v1.0・Made by <b style="font-weight:700">Jim Lu</b></div>
+<div class="jl-sig">保單精算實驗室 v1.1・Made by <b style="font-weight:700">Jim Lu</b></div>
 <div class="modal" id="modal"><div class="card" id="modalBody"></div></div>
 <div class="toast" id="toast"></div>
 <script>
@@ -620,7 +620,7 @@ function drawChart() {
   if (!E) return;
   const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
   const L = curLevel(), sm = W < 520;
-  const std = evaluate(standardDesign(S.d));
+  const std = evaluate(Object.assign(standardDesign(S.d), S.d.prod === 'sav' ? {} : { sa: S.d.need })); // 市場標準＝同一位客戶、保額照需求、同業標準定價（固定參考點）
   const pts = S.hist.slice(-12);
   const ys = [E.margin, std.margin, ...pts.map(p => p.margin), L && L.goals.margin != null ? L.goals.margin / 100 : 0];
   const yMin = Math.min(-0.1, Math.floor((Math.min(...ys) - 0.05) * 10) / 10), yMax = Math.max(0.4, Math.ceil((Math.max(...ys) + 0.05) * 10) / 10);
@@ -638,10 +638,13 @@ function drawChart() {
   // 歷史軌跡
   pts.forEach((p, k) => s += `<circle cx="${X(p.share)}" cy="${Y(p.margin)}" r="4" fill="var(--mute)" opacity="${0.25 + 0.5 * k / pts.length}"/>`);
   // 市場標準
-  s += `<g><rect x="${X(std.share) - 6}" y="${Y(std.margin) - 6}" width="12" height="12" transform="rotate(45 ${X(std.share)} ${Y(std.margin)})" fill="var(--card)" stroke="var(--gold)" stroke-width="2"/><text x="${X(std.share) + 10}" y="${Y(std.margin) + 20}" font-size="12" fill="var(--gold)">市場標準</text></g>`;
+  const same = Math.abs(X(std.share) - X(E.share)) < 12 && Math.abs(Y(std.margin) - Y(E.margin)) < 12;
+  if (!same) s += `<line x1="${X(std.share)}" y1="${Y(std.margin)}" x2="${X(E.share)}" y2="${Y(E.margin)}" stroke="var(--hot)" stroke-dasharray="3 4" opacity=".6"/>`;
+  s += `<g${same ? ' opacity=".9"' : ''}><rect x="${X(std.share) - 6}" y="${Y(std.margin) - 6}" width="12" height="12" transform="rotate(45 ${X(std.share)} ${Y(std.margin)})" fill="var(--card)" stroke="var(--gold)" stroke-width="2"/><text x="${X(std.share) + 10}" y="${Y(std.margin) + 20}" font-size="12" fill="var(--gold)">${same ? '' : '市場標準'}</text></g>`;
   // 我們
   const ox = X(E.share), oy = Y(E.margin);
-  s += `<circle cx="${ox}" cy="${oy}" r="16" fill="var(--hot)" opacity=".18"/><circle cx="${ox}" cy="${oy}" r="8" fill="var(--hot)" stroke="#fff" stroke-width="2"/><text x="${ox + (ox > W - 90 ? -14 : 14)}" y="${oy - 12}" text-anchor="${ox > W - 90 ? 'end' : 'start'}" font-size="13" font-weight="700" fill="var(--hot2)">你的保單</text>`;
+  s += `<circle cx="${ox}" cy="${oy}" r="16" fill="var(--hot)" opacity=".18"/><circle cx="${ox}" cy="${oy}" r="8" fill="var(--hot)" stroke="#fff" stroke-width="2"/><text x="${ox + (ox > W - 90 ? -14 : 14)}" y="${oy - 12}" text-anchor="${ox > W - 90 ? 'end' : 'start'}" font-size="13" font-weight="700" fill="var(--hot2)">${same ? '你的保單＝市場標準' : '你的保單'}</text>`;
+  if (same) s += `<text x="${pl + 4}" y="${pt + 14}" font-size="12" fill="var(--mute)">還沒動任何拉桿：兩點重疊。動一下拉桿，桃紅點就會離開金色菱形</text>`;
   svg.innerHTML = s;
 }
 const ro = new ResizeObserver(drawChart); ro.observe(fig);
