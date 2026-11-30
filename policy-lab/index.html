@@ -132,7 +132,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:20px 20px 0}
 <section class="view on" id="v-lab">
   <div class="card brief" id="brief"></div>
   <div class="hero">
-    <div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><b>黃金保單區</b><span class="note" style="margin:0">橫軸市佔、縱軸 CSM 率；把桃紅點推進金色框</span></div><div class="fig" id="fig"><svg id="chart"></svg></div></div>
+    <div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><b>黃金保單區</b><span class="note" style="margin:0">橫軸市佔、縱軸 CSM 率；點任何一個點看詳細資訊</span></div><div class="fig" id="fig"><svg id="chart"></svg></div></div>
     <div class="kpis" id="kpis"></div>
   </div>
   <div class="guide"><svg id="avatar" viewBox="0 0 16 16"></svg><div class="bubble" id="hint"></div></div>
@@ -154,7 +154,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:20px 20px 0}
 <section class="view acad" id="v-acad"></section>
 </main>
 <footer>簡化教學模型，數字僅供學習，不代表任何真實商品</footer>
-<div class="jl-sig">保單精算實驗室 v1.4・Made by <b style="font-weight:700">Jim Lu</b></div>
+<div class="jl-sig">保單精算實驗室 v1.5・Made by <b style="font-weight:700">Jim Lu</b></div>
 <div class="modal" id="modal"><div class="card" id="modalBody"></div></div>
 <div id="tour" role="dialog" aria-live="polite"><svg viewBox="0 0 16 16" id="tourAv"></svg><div><h3 id="tourT"></h3><p id="tourP"></p></div><div class="nav"><span id="tourN"></span><button class="ghost" id="tourSkip">跳過</button><button class="ghost" id="tourPrev">上一步</button><button class="primary" id="tourNext" style="min-height:40px;padding:8px 18px">下一步</button></div></div>
 <div id="gloss" role="dialog" aria-modal="true"><div class="sheet"><svg viewBox="0 0 16 16" id="glAv"></svg><div><h3><span id="glT"></span><button id="glX" aria-label="關閉">✕</button></h3><p id="glP"></p></div></div></div>
@@ -640,6 +640,46 @@ function hint(e, d) {
 
 // ---------- 黃金保單區 ----------
 const fig = $('#fig'), svg = $('#chart');
+let chartStd = null;
+function infoOpen(title, html) { $('#glT').textContent = title; $('#glP').innerHTML = html; $('#gloss').classList.add('on'); }
+function diff(a, b, k, unit, pctMode) { if (b == null) return ''; const dv = a - b; if (Math.abs(dv) < (pctMode ? 0.0005 : 0.5)) return '<small style="color:var(--mute)">＝</small>'; const up = dv > 0; const good = k === 'gross' ? !up : up; return `<small class="${good ? 'pos' : 'neg'}">${up ? '▲' : '▼'}${pctMode ? (Math.abs(dv) * 100).toFixed(1) + '%' : unit === '元' ? Math.round(Math.abs(dv)).toLocaleString() : Math.abs(dv).toFixed(0)}</small>`; }
+function infoTable(e, d, ref) {
+  const rows = [
+    ['年繳保費', d.prod === 'sav' ? '每年 10 萬' : 'NT$' + Math.round(e.gross).toLocaleString(), d.prod === 'sav' ? '' : diff(e.gross, ref && ref.gross, 'gross', '元')],
+    ['CSM 率', pct(e.margin), diff(e.margin, ref && ref.margin, 'm', '', true)],
+    ['市佔', pct(e.share) + `（${Math.round(e.N).toLocaleString()} 張）`, diff(e.share, ref && ref.share, 's', '', true)],
+    ['保障分', String(e.prot.total), diff(e.prot.total, ref && ref.prot.total, 'p', '')],
+    ['新契約 CSM', money(e.csmTotal), ''],
+    ['資本效率', pct(e.roc, 0), ''],
+  ];
+  return `<table style="margin-top:4px"><tbody>${rows.map(([a, b, c]) => `<tr><td>${glLink(a)}</td><td>${b} ${c}</td></tr>`).join('')}</tbody></table>`;
+}
+function leverSummary(d) {
+  const P = PRODUCTS[d.prod], parts = [];
+  if (d.prod !== 'sav') parts.push((d.prod === 'med' ? '額度 ' : '保額 ') + d.sa + ' ' + P.unit);
+  parts.push('預定利率 ' + d.ip.toFixed(2) + '%'); parts.push('附加費用率 ' + d.load + '%'); parts.push('佣金 ' + d.comm + '%');
+  if (d.prod !== 'sav') parts.push('核保' + UW[d.uw].name);
+  if (d.prod === 'med' || d.prod === 'ci') parts.push('等待期 ' + d.wp + ' 天');
+  parts.push('再保 ' + d.re + '%');
+  return `<p class="note" style="margin-top:8px">${parts.join('・')}</p>`;
+}
+svg.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-pt]'); if (!t) return;
+  const k = t.dataset.pt, L = curLevel(), std = chartStd;
+  if (k === 'ours') {
+    const m = metrics(E); let gaps = '';
+    if (L) { const miss = Object.entries(L.goals).filter(([g, v]) => m[g] < v); gaps = miss.length ? `<p style="margin-top:8px">還差：${miss.map(([g, v]) => `${GOALNAME[g][0]} ${(v - m[g]).toFixed(g === 'prot' ? 0 : 1)}${GOALNAME[g][1]}`).join('、')}</p>` : '<p class="pos" style="margin-top:8px"><b>三個目標都達成了，可以送審！</b></p>'; }
+    infoOpen('你的保單', `<small style="color:var(--mute)">▲▼ 是跟市場標準比</small>` + infoTable(E, S.d, std) + gaps + leverSummary(S.d) + (() => { const h = hint(E, S.d).split('<br>')[0]; return /看起來很健康|每動一格/.test(h) ? '' : `<p style="margin-top:8px">${glLink(h)}</p>`; })());
+  } else if (k === 'std') {
+    infoOpen('市場標準', `<p>同業的標準商品：同一位客戶、保額照需求（${S.d.need} ${PRODUCTS[S.d.prod].unit}）、市場常見的預定三率與佣金。</p>` + infoTable(std, standardDesign(S.d)) + leverSummary(Object.assign(standardDesign(S.d), S.d.prod === 'sav' ? {} : { sa: S.d.need })));
+  } else if (k === 'zone') {
+    infoOpen('黃金保單區', glLink(`這一關的目標：${Object.entries(L.goals).map(([g, v]) => GOALNAME[g][0] + ' ≥ ' + v + GOALNAME[g][1]).join('、')}。金框只畫得出市佔和 CSM 率兩個目標，保障分要看上面的綠勾。`));
+  } else if (k[0] === 'h') {
+    const h = S.hist[+k.slice(1)]; if (!h) return;
+    infoOpen(`第 ${+k.slice(1) + 1} 次送審`, `<table><tbody><tr><td>CSM 率</td><td>${pct(h.margin)}</td></tr><tr><td>市佔</td><td>${pct(h.share)}</td></tr>${h.prot != null ? `<tr><td>保障分</td><td>${h.prot}</td></tr><tr><td>年繳保費</td><td>NT$${Math.round(h.gross).toLocaleString()}</td></tr>` : ''}</tbody></table>${h.d ? leverSummary(h.d) + `<div class="cta"><button class="primary" data-load="${+k.slice(1)}">載入這個設計</button></div>` : ''}`);
+  }
+});
+$('#gloss').addEventListener('click', e => { const b = e.target.closest('[data-load]'); if (!b) return; const h = S.hist[+b.dataset.load]; if (h && h.d) { S.d = Object.assign(JSON.parse(JSON.stringify(h.d)), { env: envNow() }); $('#gloss').classList.remove('on'); renderAll(); toast('已載入這個設計'); } });
 function drawChart() {
   if (!E) return;
   const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
@@ -669,6 +709,14 @@ function drawChart() {
   const ox = X(E.share), oy = Y(E.margin);
   s += `<circle cx="${ox}" cy="${oy}" r="16" fill="var(--hot)" opacity=".18"/><circle cx="${ox}" cy="${oy}" r="8" fill="var(--hot)" stroke="#fff" stroke-width="2"/><text x="${ox + (ox > W - 120 ? -14 : 14)}" y="${oy + (oy < 40 ? 20 : -12)}" text-anchor="${ox > W - 120 ? 'end' : 'start'}" font-size="13" font-weight="700" fill="var(--hot2)">${same ? '你的保單＝市場標準' : '你的保單'}</text>`;
   if (same) s += `<text x="${pl + 4}" y="${pt + 14}" font-size="12" fill="var(--mute)">還沒動任何拉桿：兩點重疊。動一下拉桿，桃紅點就會離開金色菱形</text>`;
+  // 可點的熱區（透明，放最上層）
+  const hit = (x, y, r, k) => `<circle cx="${x}" cy="${y}" r="${r}" fill="transparent" data-pt="${k}" style="cursor:pointer"/>`;
+  if (L) { const gx = L.goals.share != null ? L.goals.share / 100 : 0, gy = L.goals.margin != null ? L.goals.margin / 100 : 0; s += `<rect x="${X(gx)}" y="${Y(yMax)}" width="${X(xMax) - X(gx)}" height="${Y(gy) - Y(yMax)}" fill="transparent" data-pt="zone" style="cursor:pointer"/>`; }
+  const off = S.hist.length - pts.length;
+  pts.forEach((p, k) => s += hit(X(p.share), Y(p.margin), 12, 'h' + (off + k)));
+  if (!same) s += hit(X(std.share), Y(std.margin), 18, 'std');
+  s += hit(ox, oy, 22, 'ours');
+  chartStd = std;
   svg.innerHTML = s;
 }
 const ro = new ResizeObserver(drawChart); ro.observe(fig);
@@ -719,7 +767,7 @@ $('#resTabs').onclick = e => { const b = e.target.closest('button'); if (!b) ret
 // ---------- 送審 ----------
 $('#submit').onclick = () => {
   const m = metrics(E), L = curLevel();
-  S.hist.push({ share: E.share, margin: E.margin }); if (S.hist.length > 30) S.hist.shift();
+  S.hist.push({ share: E.share, margin: E.margin, prot: E.prot.total, gross: E.gross, d: JSON.parse(JSON.stringify(S.d)) }); if (S.hist.length > 30) S.hist.shift();
   S.launched = JSON.parse(JSON.stringify(S.d));
   let body;
   if (L) {
