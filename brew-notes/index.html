@@ -11,6 +11,7 @@
 .fwords{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}.fw{font-size:13.5px;padding:3px 10px;border-radius:99px;background:var(--sunken)}.fw-a{background:color-mix(in srgb,var(--accent) 22%,transparent)}.fw-t{background:color-mix(in srgb,var(--good) 22%,transparent)}.fw-n{background:color-mix(in srgb,#7a5a44 30%,transparent)}
 .qbars{display:flex;flex-direction:column;gap:5px}.qb-axis{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-left:62px;margin-right:78px}.qb{display:flex;align-items:center;gap:8px}.qb-l{flex:0 0 54px;font-size:12.5px;color:var(--good)}.qb-t{flex:1;position:relative;height:12px;border-radius:6px;background:var(--sunken)}.qb-t b{position:absolute;top:0;height:12px;border-radius:6px;background:var(--good)}.qb-t b.neg{background:#7a5a44}.qb-z{position:absolute;top:-3px;width:2px;height:18px;background:var(--ink);opacity:.5}.qb-v{flex:0 0 70px;font-size:12.5px}.qb-v small{margin-left:4px;color:var(--muted);font-family:var(--body)}
 .wpk{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.wpk button{font-size:12.5px;padding:4px 9px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--muted)}.wpk .wc.has{color:var(--ink);border-color:var(--accent)}.wpk .wc.on{background:var(--accent-soft);color:var(--ink);border-color:var(--accent)}.wpk.ww{padding:6px;border-radius:10px;background:var(--sunken)}.wpk .ww.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.refbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;padding:8px 10px;border:1px dashed var(--accent);border-radius:10px}.refbar span{flex:1 1 100%;font-size:13px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -991,8 +992,8 @@ function drawForm(){
     <fieldset><legend>測試目的</legend>${base&&base.next&&!F._edit?`<div class="sub" style="white-space:pre-line">上一杯寫的調整方向：\n${esc(base.next)}</div>`:''}${ta('target','這杯要測試什麼、想沖出什麼',2,'例如 降一格到 29，看能否維持酸甜平衡並增加濃郁度')}
       <div class="seg txt">${Object.entries(MET).map(([k,l])=>`<button type="button" data-act="met" data-v="${k}" class="${F.met===k?'on':''}">${l}</button>`).join('')}</div></fieldset>
     <fieldset><legend>品飲狀態</legend><div class="sub" style="margin-bottom:6px">喝的時候狀態如何？有干擾的話，這杯的感官分數可能不準。</div><div class="chips">${COND.map(([k,l])=>`<button type="button" class="chip ${(F.cond||[]).includes(k)?'on':''} ${k!=='ok'?'warnc':''}" data-act="cond" data-v="${k}">${l}</button>`).join('')}</div>${disturbed(F)?`<label class="f">狀況補充（選填）<input type="text" data-f="condN" data-t="str" value="${esc(F.condN||'')}" placeholder="例如：隔壁在煎魚"></label>`:''}</fieldset>
-    <fieldset><legend>感官</legend><div class="seg txt"><button type="button" data-act="mode" data-v="quick" class="${F.mode==='quick'?'on':''}">快速</button><button type="button" data-act="mode" data-v="full" class="${F.mode==='full'?'on':''}">完整（分溫度）</button></div>
-      <div class="grp">香氣（0 無、3 清楚、5 很強；跨豆比較）</div>${AROM.map(([k,l])=>`<div class="arow"><span>${l}</span><div class="arc">${hseg('arom',k,F.arom?.[k])}<input type="text" class="arn" data-arn="${k}" placeholder="${l}的形容（選填）" value="${esc(F.aromN?.[k]||'')}">${wheelPick('a_'+k,F.aromN?.[k],'wpickA')}</div></div>`).join('')}${F.dry&&!F.aromN?`<div class="sub">舊的描述：${esc(F.dry)}</div>`:''}<div class="grp">整杯總分（0–5${F.mode==='full'?'，不填就取各溫度整體分的平均':''}）</div>${hseg('score','score',F.score)}${sensory}
+    <fieldset><legend>感官</legend><div class="refbar">${F._ref?`<span>參照：${esc(when(F._ref.ts))} 那杯，按 ＋／− 調整差異</span><button type="button" class="btn sm" data-act="refPick">換一杯</button><button type="button" class="btn sm" data-act="refOff">改回直接填</button>`:`<button type="button" class="btn sm pri" data-act="refPick">📋 帶入某一杯的感官，只改差異</button>${base&&!F._edit&&(base.temps&&Object.keys(base.temps).length||base.arom)?`<button type="button" class="btn sm" data-act="refUse1" data-id="${esc(base.id)}">帶入上一杯（${esc(when(base.ts))}）</button>`:''}`}</div><div class="seg txt"><button type="button" data-act="mode" data-v="quick" class="${F.mode==='quick'?'on':''}">快速</button><button type="button" data-act="mode" data-v="full" class="${F.mode==='full'?'on':''}">完整（分溫度）</button></div>
+      <div class="grp">香氣（0 無、3 清楚、5 很強；跨豆比較）</div>${AROM.map(([k,l])=>`<div class="arow"><span>${l}</span><div class="arc">${refV('arom',k)!=null?rSeg('arr',k,refV('arom',k),F.arom?.[k],0,5):hseg('arom',k,F.arom?.[k])}<input type="text" class="arn" data-arn="${k}" placeholder="${l}的形容（選填）" value="${esc(F.aromN?.[k]||'')}">${wheelPick('a_'+k,F.aromN?.[k],'wpickA')}</div></div>`).join('')}${F.dry&&!F.aromN?`<div class="sub">舊的描述：${esc(F.dry)}</div>`:''}<div class="grp">整杯總分（0–5${F.mode==='full'?'，不填就取各溫度整體分的平均':''}）</div>${hseg('score','score',F.score)}${sensory}
       <div class="grp">風味總表${F.mode==='full'?'（'+TEMPS.find(t=>t[0]===F._slot)[1]+'）':''}</div><div class="sub" style="margin:-2px 0 6px">上面各項點過的風味會自動列在這裡，不用再點一次；只有沒歸到任何項目的風味才需要在這裡補。</div>${F.mode==='full'&&F.temps[F._slot]&&F.temps[F._slot]._from?`<div class="sub carryn">${F.temps[F._slot]._fc==='carry'?'已先帶入':'從'}${esc(F.temps[F._slot]._from)}的風味${F.temps[F._slot]._fc==='carry'?'：這個溫度喝不到的點 ✕ 移除，新出現的再點類別加入。':'帶入後已調整。'}</div>`:''}
       ${ft.length?`<div class="chips">${ft.map(x=>`<button type="button" class="chip on" data-act="flav" data-v="${esc(x)}">${esc(x.split('/').pop())} ✕</button>`).join('')}</div>`:''}
       <div class="chips">${Object.keys(WHEEL).map(c=>`<button type="button" class="chip ${cat===c?'open':''} ${ft.some(x=>x.split('/')[0]===c)?'has':''}" data-act="cat" data-v="${c}">${c}</button>`).join('')}</div>
@@ -1005,6 +1006,9 @@ function drawForm(){
 function autoEY(){if(F.eyManual)return;if(has(F.tds)&&has(F.bev)&&has(F.dose)&&F.dose>0){F.ey=r2(F.tds*(+F.bev+(+F.bypass||0))/F.dose);const e=$('#f-ey');if(e)e.value=F.ey}}
 const hseg=(act,k,val)=>`<div class="seg">${[0,1,2,3,4,5].map(i=>{const on=has(val)&&Math.floor(val)===i;return `<button type="button" data-act="${act}" data-k="${k}" data-v="${i}" class="${on?'on':''}">${on?val:i}</button>`}).join('')}</div>`;
 function hotBase(){return F&&F._slot!=='hot'&&RELM?F.temps.hot||null:null}
+const rSeg=(act,k,base,cur,lo,hi)=>{const v=has(cur)?+cur:base,d=Math.round((v-base)*2)/2;
+  return `<div class="step"><button type="button" class="st-b" data-act="${act}" data-k="${k}" data-v="-0.5" ${v<=lo?'disabled':''} aria-label="減 0.5">−</button><div class="st-v ${d!==0?'set':''}"><b class="mono">${v>0&&lo<0?'+'+v:v}</b><small>${d===0?'＝參照':(d>0?'+':'−')+Math.abs(d)}${lo<0?' '+qWord(v):''}</small></div><button type="button" class="st-b" data-act="${act}" data-k="${k}" data-v="0.5" ${v>=hi?'disabled':''} aria-label="加 0.5">＋</button>${d!==0?`<button type="button" class="st-r" data-act="${act}R" data-k="${k}" aria-label="回到參照">↺</button>`:'<span class="st-r"></span>'}</div>`};
+const refV=(kind,k)=>{const r=F&&F._ref;if(!r)return null;if(kind==='arom')return has(r.arom?.[k])?+r.arom[k]:null;const x=r.temps?.[F._slot];return x&&has(x[kind]?.[k])?+x[kind][k]:null};
 const dSeg=(act,k,base,cur,lo,hi)=>{const v=has(cur)?+cur:base,d=Math.round((v-base)*2)/2;
   return `<div class="step"><button type="button" class="st-b" data-act="${act}" data-k="${k}" data-v="-0.5" ${v<=lo?'disabled':''} aria-label="減 0.5">−</button><div class="st-v ${has(cur)?'set':''}"><b class="mono">${v>0&&lo<0?'+'+v:v}</b><small>${!has(cur)?'同高溫':d===0?'＝高溫':(d>0?'+':'−')+Math.abs(d)}${lo<0&&has(cur)?' '+qWord(v):''}</small></div><button type="button" class="st-b" data-act="${act}" data-k="${k}" data-v="0.5" ${v>=hi?'disabled':''} aria-label="加 0.5">＋</button>${has(cur)?`<button type="button" class="st-r" data-act="${act}R" data-k="${k}" aria-label="清除">↺</button>`:`<button type="button" class="st-r" data-act="${act}" data-k="${k}" data-v="0" aria-label="跟高溫一樣">＝</button>`}</div>`};
 const wCat=w=>Object.keys(WHEEL).find(c=>WHEEL[c].includes(w));
@@ -1012,8 +1016,15 @@ function wSync(tgt,w,on,stillUsed){if(!Array.isArray(tgt))return;const c=wCat(w)
 const wToggle=(cur,w)=>{const L=String(cur||'').split(/[、,，\s]+/).map(x=>x.trim()).filter(Boolean);const i=L.indexOf(w);if(i>=0)L.splice(i,1);else L.push(w);return L.join('、')};
 function wheelPick(key,cur,act){const op=(F._wopen||{})[key],L=String(cur||'').split(/[、,，\s]+/).map(x=>x.trim());
   return `<div class="wpk">${Object.keys(WHEEL).map(c=>`<button type="button" class="wc ${op===c?'on':''} ${WHEEL[c].some(w=>L.includes(w))?'has':''}" data-act="wcat" data-k="${key}" data-v="${c}">${c}</button>`).join('')}</div>${op?`<div class="wpk ww">${WHEEL[op].map(w=>`<button type="button" class="ww ${L.includes(w)?'on':''}" data-act="${act}" data-k="${key}" data-v="${w}">${w}</button>`).join('')}</div>`:''}`}
-function sRow(k){const h=hotBase(),cur=slot().s[k];if(h&&has(h.s?.[k]))return dSeg('scd',k,+h.s[k],cur,0,5);return hseg('sc',k,cur)}
-function qRow(k,cur,temp){const h=temp?hotBase():null;if(h&&has(h.q?.[k]))return dSeg('qd',k,+h.q[k],cur,-1,2);
+function applyRef(id){const r=brewById(id);if(!r||!F)return;const c=JSON.parse(JSON.stringify(r));
+  F._ref={id,ts:r.ts,arom:c.arom||{},temps:c.temps||{}};F.arom={...(c.arom||{})};F.aromN={...(c.aromN||{})};
+  F.temps={};for(const[t]of TEMPS){const x=c.temps?.[t];if(x)F.temps[t]={s:{...(x.s||{})},q:{...(x.q||{})},d:{...(x.d||{})},f:[...(x.f||[])],n:''}}
+  if(Object.keys(F.temps).length)F.mode='full';F._slot='hot';drawForm();toast('已帶入 '+when(r.ts)+' 的感官，按 ＋／− 調整')}
+function refPicker(){const cur=F.beanId,L=S.brews.filter(b=>b.id!==F.id&&(b.temps&&Object.keys(b.temps).length||b.arom)).sort((a,c)=>(c.beanId===cur)-(a.beanId===cur)||c.ts-a.ts).slice(0,30);
+  const keep={...F};openSheet(`<div class="sheet-head"><b>帶入哪一杯的感官？</b><button class="btn sm" data-act="refBack">返回</button></div><div class="sheet-body">${L.length?L.map(b=>{const bn=beanById(b.beanId),r=rk(b);return `<button class="card bc" data-act="refUse" data-id="${esc(b.id)}" style="margin-bottom:6px"><div class="between"><div style="min-width:0"><div class="bc-meta">${when(b.ts)}${b.beanId===cur?' · 同一支豆子':''}</div><div class="title bc-name">${esc(bn?shortBean(bn):'混豆')}</div><div class="mono bc-p">${esc(paramLine(b))}</div></div>${r!=null?`<div class="score">${r}<small>總評</small></div>`:''}</div></button>`}).join(''):'<div class="sub">還沒有記過感官的紀錄。</div>'}</div>`);REFKEEP=keep}
+let REFKEEP=null;
+function sRow(k){const cur=slot().s[k],rv=refV('s',k);if(rv!=null)return rSeg('scr',k,rv,cur,0,5);const h=hotBase();if(h&&has(h.s?.[k]))return dSeg('scd',k,+h.s[k],cur,0,5);return hseg('sc',k,cur)}
+function qRow(k,cur,temp){if(temp){const rv=refV('q',k);if(rv!=null)return rSeg('qr',k,rv,cur,-1,2)}const h=temp?hotBase():null;if(h&&has(h.q?.[k]))return dSeg('qd',k,+h.q[k],cur,-1,2);
   return `<div class="seg qseg">${QV.map(v=>`<button type="button" data-act="${temp?'q':'qq'}" data-k="${k}" data-v="${v}" class="${cur===v?'on':''} ${v<0?'neg':''}">${v>0?'+'+v:v}</button>`).join('')}</div>${has(cur)?`<div class="qw">${qWord(cur)}</div>`:''}`}
 const cyc=(cur,i)=>!has(cur)||Math.floor(cur)!==i?i:(cur===i&&i<5?i+0.5:null);
 const FL_OK=new Set(Object.entries(WHEEL).flatMap(([c,xs])=>[c,...xs.map(x=>c+'/'+x)]));
@@ -1448,7 +1459,7 @@ async function saveBrew(){
   if(b.aromN){for(const k in b.aromN)if(!String(b.aromN[k]||'').trim())delete b.aromN[k];if(!Object.keys(b.aromN).length)delete b.aromN;else b.dry=AROM.filter(([k])=>b.aromN[k]).map(([k,l])=>l+' '+b.aromN[k].trim()).join('、')}
   if(!has(b.score)){const o=TEMPS.map(t=>b.temps?.[t[0]]?.s?.overall).filter(has);if(o.length)b.score=r1(o.reduce((a,c)=>a+c,0)/o.length)}b.restDay=restDay(beanById(b.beanId),b.ts);
   if(b.mode==='quick'&&!Object.keys(b.temps).length)b.temps={};
-  ['_edit','_slot','_cat','_photoMsg','_paste','_pasteText','_parseMsg','eyManual','_wopen'].forEach(k=>delete b[k]);
+  ['_edit','_slot','_cat','_photoMsg','_paste','_pasteText','_parseMsg','eyManual','_wopen','_ref'].forEach(k=>delete b[k]);
   blBeforeSave(b);
   const np=await savePresetFromForm();if(np){b.preKey='p:'+np.pid;b.preName=np.name}
   draftClear();try{await store.save('brews',b);draftClear();closeSheet();render();toast('已儲存');if(S.view!=='log'&&S.view!=='recipe')location.hash='log'}catch(e){toast(e&&e.code==='quota_exceeded'?'儲存空間已滿，請先刪除舊紀錄':'儲存失敗，請再試一次')}
@@ -2446,6 +2457,8 @@ document.addEventListener('click',async ev=>{
   else if(a==='goalClear'){if(confirmTap(el,'gc'+id))setGoal(id,null)}
   else if(a==='goalFrom'){const x=brewById(id);if(x)setGoal(v,{ey:+x.ey,tds:+x.tds})}
   else if(a==='logF'){S.logF[el.dataset.f]=v||null;S.logSel=null;render()}
+  else if(a==='refUse'&&REFKEEP){F=REFKEEP;REFKEEP=null;applyRef(id)}
+  else if(a==='refBack'&&REFKEEP){F=REFKEEP;REFKEEP=null;drawForm()}
   else if(a==='draftNewRec'){draftClear();useRec(!!el.dataset.ai)}
   else if(a==='new'){if(!el.dataset.base&&!el.dataset.bean&&S.view==='recipe'&&(S.rtab||'desk')==='desk'){const c=curSel();if(c.bean&&c.g&&c.d){useRec(false);return}}startBrew({baseId:el.dataset.base,beanId:el.dataset.bean})}
   else if(a==='retest'){const b0=brewById(id);startBrew({baseId:id});if(F&&b0&&F.baseId===id){F.target=`重測：${when(b0.ts)} 那杯品飲時${condTxt(b0)}，用相同參數再確認一次`;drawForm()}}
@@ -2532,6 +2545,11 @@ document.addEventListener('click',async ev=>{
       const tg=F.mode==='full'?(F.temps.hot=F.temps.hot||{s:{},q:{},f:[],n:''},F.temps.hot.f=F.temps.hot.f||[],F.temps.hot.f):F.flavors;wSync(tg,v,on,Object.values(F.aromN||{}).some(x=>String(x).split('、').includes(v)))}
     else if(a==='relmode'){RELM=!RELM;try{localStorage.setItem('bn-relmode',RELM?'rel':'direct')}catch(e){}}
     else if(a==='scd'||a==='qd'){const sl=slot(),obj=a==='scd'?sl.s:sl.q,k=el.dataset.k,base=a==='scd'?+F.temps.hot.s[k]:+F.temps.hot.q[k],[lo,hi]=a==='scd'?[0,5]:[-1,2],cur=has(obj[k])?+obj[k]:base;obj[k]=Math.max(lo,Math.min(hi,+v===0?base:cur+ +v))}
+    else if(a==='scr'||a==='qr'||a==='arr'){const k=el.dataset.k,obj=a==='arr'?(F.arom=F.arom||{}):a==='scr'?slot().s:slot().q,base=refV(a==='arr'?'arom':a==='scr'?'s':'q',k),[lo,hi]=a==='qr'?[-1,2]:[0,5],cur=has(obj[k])?+obj[k]:base;obj[k]=Math.max(lo,Math.min(hi,cur+ +v))}
+    else if(a==='scrR'||a==='qrR'||a==='arrR'){const k=el.dataset.k,obj=a==='arrR'?(F.arom=F.arom||{}):a==='scrR'?slot().s:slot().q;obj[k]=refV(a==='arrR'?'arom':a==='scrR'?'s':'q',k)}
+    else if(a==='refPick'){refPicker();return}
+    else if(a==='refUse1'){applyRef(el.dataset.id);return}
+    else if(a==='refOff'){delete F._ref}
     else if(a==='scdR'||a==='qdR'){const sl=slot();delete (a==='scdR'?sl.s:sl.q)[el.dataset.k]}
     else if(a==='q'){const q=slot().q,k=el.dataset.k;if(q[k]===+v)delete q[k];else q[k]=+v}
     else if(a==='qq'){F.q={...(F.q||{})};const k=el.dataset.k;if(F.q[k]===+v)delete F.q[k];else F.q[k]=+v}
