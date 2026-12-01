@@ -59,9 +59,9 @@
 
 /* 參數圖示 */
 .pgear{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pt{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-width:0}
-.pt>i{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:17px;background:color-mix(in srgb,var(--accent) 12%,var(--sunken))}
+.pt>i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:17px;background:color-mix(in srgb,var(--accent) 12%,var(--sunken))}
 .pt>span{display:flex;flex-direction:column;min-width:0;flex:1}.pt small,.pn small,.pgr small{font-size:10.5px;color:var(--muted);letter-spacing:.04em}
-.pt input,.pgr input,.pn input{border:0;background:transparent;padding:1px 0;font-size:14.5px;color:var(--ink);width:100%;min-width:0;outline:none}
+.pt input,.pgr input,.pn input{border:0;background:transparent;padding:1px 0;font-size:13.5px;color:var(--ink);width:100%;min-width:0;outline:none}
 .pt-g{grid-column:1/-1}.pgr{flex:0 0 64px!important;border-left:1px solid var(--line);padding-left:10px}.pgr input{font-size:18px;font-weight:700;font-family:var(--mono)}
 .pt-w{margin-top:8px}
 .prat{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:12px 0 6px;padding:12px;border-radius:14px;background:linear-gradient(135deg,color-mix(in srgb,#a8774c 16%,var(--sunken)),color-mix(in srgb,#3f8fc9 16%,var(--sunken)))}
@@ -88,6 +88,7 @@
 .wpk.ww[style] .ww{border-color:color-mix(in srgb,var(--c) 40%,var(--line));color:var(--ink)}.wpk.ww[style] .ww.on{background:var(--c);border-color:var(--c);color:#fff;font-weight:600}
 .chip.wcc[style].on{background:color-mix(in srgb,var(--c) 75%,#000);border-color:var(--c);color:#fff}.chip.wcc[style].on::before{background:#fff}
 .fw.fwc{background:color-mix(in srgb,var(--c) 22%,transparent);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);color:var(--ink)}
+.recpill{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--muted);padding:4px 6px 4px 10px;border:1px solid var(--line);border-radius:99px;margin-bottom:8px}.recpill button{border:0;background:none;color:var(--muted);font-size:15px;padding:0 4px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -1987,7 +1988,8 @@ function recSource(rec,key){if(!rec)return null;if(!key||key==='base')return rec
 function applyRec(recId,key){const rec=gearById(recId);if(!F||!rec)return;F.recId=rec.id;F.recName=rec.name;F.preKey=key||'base';Object.assign(F,pickP(recSource(rec,key)));
   const p=key&&key.startsWith('p:')?(rec.presets||[]).find(x=>x.pid===key.slice(2)):null;F.preName=p?p.name:key&&key.startsWith('h:')?'沖過的參數':'配方預設';}
 function startRec(recId,key){startBrew({beanId:(SEL&&SEL.bean)||undefined});if(!F||F._edit)return;applyRec(recId,key);F.target=F.target||('照「'+gearById(recId).name+'」（'+F.preName+'）');drawForm()}
-function recFormHtml(){const R=myRecs();const rec=F.recId?gearById(F.recId):null;
+function recFormHtml(){const rec=F.recId?gearById(F.recId):null;return rec?`<div class="recpill">${ico('spiral','sm')}依配方「${esc(rec.name)}」<button type="button" data-act="recUnlink" aria-label="取消連結">×</button></div>`:''}
+function recFormHtmlOld(){const R=myRecs();const rec=F.recId?gearById(F.recId):null;
   const used=rec?usedOf(rec).slice(0,6):[];
   return `<div class="recpick"><div class="grid2"><label class="f">配方<select data-recsel="1"><option value="">（不用配方）</option>${R.map(r=>`<option value="${esc(r.id)}" ${r.id===F.recId?'selected':''}>${esc(r.name)}</option>`).join('')}</select></label>
     <label class="f">套用參數<select data-presel="1" ${rec?'':'disabled'}>${rec?`<option value="base" ${F.preKey==='base'?'selected':''}>配方預設（${esc(pLine(rec.base))}）</option>${(rec.presets||[]).length?`<optgroup label="我的參數組">${rec.presets.map(p=>`<option value="p:${esc(p.pid)}" ${F.preKey==='p:'+p.pid?'selected':''}>${esc(p.name)}（${esc(pLine(p))}）</option>`).join('')}</optgroup>`:''}${used.length?`<optgroup label="我沖過的參數">${used.map(u=>`<option value="h:${esc(u.last.id)}" ${F.preKey==='h:'+u.last.id?'selected':''}>${esc(pLine(u.p))}（${u.n} 杯${u.best!=null?'，最高 '+u.best:''}）</option>`).join('')}</optgroup>`:''}`:'<option>先選配方</option>'}</select></label></div>
@@ -2717,6 +2719,7 @@ document.addEventListener('click',async ev=>{
     else if(a==='slot'){F._slot=v;carryFlav(v);carryDesc(v)}
     else if(a==='met')F.met=F.met===v?null:v;
     else if(a==='cond'){let c=(F.cond||[]).slice();if(c.includes(v))c=c.filter(x=>x!==v);else c=v==='ok'?['ok']:c.filter(x=>x!=='ok').concat(v);F.cond=c}
+    else if(a==='recUnlink'){delete F.recId;delete F.preKey;F._savePre=false}
     else if(a==='sldclr'){sldSet(el.dataset.kind,el.dataset.k,null)}
     else if(a==='score')F.score=cyc(F.score,+v);
     else if(a==='arom'){F.arom={...(F.arom||{})};const k=el.dataset.k,n=cyc(F.arom[k],+v);if(n==null)delete F.arom[k];else F.arom[k]=n}
