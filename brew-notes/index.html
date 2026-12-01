@@ -139,6 +139,11 @@
 .cmpsc .ssr.chg .ssl{color:var(--accent)}.cmpsc .ssr.q.chg .ssl{color:var(--accent)}.cmpv{grid-template-columns:1fr 1fr!important}.cmpv em.ca{color:var(--muted)}.cmpv em.cb{color:var(--accent);font-weight:600}
 .cmpsc{margin-top:4px}.cmps .sslg{gap:4px 16px;margin:6px 0}.cmps .sslg span{gap:6px}
 .cmpf{display:flex;flex-direction:column;gap:8px}.cmpf small{font-size:11px;color:var(--muted)}
+.sld,.srow.q .sld{grid-template-columns:1fr auto 18px!important;gap:4px!important}
+.sldst{display:flex;align-items:flex-start;gap:2px}.sldst .sldv{min-width:38px;text-align:center;padding-top:6px}.sldst .sldv.qv{justify-content:center}
+.sldpm{width:26px;height:26px;margin-top:4px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:15px;line-height:1;padding:0;display:grid;place-items:center;touch-action:manipulation}.sldpm:active{background:var(--accent);color:var(--accent-ink)}
+.sldx{width:18px!important}
+.sldt{margin:0 12px 0 4px}.sldpm{width:24px;height:24px;font-size:14px}.sldst .sldv{min-width:34px}.sldst .sldv.qv .qwd{font-size:13.5px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -1289,7 +1294,7 @@ function sld(kind,k,neg){if(kind==='temp')return tempSld();const q=kind==='q'||k
   const shown=has(cur)?+cur:inh;
   return `<div class="sld ${q?'q':''} ${neg?'neg':''}"><div class="sldt" data-sld="${kind}" data-k="${k}"><i class="ln"></i>${has(cur)?`<i class="fill" style="width:${P(+cur)}%"></i>`:''}${(q?[-1,-.5,0,.5,1,1.5,2]:[0,.5,1,1.5,2,2.5,3,3.5,4,4.5,5]).map(v=>`<i class="tk ${Number.isInteger(v)?'mj':''} ${q&&v===0?'z':''}" style="left:${P(v)}%"></i>`).join('')}${gh}
     ${shown!=null?`<b class="knob ${me} ${has(cur)?'':'inh'}" style="left:${P(shown)}%"></b>`:''}<div class="sldl">${lab.map(([v,l])=>`<span style="left:${P(v)}%">${l}</span>`).join('')}</div></div>
-    <span class="sldv ${me} ${q?'qv':''}">${has(cur)?(q?qvHtml(+cur):cur):inh!=null?`<em>${q?qvHtml(inh):inh}</em>`:'–'}</span>${has(cur)?`<button type="button" class="sldx" data-act="sldclr" data-kind="${kind}" data-k="${k}" aria-label="清除">×</button>`:'<span></span>'}</div>`}
+    <span class="sldst"><button type="button" class="sldpm" data-act="sldstep" data-kind="${kind}" data-k="${k}" data-d="-1" aria-label="減">−</button><span class="sldv ${me} ${q?'qv':''}">${has(cur)?(q?qvHtml(+cur):cur):inh!=null?`<em>${q?qvHtml(inh):inh}</em>`:'–'}</span><button type="button" class="sldpm" data-act="sldstep" data-kind="${kind}" data-k="${k}" data-d="1" aria-label="加">＋</button></span>${has(cur)?`<button type="button" class="sldx" data-act="sldclr" data-kind="${kind}" data-k="${k}" aria-label="清除">×</button>`:'<span></span>'}</div>`}
 let SLD=null;
 function sldVal(el,x){const r=el.getBoundingClientRect(),{lo,hi,st}=SR(el.dataset.sld);let v=lo+(x-r.left)/r.width*(hi-lo);v=Math.round(v/st)*st;return Math.max(lo,Math.min(hi,v))}
 function sldPaint(el,v){const q=el.dataset.sld==='q'||el.dataset.sld==='qf',{lo,hi}=SR(el.dataset.sld),p=(v-lo)/(hi-lo)*100,me=F.mode==='full'&&(el.dataset.sld==='s'||el.dataset.sld==='q')?F._slot:'';
@@ -1297,7 +1302,7 @@ function sldPaint(el,v){const q=el.dataset.sld==='q'||el.dataset.sld==='qf',{lo,
   let fl=el.querySelector('.fill');if(!fl){fl=document.createElement('i');fl.className='fill';el.insertBefore(fl,el.children[1])}fl.style.width=p+'%';
   const vs=el.parentNode.querySelector('.sldv');if(vs){if(q)vs.innerHTML=qvHtml(v);else vs.textContent=v+(el.dataset.sld==='temp'?'°':'')}if(el.dataset.sld==='temp'){kn.className='knob tkn drag';kn.style.background=tmpCol(v)}}
 const tmpCol=v=>{const f=Math.max(0,Math.min(1,(v-80)/20)),h=f<.5?212-(212-45)*f*2:45-(45-8)*(f-.5)*2;return `hsl(${Math.round(h)} 72% 56%)`};
-function tempSld(){const v=F.temp,P=x=>(x-80)/20*100;return `<div class="sld tmp"><div class="sldt" data-sld="temp" data-k="temp"><i class="ln"></i>${[80,82,84,86,88,90,92,94,96,98,100].map(x=>`<i class="tk ${x%5===0?'mj':''}" style="left:${P(x)}%"></i>`).join('')}${has(v)?`<b class="knob tkn" style="left:${P(Math.max(80,Math.min(100,v)))}%;background:${tmpCol(v)}"></b>`:''}<div class="sldl">${[80,85,90,95,100].map(x=>`<span style="left:${P(x)}%">${x}</span>`).join('')}</div></div><span class="sldv">${has(v)?v+'°':'–'}</span><span></span></div>`}
+function tempSld(){const v=F.temp,P=x=>(x-80)/20*100;return `<div class="sld tmp"><div class="sldt" data-sld="temp" data-k="temp"><i class="ln"></i>${[80,82,84,86,88,90,92,94,96,98,100].map(x=>`<i class="tk ${x%5===0?'mj':''}" style="left:${P(x)}%"></i>`).join('')}${has(v)?`<b class="knob tkn" style="left:${P(Math.max(80,Math.min(100,v)))}%;background:${tmpCol(v)}"></b>`:''}<div class="sldl">${[80,85,90,95,100].map(x=>`<span style="left:${P(x)}%">${x}</span>`).join('')}</div></div><span class="sldst"><button type="button" class="sldpm" data-act="sldstep" data-kind="temp" data-k="temp" data-d="-1" aria-label="減">−</button><span class="sldv">${has(v)?v+'°':'–'}</span><button type="button" class="sldpm" data-act="sldstep" data-kind="temp" data-k="temp" data-d="1" aria-label="加">＋</button></span><span></span></div>`}
 document.addEventListener('pointerdown',ev=>{const el=ev.target.closest('[data-sld]');if(!el||!F||ev.button>0)return;SLD={el,x0:ev.clientX,y0:ev.clientY,id:ev.pointerId,moved:false,v:sldVal(el,ev.clientX)};
   if(ev.pointerType==='mouse'){sldPaint(el,SLD.v);SLD.moved=true}});
 document.addEventListener('pointermove',ev=>{if(!SLD||ev.pointerId!==SLD.id)return;const dx=Math.abs(ev.clientX-SLD.x0),dy=Math.abs(ev.clientY-SLD.y0);
@@ -2852,6 +2857,9 @@ document.addEventListener('click',async ev=>{
     else if(a==='met')F.met=F.met===v?null:v;
     else if(a==='cond'){let c=(F.cond||[]).slice();if(c.includes(v))c=c.filter(x=>x!==v);else c=v==='ok'?['ok']:c.filter(x=>x!=='ok').concat(v);F.cond=c}
     else if(a==='recUnlink'){delete F.recId;delete F.preKey;F._savePre=false}
+    else if(a==='sldstep'){const kind=el.dataset.kind,k=el.dataset.k,d=+el.dataset.d,{lo,hi,st}=SR(kind),q=kind==='q'||kind==='qf',cur=sldGet(kind,k);
+      const inh=F.mode==='full'&&(kind==='s'||kind==='q')&&F._slot!=='hot'?F.temps.hot?.[kind]?.[k]:null,base=has(cur)?+cur:has(inh)?+inh:null;
+      const v=base==null?(kind==='temp'?92:q?0:3):Math.max(lo,Math.min(hi,Math.round((base+d*st)/st)*st));sldSet(kind,k,v)}
     else if(a==='sldclr'){sldSet(el.dataset.kind,el.dataset.k,null)}
     else if(a==='score')F.score=cyc(F.score,+v);
     else if(a==='arom'){F.arom={...(F.arom||{})};const k=el.dataset.k,n=cyc(F.arom[k],+v);if(n==null)delete F.arom[k];else F.arom[k]=n}
