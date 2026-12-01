@@ -14,6 +14,15 @@
 .refbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:8px;padding:8px 10px;border:1px dashed var(--accent);border-radius:10px}.refbar span{flex:1 1 100%;font-size:13px}
 .srow.boxed,.arow.boxed{align-items:start;border:1.5px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:10px 10px 10px 8px;margin:10px 0;background:color-mix(in srgb,var(--accent) 5%,transparent)}.srow.boxed>span,.arow.boxed>span{padding-top:9px;font-weight:700;color:var(--ink)}
 .sgrp{position:sticky;top:-1px;z-index:3;display:flex;align-items:baseline;gap:8px;margin:22px -4px 8px;padding:10px 12px;font-size:18px;font-weight:800;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:10px;box-shadow:0 4px 10px rgba(0,0,0,.18)}.sgrp.nost{position:static}.sgsec{position:relative}.sgrp>span{font-size:18px}.sgrp small{margin-left:auto;font-size:12px;font-weight:500;color:var(--muted)}
+.sscale .sslg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted);margin-bottom:4px}.sscale .sslg span{display:flex;align-items:center;gap:5px}.sscale .sslg .dot{position:static;transform:none}
+.sshint{font-size:12px;color:var(--muted);line-height:1.5;margin-bottom:6px}.ssg{font-weight:800;font-size:15px;margin:12px 0 4px;padding-top:8px;border-top:1px solid var(--line)}
+.ssr{display:grid;grid-template-columns:54px 1fr 86px;gap:8px;align-items:center;margin:3px 0}.ssl{font-size:13.5px}.ssr.q .ssl{color:var(--good);font-size:12.5px}
+.sst{position:relative;height:30px;border-radius:7px;background:color-mix(in srgb,var(--accent) 8%,var(--sunken))}.sst.nt{background:color-mix(in srgb,#7a5a44 18%,var(--sunken))}.sst.qt{background:linear-gradient(90deg,color-mix(in srgb,#7a5a44 28%,var(--sunken)) 0 33.3%,color-mix(in srgb,var(--good) 22%,var(--sunken)) 33.3% 100%)}
+.sst .tk{position:absolute;top:4px;bottom:4px;width:1px;background:var(--line);opacity:.6}.sst .tk.mj{opacity:1}.sst .z{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink);opacity:.55}
+.dot{position:absolute;width:11px;height:11px;border-radius:50%;transform:translate(-50%,-50%);display:inline-block}.dot.hot{background:#d9534f}.dot.warm{background:#e09a2b}.dot.room{background:#3f8fc9}.dot.inh{background:var(--card)!important;border:2.5px solid}.dot.hot.inh{border-color:#d9534f}.dot.warm.inh{border-color:#e09a2b}.dot.room.inh{border-color:#3f8fc9}
+.ssv{display:flex;gap:6px;font-size:11.5px}.ssv em{font-style:normal;min-width:22px}.ssv em.hot{color:#d9534f}.ssv em.warm{color:#e09a2b}.ssv em.room{color:#3f8fc9}.ssv em.inh{opacity:.55}
+.ssr.ax{margin:0}.ssa{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted)}
+.heatd>summary{cursor:pointer;color:var(--muted);font-size:13px;margin:6px 0}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -900,26 +909,41 @@ async function brewCanvas(b){
   H('金杯圖');{const cs=cupSvgPdf(b);if(cs){const im=await svgImg(cs);if(im){x.drawImage(im,M,y,680,524);const z=zoneOf(+b.ey,+b.tds);x.font=`800 30px ${F}`;x.fillStyle=z==='金杯'?'#c8902a':C.acc;x.fillText(z,M+720,y+60);x.font=`500 24px ${MONO}`;x.fillStyle=C.ink;x.fillText(`萃取率 ${b.ey}%`,M+720,y+110);x.fillText(`TDS ${b.tds}`,M+720,y+148);x.font=`400 22px ${F}`;x.fillStyle=C.mut;
       const r=+b.tds>1.45?0:+b.tds<1.15?2:1,c=+b.ey<18?0:+b.ey>22?2:1;wrapText(x,'預期口感：'+GTASTE[r][c],W-M-(M+720)).forEach((l,i)=>x.fillText(l,M+720,y+196+i*32));y+=540}}
     else{x.font=`400 24px ${F}`;x.fillStyle=C.mut;x.fillText('這杯沒有 TDS 和萃取率（或液重），沒辦法畫金杯圖。',M,y);y+=40}}
-  /* 感官表 */
-  const T=TEMPS.filter(([t])=>tempVals(b,t,'s')||tempVals(b,t,'q'));
-  if(T.length){H('感官（0–5 強度；品質 −1～2）');const c0=M+250,cwd=(W-M-c0)/T.length;x.font=`700 22px ${F}`;x.fillStyle=C.mut;x.textAlign='center';T.forEach(([t,l],i)=>x.fillText(`${l} ${TRANGE[t].replace('約 ','')}`,c0+cwd*i+cwd/2,y));x.textAlign='left';y+=16;
-    const rowsOut=[];for(const[g,items]of SC){for(const[k,l]of items){rowsOut.push({g,l,k});for(const q of (QATF[g]||{})[k]||[])rowsOut.push({g,l:QLBF[q],q})}}
-    let lastG='';rowsOut.forEach(rw=>{const vals=T.map(([t])=>{const f=tempVals(b,t,rw.q?'q':'s');const own=b.temps[t]?.[rw.q?'q':'s']?.[rw.q||rw.k];return{v:f?f(rw.q||rw.k):null,inh:!has(own)}});if(vals.every(v=>v.v==null))return;
-      if(rw.g!==lastG){x.fillStyle=C.line;x.fillRect(M,y+4,W-M*2,1);x.font=`800 22px ${F}`;x.fillStyle=C.ink;x.fillText(rw.g,M,y+34);lastG=rw.g}
-      x.font=`${rw.q?600:500} 22px ${F}`;x.fillStyle=rw.q?C.good:C.ink;x.fillText(rw.l,M+90,y+34);
-      vals.forEach((o,i)=>{const cx=c0+cwd*i+6,w=cwd-12;if(o.v==null){x.fillStyle='#eee8de';x.fillRect(cx,y+10,w,34);return}
-        const neg=rw.q?o.v<0:NEGK.has(rw.k),a=rw.q?Math.abs(o.v<0?o.v:(o.v+1))/3:o.v/5,base=rw.q?(neg?[122,90,68]:[43,122,87]):neg?[122,90,68]:[158,43,69];
-        x.globalAlpha=o.inh?.35:1;x.fillStyle=`rgba(${base.join(',')},${(0.15+a*0.8).toFixed(2)})`;x.beginPath();x.roundRect(cx,y+10,w,34,6);x.fill();x.globalAlpha=o.inh?.6:1;x.fillStyle=o.inh?C.ink:a>.55?'#fff':C.ink;x.textAlign='center';x.font=`700 22px ${MONO}`;x.fillText((rw.q&&o.v>0?'+':'')+o.v,cx+w/2,y+35);x.textAlign='left';x.globalAlpha=1});
-      y+=42});
-    x.font=`400 20px ${F}`;x.fillStyle=C.mut;y+=14;x.fillText('淡色＝中溫／常溫沒調整，沿用高溫的分數',M,y+10);y+=24}
+  /* 感官刻度 */
+  if(scaleRows(b).rows.length){H('感官刻度');y=scaleCanvas(x,b,M,W,y+10,F,C)}
   /* 香氣 */
   const ar=AROM.filter(([k])=>has(b.arom?.[k])||b.aromN?.[k]);if(ar.length){H('香氣');ar.forEach(([k,l])=>{x.font=`400 24px ${F}`;x.fillStyle=C.mut;x.fillText(l,M,y);x.fillStyle=C.ink;x.font=`700 24px ${MONO}`;x.fillText(has(b.arom?.[k])?String(b.arom[k]):'—',M+90,y);x.font=`400 24px ${F}`;x.fillText(b.aromN?.[k]||'',M+160,y);y+=38})}
   const txt=(title,v)=>{if(!v)return;H(title);x.font=`400 25px ${F}`;x.fillStyle=C.ink;String(v).split('\n').filter(Boolean).forEach(p=>{wrapText(x,p,W-M*2).forEach(l=>{x.fillText(l,M,y);y+=36});y+=6})};
   txt('整體敘述',b.note);txt('下次調整方向',b.next);
   y+=40;const out=document.createElement('canvas');out.width=W;out.height=Math.max(Math.round(W*1.414),y);const o=out.getContext('2d');o.fillStyle=C.bg;o.fillRect(0,0,W,out.height);o.drawImage(cv,0,0);return out}
+/* ---------- 杯測表式刻度：每項一條刻度，高中常溫三個點 ---------- */
+function scaleRows(b){const T=TEMPS.filter(([t])=>tempVals(b,t,'s')||tempVals(b,t,'q'));const out=[];
+  for(const[g,items]of SC){const rs=[];for(const[k,l]of items){rs.push({g,l,k});for(const q of (QATF[g]||{})[k]||[])rs.push({g,l:QLBF[q],q})}
+    rs.forEach(r=>{r.vals=T.map(([t])=>{const f=tempVals(b,t,r.q?'q':'s'),own=b.temps[t]?.[r.q?'q':'s']?.[r.q||r.k];return{t,v:f?f(r.q||r.k):null,inh:!has(own)}});if(r.vals.some(v=>v.v!=null))out.push(r)})}
+  return{T,rows:out}}
+function sensScale(b){const{T,rows}=scaleRows(b);if(!rows.length)return'';let lastG='',h='';
+  rows.forEach(r=>{if(r.g!==lastG){h+=`<div class="ssg">${{嗅覺:'👃',味覺:'👅',觸覺:'✋',後韻:'🌀',整體:'⭐'}[r.g]||''} ${r.g}</div>`;lastG=r.g}
+    const q=!!r.q,lo=q?-1:0,hi=q?2:5,P=v=>(v-lo)/(hi-lo)*100,ticks=q?[-1,-0.5,0,0.5,1,1.5,2]:[0,1,2,3,4,5],neg=!q&&NEGK.has(r.k);
+    h+=`<div class="ssr ${q?'q':''}"><span class="ssl">${r.l}</span><div class="sst ${q?'qt':neg?'nt':''}">${ticks.map(v=>`<i class="tk ${Number.isInteger(v)?'mj':''}" style="left:${P(v)}%"></i>`).join('')}${q?`<i class="z" style="left:${P(0)}%"></i>`:''}
+      ${r.vals.map((o,i)=>o.v==null?'':`<b class="dot ${o.t} ${o.inh?'inh':''}" style="left:${P(o.v)}%;top:${[22,50,78][TEMPS.findIndex(x=>x[0]===o.t)]}%" title="${TEMPS.find(x=>x[0]===o.t)[1]} ${o.v}"></b>`).join('')}</div>
+      <span class="ssv mono">${r.vals.map(o=>o.v==null?'·':`<em class="${o.t} ${o.inh?'inh':''}">${q&&o.v>0?'+':''}${o.v}</em>`).join('')}</span></div>`});
+  const axis=`<div class="ssr ax"><span class="ssl"></span><div class="ssa"><span>0 無</span><span>3 中</span><span>5 強</span></div><span class="ssv"></span></div>`;
+  return `<fieldset class="sscale"><legend>感官刻度</legend><div class="sslg">${T.map(([t,l])=>`<span><b class="dot ${t}"></b>${l}</span>`).join('')}<span><b class="dot hot inh"></b>空心＝沿用高溫</span></div>
+    <div class="sshint">強度：越右越強（苦、澀那條是棕色，越右缺點越明顯）。品質（綠色字）：中線是普通，右邊綠色是好、左邊棕色是差。</div>${axis}${h}</fieldset>`}
+function scaleCanvas(x,b,M,W,y,F,C){const{T,rows}=scaleRows(b);if(!rows.length)return y;const L=M+170,R=W-M-200,TW=R-L,col={hot:'#d9534f',warm:'#e09a2b',room:'#3f8fc9'};
+  x.font=`500 20px ${F}`;let lx=M;T.forEach(([t,l])=>{x.fillStyle=col[t];x.beginPath();x.arc(lx+8,y-6,8,0,7);x.fill();x.fillStyle=C.mut;x.fillText(l,lx+22,y);lx+=110});x.fillStyle=C.mut;x.fillText('空心＝沿用高溫',lx+10,y);y+=26;
+  let lastG='';rows.forEach(r=>{if(r.g!==lastG){y+=10;x.font=`800 24px ${F}`;x.fillStyle=C.ink;x.fillText(r.g,M,y+20);y+=34;lastG=r.g}
+    const q=!!r.q,lo=q?-1:0,hi=q?2:5,P=v=>L+(v-lo)/(hi-lo)*TW,neg=!q&&NEGK.has(r.k),ht=46;
+    x.font=`${q?600:500} 22px ${F}`;x.fillStyle=q?C.good:C.ink;x.fillText(r.l,M+16,y+30);
+    if(q){x.fillStyle='rgba(122,90,68,.16)';x.fillRect(L,y+6,P(0)-L,ht-12);x.fillStyle='rgba(43,122,87,.16)';x.fillRect(P(0),y+6,R-P(0),ht-12)}else{x.fillStyle=neg?'rgba(122,90,68,.12)':'rgba(158,43,69,.07)';x.fillRect(L,y+6,TW,ht-12)}
+    (q?[-1,-0.5,0,0.5,1,1.5,2]:[0,1,2,3,4,5]).forEach(v=>{x.fillStyle=v===0&&q?C.ink:'#cfc6b8';x.fillRect(P(v)-(v===0&&q?1:0.5),y+6,v===0&&q?2:1,ht-12)});
+    r.vals.forEach(o=>{if(o.v==null)return;const i=TEMPS.findIndex(z=>z[0]===o.t),cy=y+6+(ht-12)*[0.22,0.5,0.78][i];x.beginPath();x.arc(P(o.v),cy,8,0,7);if(o.inh){x.strokeStyle=col[o.t];x.lineWidth=3;x.fillStyle=C.bg;x.fill();x.stroke()}else{x.fillStyle=col[o.t];x.fill()}});
+    x.font=`600 19px ui-monospace,Menlo,monospace`;let vx=R+16;r.vals.forEach(o=>{x.fillStyle=o.v==null?'#bbb':col[o.t];x.globalAlpha=o.inh?.55:1;x.fillText(o.v==null?'·':(q&&o.v>0?'+':'')+o.v,vx,y+31);x.globalAlpha=1;vx+=62});
+    y+=ht});
+  x.font=`400 18px ${F}`;x.fillStyle=C.mut;x.textAlign='center';[0,1,2,3,4,5].forEach(v=>x.fillText(String(v),L+v/5*TW,y+18));x.textAlign='left';x.fillText('強度 0 無 → 5 強；品質 −1 差 → +2 傑出（中線＝普通）',L,y+46);return y+60}
 function detail(id){
   const b=brewById(id);if(!b)return;const bean=beanById(b.beanId);
-  const temps=flavorVizHtml(b)+sensGrid(b);
+  const temps=flavorVizHtml(b)+sensScale(b)+`<details class="heatd"><summary>看數字表</summary>${sensGrid(b)}</details>`;
   openSheet(`<div class="sheet-head"><b>${when(b.ts)}</b><span class="row" style="margin:0;flex-wrap:nowrap"><button class="btn sm" data-act="brewPdf" data-id="${esc(b.id)}">📄 PDF</button><button class="btn sm" data-act="close">關閉</button></span></div><div class="sheet-body">
     <div class="between"><div><div class="title">${b.blend?'混豆：'+esc(b.blend.name):esc(bean?bean.name:'已刪除的豆子')}</div>${b.blend?`<div class="sub">${esc(b.blend.parts.map(p=>(p.beanId&&beanById(p.beanId)?beanById(p.beanId).name:p.name)+' '+p.pct+'%'+(has(p.g)?'（'+p.g+' g）':'')).join('＋'))}</div>`:''}<div class="sub">${has(b.restDay)?`養豆第 ${b.restDay} 天`:''}</div></div>${totBox(b)}</div>
     <fieldset><legend>參數</legend>${b.recName?`<div class="sub" style="margin-bottom:4px">配方：${esc(b.recName)}${b.preName?'（'+esc(b.preName)+'）':''}</div>`:''}<dl class="kv mono">${PARAMS.map(p=>`<dt>${p.l}</dt><dd>${esc(fmtP(p,b[p.k]))}</dd>`).join('')}<dt>TDS</dt><dd>${b.tds??'—'}</dd><dt>萃取率</dt><dd>${has(b.ey)?b.ey+'%':'—'}</dd></dl></fieldset>
