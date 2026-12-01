@@ -168,6 +168,8 @@
 .sld.pdiff .sldv{color:var(--accent)!important;font-weight:800}.sld.pdiff .knob{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--accent)!important}
 .sld{position:relative}.pknow{position:absolute;right:22px;top:34px;font-size:10.5px;color:var(--muted);white-space:nowrap}
 .sld.pk .sldpm,.sld.pk .sldx{visibility:hidden}
+.peeks{margin-left:auto;display:flex;gap:4px;margin-right:6px}.peeks .peekb{margin:0;padding:6px 7px}
+.peeks .peekb{white-space:nowrap;font-size:11px;padding:6px 6px}.sgrp{white-space:nowrap}.peeks{gap:3px;margin-right:4px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -1371,10 +1373,11 @@ function paramsHtml(inp,ta){const tile=(k,ic,l,t='str',ex='')=>`<label class="pt
 /* ---------- 按住看前一杯 ---------- */
 function peekPrev(){if(!F)return null;if(F.baseId){const b=brewById(F.baseId);if(b&&b.id!==F.id)return b}
   const key=F.blend?'blend:'+F.blend.name:F.beanId||'none',ts=String(F.ts||'9');const L=S.brews.filter(x=>x.id!==F.id&&logKey(x)===key&&String(x.ts)<ts).sort((a,b)=>String(a.ts)<String(b.ts)?-1:1);return L[L.length-1]||null}
+function peekNext(){if(!F||!F.id)return null;const key=F.blend?'blend:'+F.blend.name:F.beanId||'none',ts=String(F.ts||'');const L=S.brews.filter(x=>x.id!==F.id&&logKey(x)===key&&String(x.ts)>ts).sort((a,b)=>String(a.ts)<String(b.ts)?-1:1);return L[0]||null}
 function peekV(kind,k){const P=F&&F._peek;if(!P)return undefined;if(kind==='s'){const g=tempVals(P,F._slot,'s');return g?g(k):null}if(kind==='q'){if(F.mode!=='full')return P.q?.[k];return effQ(P,F._slot)[k]}if(kind==='qf')return P.q?.[k];if(kind==='arom')return P.arom?.[k];if(kind==='temp')return P.temp;if(kind==='score')return P.score;return undefined}
 function peekD(key,act){const P=F._peek;if(act==='wpickA')return P.aromN?.[key.slice(2)]||'';return P.temps?.[F._slot]?.d?.[key]||P.temps?.hot?.d?.[key]||''}
-function peekBtn(){const P=peekPrev();if(!P)return '';const L=cmpList(P),n=L.indexOf(P)+1;return `<button type="button" class="peekb ${F._peek?'on':''}" data-peek="1" title="按住看第 ${n} 杯">${F._peek?'第 '+n+' 杯':'前一杯'}</button>`}
-document.addEventListener('pointerdown',ev=>{const b=ev.target.closest('[data-peek]');if(!b||!F)return;ev.preventDefault();const P=peekPrev();if(!P)return;F._peek=P;drawForm()});
+function peekBtn(){const one=(P,dir,lab)=>{if(!P)return '';const n=cmpList(P).indexOf(P)+1,on=F._peek===P;return `<button type="button" class="peekb ${on?'on':''}" data-peek="${dir}" title="按住看第 ${n} 杯">${on?'第'+n+'杯':lab}</button>`};const a=one(peekPrev(),'prev','‹ 上杯'),b=one(peekNext(),'next','下杯 ›');return a||b?`<span class="peeks">${a}${b}</span>`:''}
+document.addEventListener('pointerdown',ev=>{const b=ev.target.closest('[data-peek]');if(!b||!F)return;ev.preventDefault();const P=b.dataset.peek==='next'?peekNext():peekPrev();if(!P)return;F._peek=P;drawForm()});
 const peekOff=()=>{if(F&&F._peek){delete F._peek;drawForm()}};
 document.addEventListener('pointerup',peekOff);document.addEventListener('pointercancel',peekOff);
 document.addEventListener('contextmenu',ev=>{if(ev.target.closest('[data-peek]'))ev.preventDefault()});
