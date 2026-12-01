@@ -171,6 +171,10 @@
 .peeks{margin-left:auto;display:flex;gap:4px;margin-right:6px}.peeks .peekb{margin:0;padding:6px 7px}
 .peeks .peekb{white-space:nowrap;font-size:11px;padding:6px 6px}.sgrp{white-space:nowrap}.peeks{gap:3px;margin-right:4px}
 .flab{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}.inhb{border:1px solid var(--line);background:transparent;color:var(--accent);font-size:11.5px;padding:3px 9px;border-radius:5px;white-space:nowrap}
+.cmpp .cpa{stroke:#8f887d;stroke-width:2}.cmpp .cpb{stroke:var(--accent);stroke-width:2.4}.cmpp .cpad{fill:#8f887d}.cmpp .cpbd{fill:var(--accent)}
+.lk{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle}.lk.a{background:#8f887d}.lk.b{background:var(--accent)}
+.cmppt{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px;color:var(--muted);line-height:1.5;margin-top:6px}.cmppt small{display:block;font-size:10.5px;color:var(--ink)}
+.cmppw .sslg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)}.cmppw .sslg span{display:flex;align-items:center;gap:6px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -807,6 +811,16 @@ const ESTL={sweet:'甜感',balance:'酸甜平衡',clean:'乾淨度（苦、澀�
 function cmpImpactEst(A,B){const c=scoreCfg(),ea=estParts(A),eb=estParts(B),wt=Object.values(c.wT).reduce((a,x)=>a+x,0),wa=Object.values(c.wA).reduce((a,x)=>a+x,0),out=[];
   for(const[t,tl]of TEMPS)for(const k in c.wA){const d=eb[t].p[k]-ea[t].p[k];if(Math.abs(d)<1e-6)continue;out.push({t,tl,k,l:ESTL[k],va:Math.round(ea[t].p[k]*100),vb:Math.round(eb[t].p[k]*100),pts:d*100*c.wA[k]/wa*c.wT[t]/wt,est:true})}
   return{list:out.sort((x,y)=>Math.abs(y.pts)-Math.abs(x.pts)),missA:ea,missB:eb}}
+function cmpPourSvg(A,B,LA,LB){const pa=fPourPts(A.pours),pb=fPourPts(B.pours);if(!pa&&!pb)return '';
+  const T=Math.max(A.time||0,B.time||0,...(pa||[]).map(p=>p.t+15),...(pb||[]).map(p=>p.t+15)),Wm=Math.max(+A.water||0,+B.water||0,...(pa||[]).map(p=>p.w),...(pb||[]).map(p=>p.w)),W=340,H=150,l=34,r=10,tp=12,bt=22,X=t=>l+t/T*(W-l-r),Y=w=>tp+(1-w/Wm)*(H-tp-bt);
+  const path=(P,end)=>P.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+','+Y(p.w).toFixed(1)).join('')+`L${X(end||T)},${Y(P[P.length-1].w)}`;
+  const tk=[];for(let x=0;x<=T;x+=30)tk.push(x);const same=String(A.pours||'')===String(B.pours||'');
+  const line=(P,cls,end)=>P?`<path d="${path(P,end)}" class="${cls}" fill="none"/>${P.filter(p=>p.lab!=null).map(p=>`<circle cx="${X(p.t)}" cy="${Y(p.w)}" r="3" class="${cls}d"/>`).join('')}`:'';
+  const fin=(b,cls)=>b.time?`<line x1="${X(b.time)}" x2="${X(b.time)}" y1="${tp}" y2="${H-bt}" class="${cls}" stroke-dasharray="3 3"/>`:'';
+  return `<svg viewBox="0 0 ${W} ${H}" class="psvg cmpp">${tk.map(x=>`<line x1="${X(x)}" x2="${X(x)}" y1="${tp}" y2="${H-bt}" class="pgl"/><text x="${X(x)}" y="${H-7}" text-anchor="middle" class="ptx">${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}</text>`).join('')}
+    <text x="${l-4}" y="${Y(Wm)+4}" text-anchor="end" class="ptx">${Wm}g</text>${fin(A,'cpa')}${fin(B,'cpb')}${same?line(pb,'cpb',B.time):line(pa,'cpa',A.time)+line(pb,'cpb',B.time)}
+    ${pb?pb.filter(p=>p.lab!=null).map(p=>`<text x="${X(p.t)-4}" y="${Y(p.w)-6}" text-anchor="end" class="pwv">${Math.round(p.w)}</text>`).join(''):''}</svg>
+    <div class="sslg" style="margin:2px 0 0">${same?`<span>兩杯注水段相同</span>`:`<span><i class="lk a"></i>${LA}</span><span><i class="lk b"></i>${LB}</span>`}<span>虛線＝完成時間</span></div>`}
 function cmpView(aId,bId){const A=brewById(aId),B=brewById(bId);if(!A||!B)return;S.cmpA=aId;S.cmpB=bId;const T=S.cmpT||'hot';
   const L=cmpList(B),na=L.indexOf(A)+1,nb=L.indexOf(B)+1,ta=brewTotal(A),tb=brewTotal(B),va=ta?ta.v:null,vb=tb?tb.v:null,dv=va!=null&&vb!=null?vb-va:null,sg=v=>(v>0?'+':'')+v;
   const lab=(n,x)=>n?`第 ${n} 杯`:when(x.ts);const LA=lab(na,A),LB=lab(nb,B);
@@ -820,9 +834,9 @@ function cmpView(aId,bId){const A=brewById(aId),B=brewById(bId);if(!A||!B)return
     ${im.length>8?`<details><summary class="sub">還有 ${im.length-8} 項</summary>${im.slice(8).map(x=>`<div class="cmpi ${x.pts<0?'dn':'up'}"><span class="ct ${x.t}">${x.tl}</span><span class="cl">${x.l}</span><span class="cv">${qw(x.va)} → <b>${qw(x.vb)}</b></span><span class="cp">${x.pts>0?'+':''}${x.pts.toFixed(1)}</span></div>`).join('')}</details>`:''}
     ${(()=>{const sgn=dv<0?-1:1,G={};im.filter(x=>x.pts*sgn>0).forEach(x=>{const g=G[x.l]=G[x.l]||{l:x.l,p:0,t:[]};g.p+=x.pts;g.t.push(x.tl)});const top=Object.values(G).sort((a,b)=>Math.abs(b.p)-Math.abs(a.p)).slice(0,2);return dv&&top.length?`<div class="cmpsum">主要是${top.map(g=>`<b>${g.l}</b>（${g.t.length===3?'三個溫度都是':g.t.join('、')}，約 ${g.p>0?'+':''}${g.p.toFixed(1)} 分）`).join('、')}${dv<0?'變差，拉低了總評':'變好，拉高了總評'}。</div>`:''})()}</div>`}
   /* 參數 */
-  const rows=PARAMS.filter(p=>has(A[p.k])||has(B[p.k])).map(p=>({l:p.l,a:fmtP(p,A[p.k]),b:fmtP(p,B[p.k]),ch:!same(A[p.k],B[p.k])}));
+  const rows=PARAMS.filter(p=>p.k!=='pours'&&(has(A[p.k])||has(B[p.k]))).map(p=>({l:p.l,a:fmtP(p,A[p.k]),b:fmtP(p,B[p.k]),ch:!same(A[p.k],B[p.k])}));
   [['萃取率','ey','%'],['TDS','tds',''],['液重','bev','g'],['養豆天數','restDay',' 天']].forEach(([l,k,u])=>{if(has(A[k])||has(B[k]))rows.push({l,a:has(A[k])?A[k]+u:'—',b:has(B[k])?B[k]+u:'—',ch:!same(A[k],B[k])})});
-  h+=`<div class="cmps"><div class="cmpsh">參數</div><table class="cmptb"><tr><th></th><th>${LA}</th><th>${LB}</th></tr>${rows.map(r=>`<tr class="${r.ch?'ch':''}"><td>${r.l}</td><td>${esc(r.a)}</td><td>${esc(r.b)}</td></tr>`).join('')}</table><div class="sub" style="font-size:11px">金色列＝兩杯不一樣的地方。</div></div>`;
+  h+=`<div class="cmps"><div class="cmpsh">參數</div><table class="cmptb"><tr><th></th><th>${LA}</th><th>${LB}</th></tr>${rows.map(r=>`<tr class="${r.ch?'ch':''}"><td>${r.l}</td><td>${esc(r.a)}</td><td>${esc(r.b)}</td></tr>`).join('')}</table><div class="sub" style="font-size:11px">金色列＝兩杯不一樣的地方。</div>${(has(A.pours)||has(B.pours))?`<div class="cmppw"><div class="cmpsh" style="margin-top:14px">注水曲線</div>${cmpPourSvg(A,B,LA,LB)}<details><summary class="sub">看注水段文字</summary><div class="cmppt"><div><small>${LA}</small>${esc(A.pours||'—').replace(/\n/g,'<br>')}</div><div><small>${LB}</small>${esc(B.pours||'—').replace(/\n/g,'<br>')}</div></div></details></div>`:''}</div>`;
   /* 感官 */
   const ga=tempVals(A,T,'s'),gb=tempVals(B,T,'s'),qa=effQ(A,T),qb=effQ(B,T);let sr='';
   for(const[g,items]of SC){let gh='';for(const[k,l]of items){const rowsK=[[k,l,false]].concat(((QATF[g]||{})[k]||[]).map(q=>[q,QLBF[q],true]));
@@ -1341,8 +1355,8 @@ document.addEventListener('pointerup',ev=>{if(!SLD||ev.pointerId!==SLD.id)return
 document.addEventListener('pointercancel',()=>{SLD=null});
 /* ---------- 參數圖示 ---------- */
 function fPourPts(txt,water){const L=String(txt||'').split('\n').map(x=>x.trim()).filter(Boolean),pts=[{t:0,w:0}];let t=0,w=0;
-  for(const l of L){let m=l.match(/^(\d+):(\d{2})\s+(\d+(?:\.\d+)?)\s*(?:g|ml|cc)?/i);
-    if(m){const t0=+m[1]*60+ +m[2],tgt=+m[3];if(tgt<=w)continue;const dur=Math.max(8,(tgt-w)/4);if(t0>t)pts.push({t:t0,w});pts.push({t:t0+dur,w:tgt,lab:l.replace(/^\d+:\d{2}\s+/,'')});t=t0+dur;w=tgt;continue}
+  for(const l of L){let m=l.match(/^(\d+):(\d{2})\D*?(\d+(?:\.\d+)?)\s*(?:g|ml|cc)?/i);
+    if(m){const t0=+m[1]*60+ +m[2],tgt=+m[3];if(tgt<=w)continue;const dur=Math.max(8,(tgt-w)/4);if(t0>t)pts.push({t:t0,w});pts.push({t:t0+dur,w:tgt,lab:l.replace(/^\d+:\d{2}\s*/,'')});t=t0+dur;w=tgt;continue}
     m=l.match(/(\d+(?:\.\d+)?)\s*(?:g|ml|cc)\b/i);if(m){const a=+m[1],r=(l.match(/(\d+(?:\.\d+)?)\s*(?:g|ml|cc)\/s/i)||[])[1],d=(l.match(/(?:^|\s)(\d+)\s*s\b/i)||[])[1],pd=r?a/+r:a/4;if(t>0||w>0)pts.push({t,w});w+=a;pts.push({t:t+pd,w,lab:l});t+=d?Math.max(+d,pd):pd+10;continue}}
   return pts.length>1?pts:null}
 function fPourSvg(){const P=fPourPts(F.pours,F.water);if(!P)return '';const T=Math.max(F.time||0,P[P.length-1].t+15),Wm=Math.max(F.water||0,...P.map(p=>p.w)),W=320,H=110,l=30,r=8,tp=10,bt=20,X=t=>l+t/T*(W-l-r),Y=w=>tp+(1-w/Wm)*(H-tp-bt);
