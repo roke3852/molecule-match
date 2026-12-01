@@ -184,6 +184,7 @@
 .omk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.omk>div,.omk3>div{display:flex;flex-direction:column;padding:8px 10px;border-radius:10px;background:var(--sunken)}.omk small,.omk3 small{font-size:11px;color:var(--muted)}.omk b{font-size:24px;font-family:var(--mono)}.omk span{font-size:12px;color:var(--muted)}
 .omk3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 4px}.omk3 b{font-size:17px;font-family:var(--mono)}
 .cvlg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)}.cvlg span{display:flex;align-items:center;gap:6px}
+.lpour{margin:8px 0 4px}.lpour .bc-k{display:block;margin-bottom:4px}.lpour .psvg{width:100%;height:auto;display:block}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -878,7 +879,7 @@ function logSelCard(b,n,all){const prev=b.baseId?brewById(b.baseId):all[n-2]||nu
   const kv=[['磨豆機',b.grinder],['刻度',b.grind],['濾杯',b.dripper],['濾紙',b.paper],['水溫',has(b.temp)?b.temp+'°C':''],['粉水',has(b.dose)&&has(b.water)?`${b.dose}g : ${b.water}g（1:${r1(b.water/b.dose)}）`:''],['手法',b.method],['時間',has(b.time)?fmtTime(b.time):'']].filter(x=>has(x[1])&&x[1]!=='');
   return `<div class="card lsel"><div class="between" style="align-items:flex-start"><div><div class="title">第 ${n} 杯${n===all.length?'（最新）':''}</div><div class="bc-meta">${when(b.ts)}${has(b.restDay)?` · 養豆第 ${b.restDay} 天`:''}</div></div>${totBox(b)}</div>
     <div class="lrow">${hasCup(b)?`<span>萃取率 <b>${b.ey}%</b></span><span>TDS <b>${b.tds}</b></span><span class="zb ${z==='金杯'?'zg':''}">${z}</span>`:`<span class="sub">${has(b.tds)?'TDS '+b.tds+'（缺萃取率）':'沒量 TDS'}</span>`}</div>
-    <dl class="kv mono">${kv.map(([l,v])=>`<dt>${l}</dt><dd>${esc(String(v))}</dd>`).join('')}${has(b.pours)?`<dt>注水段</dt><dd>${esc(String(b.pours).split('\n').join(' / '))}</dd>`:''}</dl>
+    <dl class="kv mono">${kv.map(([l,v])=>`<dt>${l}</dt><dd>${esc(String(v))}</dd>`).join('')}</dl>${has(b.pours)?(()=>{const g=pourChart(b.pours,b.water,b.time);return g?`<div class="lpour"><div class="bc-k">注水段</div>${g}</div>`:`<dl class="kv mono"><dt>注水段</dt><dd>${esc(String(b.pours).split('\n').join(' / '))}</dd></dl>`})():''}
     ${d.length?`<div class="bc-l"><span class="bc-k">變因</span><span>${esc(d.slice(0,4).map(chgTxt).join('、'))}${d.length>4?` 等 ${d.length} 項`:''}</span></div>`:''}
     ${ef.length?`<div class="bc-l"><span class="bc-k">結果</span><span>${ef.map(x=>`${x.l}<b class="${x.d>0?'up':'dn'}">${x.t}</b>`).join('　')}</span></div>`:''}
     ${b.target?`<div class="bc-l"><span class="bc-k">目的</span><span>${esc(b.target)}</span></div>`:''}
@@ -1382,14 +1383,16 @@ function fPourPts(txt,water){const L=String(txt||'').split('\n').map(x=>x.trim()
     if(m){const t0=+m[1]*60+ +m[2],tgt=+m[3];if(tgt<=w)continue;const dur=Math.max(8,(tgt-w)/4);if(t0>t)pts.push({t:t0,w});pts.push({t:t0+dur,w:tgt,t0,w0:w,lab:l.replace(/^\d+:\d{2}\s*/,''),desc:pDesc(l.slice(m[0].length))});t=t0+dur;w=tgt;continue}
     m=l.match(/(\d+(?:\.\d+)?)\s*(?:g|ml|cc)\b/i);if(m){const a=+m[1],r=(l.match(/(\d+(?:\.\d+)?)\s*(?:g|ml|cc)\/s/i)||[])[1],d=(l.match(/(?:^|\s)(\d+)\s*s\b/i)||[])[1],pd=r?a/+r:a/4;if(t>0||w>0)pts.push({t,w});const w0=w;w+=a;pts.push({t:t+pd,w,t0:t,w0,lab:l,desc:pDesc(l.replace(/\d+(?:\.\d+)?\s*(?:g|ml|cc)(?:\/s)?/gi,'').replace(/(?:^|\s)\d+\s*s\b/gi,''))});t+=d?Math.max(+d,pd):pd+10;continue}}
   return pts.length>1?pts:null}
-function fPourSvg(){const P=fPourPts(F.pours,F.water);if(!P)return '';const T=Math.max(F.time||0,P[P.length-1].t+15),Wm=Math.max(F.water||0,...P.map(p=>p.w)),W=320,H=110,l=30,r=8,tp=10,bt=20,X=t=>l+t/T*(W-l-r),Y=w=>tp+(1-w/Wm)*(H-tp-bt);
+function fPourSvg(){return pourChart(F.pours,F.water,F.time)}
+let PCID=0;
+function pourChart(txt,water,time){const P=fPourPts(txt,water);if(!P)return '';const gid='pg'+(++PCID),T=Math.max(time||0,P[P.length-1].t+15),Wm=Math.max(water||0,...P.map(p=>p.w)),W=320,H=110,l=30,r=8,tp=10,bt=20,X=t=>l+t/T*(W-l-r),Y=w=>tp+(1-w/Wm)*(H-tp-bt);
   const d=P.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+','+Y(p.w).toFixed(1)).join('')+`L${X(T)},${Y(P[P.length-1].w)}`;
   const tk=[...new Set(P.filter(p=>p.lab!=null).map(p=>Math.round(p.t0)))];
-  return `<svg viewBox="0 0 ${W} ${H}" class="psvg"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f8fc9" stop-opacity=".45"/><stop offset="1" stop-color="#3f8fc9" stop-opacity=".03"/></linearGradient></defs>
+  return `<svg viewBox="0 0 ${W} ${H}" class="psvg"><defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f8fc9" stop-opacity=".45"/><stop offset="1" stop-color="#3f8fc9" stop-opacity=".03"/></linearGradient></defs>
     ${tk.map(s=>`<line x1="${X(s)}" x2="${X(s)}" y1="${tp}" y2="${H-bt}" class="pgl"/><text x="${X(s)}" y="${H-6}" text-anchor="middle" class="ptx">${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</text>`).join('')}
-    <path d="${d}L${X(T)},${Y(0)}L${X(0)},${Y(0)}Z" fill="url(#pg)"/><path d="${d}" fill="none" stroke="#3f8fc9" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="${d}L${X(T)},${Y(0)}L${X(0)},${Y(0)}Z" fill="url(#${gid})"/><path d="${d}" fill="none" stroke="#3f8fc9" stroke-width="2.2" stroke-linejoin="round"/>
     ${P.filter(p=>p.lab!=null).map(p=>`<circle cx="${X(p.t)}" cy="${Y(p.w)}" r="3.5" fill="#3f8fc9" stroke="var(--surface)" stroke-width="1.5"/><text x="${X(p.t)-4}" y="${Y(p.w)-6}" text-anchor="end" class="pwv">${Math.round(p.w)}</text>`).join('')}
-    ${F.time?`<line x1="${X(F.time)}" x2="${X(F.time)}" y1="${tp}" y2="${H-bt}" stroke="var(--accent)" stroke-dasharray="3 3"/><text x="${X(F.time)-3}" y="${tp+9}" text-anchor="end" class="ptx" fill="var(--accent)">完成</text>`:''}
+    ${time?`<line x1="${X(time)}" x2="${X(time)}" y1="${tp}" y2="${H-bt}" stroke="var(--accent)" stroke-dasharray="3 3"/><text x="${X(time)-3}" y="${tp+9}" text-anchor="end" class="ptx" fill="var(--accent)">完成</text>`:''}
     <text x="${l-4}" y="${Y(Wm)+4}" text-anchor="end" class="ptx">${Wm}g</text>${P.filter(p=>p.lab!=null).map((p,i)=>`<circle cx="${X(p.t0)+8}" cy="${Y(p.w0)-10}" r="6.5" class="pnc"/><text x="${X(p.t0)+8}" y="${Y(p.w0)-10}" text-anchor="middle" dominant-baseline="central" class="pnt">${i+1}</text>`).join('')}</svg>${pourNotes(P)}`}
 function ratioTxt(){return has(F.dose)&&has(F.water)&&F.dose>0?'1 : '+(F.water/F.dose).toFixed(1):'1 : —'}
 function waterBar(){if(!has(F.water)||!F.water)return '';const by=+F.bypass||0,tot=+F.water+by,cut=has(F.cut)?+F.cut:null,pc=v=>(v/tot*100).toFixed(1)+'%';
