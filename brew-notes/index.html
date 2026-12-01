@@ -5,7 +5,8 @@
 <meta charset="utf-8">
 <meta name="author" content="Jim Lu">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>沖煮筆記</title><style>.nxc{border-color:#e8b04a!important;margin:8px 0}.nxb{margin-top:8px}.nxb ul{margin:4px 0 0;padding-left:20px}.nxb li{margin:2px 0}.fgold .lmap{max-height:260px}.fgh{margin-top:6px}.carryn{color:var(--accent);margin:-2px 0 6px}.snl{margin:2px 0}.snl b{color:#c79bdc}.sni{display:flex;flex-wrap:wrap;gap:6px}.sni .chip b{color:#c79bdc;margin-right:2px}.snh{display:flex;flex-direction:column;gap:6px}.snr{display:grid;grid-template-columns:4.5em 60px auto 1fr auto;gap:6px;align-items:center;font-size:13px}.snr .sub{grid-column:2/-1}.snbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.snbar i{display:block;height:100%;background:#c79bdc}.goalc{border-color:#5ec98c!important;margin:8px 0}.lmap .gpick{cursor:crosshair}</style>
+<title>沖煮筆記</title><style>.nxc{border-color:#e8b04a!important;margin:8px 0}.nxb{margin-top:8px}.nxb ul{margin:4px 0 0;padding-left:20px}.nxb li{margin:2px 0}.fgold .lmap{max-height:260px}.fgh{margin-top:6px}.carryn{color:var(--accent);margin:-2px 0 6px}.snl{margin:2px 0}.snl b{color:#c79bdc}.sni{display:flex;flex-wrap:wrap;gap:6px}.sni .chip b{color:#c79bdc;margin-right:2px}.snh{display:flex;flex-direction:column;gap:6px}.snr{display:grid;grid-template-columns:4.5em 60px auto 1fr auto;gap:6px;align-items:center;font-size:13px}.snr .sub{grid-column:2/-1}.snbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.snbar i{display:block;height:100%;background:#c79bdc}.goalc{border-color:#5ec98c!important;margin:8px 0}.lmap .gpick{cursor:crosshair}.sdesc{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:13.5px;margin-bottom:4px}.sdesc b{font-weight:600;color:var(--muted);font-size:12.5px}
+</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -809,7 +810,7 @@ const closeSheet=()=>{$('#sheet').classList.remove('on');F=null;BF=null;GF=null;
 const AROM=[['bean','豆香'],['grnd','乾香'],['wet','濕香'],['pot','壺香']];
 const TRANGE={hot:'約 60–70°C',warm:'約 45–55°C',room:'約 25–35°C'};
 const NEGK=new Set(['bitter','astr','fin_bitter','fin_astr']);
-function sensGrid(b){const T=TEMPS.filter(t=>{const x=b.temps?.[t[0]];return x&&(Object.values(x.s||{}).some(has)||Object.values(x.q||{}).some(has)||(x.f||[]).length||x.n)});
+function sensGrid(b){const T=TEMPS.filter(t=>{const x=b.temps?.[t[0]];return x&&(Object.values(x.s||{}).some(has)||Object.values(x.q||{}).some(has)||(x.f||[]).length||x.n||Object.keys(x.d||{}).length)});
   const cell=(k,v)=>{if(!has(v))return'<td class="hc na">–</td>';const a=Math.max(0,Math.min(5,+v))/5;return `<td class="hc ${NEGK.has(k)?'neg':'pos'}${a>=.6?' hi':''}" style="--a:${(0.1+a*0.85).toFixed(2)}">${v}</td>`};
   let rows='';for(const[g,items]of SC){const its=items.filter(([k])=>T.some(t=>has(b.temps[t[0]].s?.[k])));if(!its.length)continue;
     its.forEach(([k,l],i)=>{rows+=`<tr class="${i===0?'g0':''}">${g==='整體'?'<th class="hg hw" colspan="2">整體</th>':(i===0?`<th class="hg" rowspan="${its.length}">${{嗅覺:'嗅',味覺:'味',觸覺:'觸',後韻:'韻'}[g]||g[0]}</th>`:'')+`<th class="hl">${l}</th>`}${T.map(t=>cell(k,b.temps[t[0]].s?.[k])).join('')}</tr>`})}
@@ -818,7 +819,7 @@ function sensGrid(b){const T=TEMPS.filter(t=>{const x=b.temps?.[t[0]];return x&&
   qits.forEach(([k,l],i)=>{rows+=`<tr class="${i===0?'g0':''}">${i===0?`<th class="hg" rowspan="${qits.length}">質</th>`:''}<th class="hl">${l.replace('香氣／','')}</th>${T.map(t=>qc(b.temps[t[0]].q?.[k])).join('')}</tr>`});
   const qq=b.q&&QI.filter(([k])=>has(b.q[k]));
   const qH=qq&&qq.length?`<table class="heat"><tbody>${qq.map(([k,l],i)=>`<tr>${i===0?`<th class="hg" rowspan="${qq.length}">質</th>`:''}<th class="hl">${l}</th>${qc(b.q[k])}<td class="sub" style="padding-left:6px">${qWord(+b.q[k])}</td></tr>`).join('')}</tbody></table>`:'';
-  const notes=T.map(t=>{const x=b.temps[t[0]];return (x.f||[]).length||x.n?`<div class="hn"><b>${t[1]}</b><div><div class="row">${flavHtml(x.f||[])}</div>${x.n?`<div class="sub">${esc(x.n)}</div>`:''}</div></div>`:''}).join('');
+  const notes=T.map(t=>{const x=b.temps[t[0]],dd=Object.entries(x.d||{}).filter(([k,v])=>String(v).trim());return (x.f||[]).length||x.n||dd.length?`<div class="hn"><b>${t[1]}</b><div>${dd.length?`<div class="sdesc">${dd.map(([k,v])=>`<span><b>${esc(SCL[k]||k)}</b> ${esc(v)}</span>`).join('')}</div>`:''}<div class="row">${flavHtml(x.f||[])}</div>${x.n?`<div class="sub">${esc(x.n)}</div>`:''}</div></div>`:''}).join('');
   const ar=AROM.filter(([k])=>has(b.arom?.[k]));
   const arH=ar.length||b.dry||b.aromN?`<div class="aromd">${ar.length?`<table class="heat"><tr><th class="hg" style="width:26px">香</th>${ar.map(([k,l])=>`<th class="hl" style="width:auto;text-align:right">${l}</th>${cell(k,b.arom[k])}`).join('')}</tr></table>`:''}${b.aromN?AROM.filter(([k])=>b.aromN[k]).map(([k,l])=>`<div class="sub" style="margin:2px 0"><b>${l}</b>　${esc(b.aromN[k])}</div>`).join(''):b.dry?`<div class="sub" style="margin:2px 0 6px">${esc(b.dry)}</div>`:''}</div>`:'';
   if(!rows&&!arH&&!notes&&!qH)return'';
@@ -882,7 +883,7 @@ function drawForm(){
   const sensory=F.mode==='full'?`<div class="seg txt">${TEMPS.map(t=>`<button type="button" data-act="slot" data-v="${t[0]}" class="${F._slot===t[0]?'on':''}">${t[1]}<small class="trg">${TRANGE[t[0]]}</small>${F.temps[t[0]]&&(Object.values(F.temps[t[0]].s).some(has)||Object.values(F.temps[t[0]].q||{}).some(has)||F.temps[t[0]].f.length)?' ✓':''}</button>`).join('')}</div>
       <div class="sub">0 無、3 中、5 強。同一格再點一次加 0.5，第三次清除。沒喝到的溫度直接跳過。</div>
       ${F._slot!=='hot'?`<div class="relsw"><span>${RELM?'增減模式：從高溫的分數開始，按 ＋／− 調整':'直接填分數'}</span><button type="button" class="btn sm" data-act="relmode">${RELM?'改成直接填':'改成增減模式'}</button></div>`:''}
-      ${SC.map(g=>`<div class="grp">${g[0]}</div>`+g[1].map(([k,l])=>`<div class="srow"><span>${l}</span>${sRow(k)}</div>`).join('')).join('')}
+      ${SC.map(g=>`<div class="grp">${g[0]}</div>`+g[1].map(([k,l])=>`<div class="srow"><span>${l}</span><div class="arc">${sRow(k)}${has(slot().s[k])||slot().d?.[k]?`<input type="text" class="arn" data-sdn="${k}" placeholder="${l}的風味描述（選填，例如：茉莉、柑橘）" value="${esc(slot().d?.[k]||'')}">`:''}</div></div>`).join('')).join('')}
       <div class="grp">品質（−1 差、0 普通、0.5 好、1 很好、1.5 優異、2 傑出）<small class="sub" style="display:block;font-weight:400">換算總評：普通 60、好 70、很好 80、優異 90、傑出 100</small></div>${QI.map(([k,l])=>`<div class="srow q"><span>${l}</span>${qRow(k,slot().q[k],true)}</div>`).join('')}`:
     `<div class="grp">品質（−1 差、0 普通、0.5 好、1 很好、1.5 優異、2 傑出）<small class="sub" style="display:block;font-weight:400">換算總評：普通 60、好 70、很好 80、優異 90、傑出 100</small></div>${QI.map(([k,l])=>`<div class="srow q"><span>${l}</span>${qRow(k,(F.q||{})[k],false)}</div>`).join('')}`+(base?`<div class="sub">跟上一杯（${when(base.ts)}）比</div>${REL.map(([k,l])=>`<div class="srow"><span>${l}</span><div class="seg txt">${[[-1,'↓ 少'],[0,'＝'],[1,'↑ 多']].map(o=>`<button type="button" data-act="rel" data-k="${k}" data-v="${o[0]}" class="${F.rel[k]===o[0]?'on':''}">${o[1]}</button>`).join('')}</div></div>`).join('')}`:'<div class="sub">這是這支豆子的第一杯，之後的紀錄會拿它當比較基準。</div>');
   openSheet(`<div class="sheet-head"><b>${F._edit?'編輯紀錄':'記一杯'}</b><button class="btn sm" data-act="close">取消</button></div><div class="sheet-body">
@@ -2444,6 +2445,7 @@ document.addEventListener('input',ev=>{
   const t=ev.target;
   if(ufInput(t))return;
   if(blfInput(t))return;
+  if(t.dataset.sdn&&F){const sl=slot();sl.d={...(sl.d||{}),[t.dataset.sdn]:t.value};if(!t.value.trim())delete sl.d[t.dataset.sdn];return}
   if(t.dataset.arn&&F){F.aromN={...(F.aromN||{}),[t.dataset.arn]:t.value};return}
   if(t.dataset.vtxt&&VW){VW.txt[t.dataset.vtxt]=t.value;const st=VSTEPS[VW.i],ck=vChecks(st,t.value);document.querySelectorAll('.vcard~.chips .chip').forEach((c,i)=>{c.classList.toggle('on',ck[i][1]);c.textContent=(ck[i][1]?'✓ ':'')+ck[i][0]});return}
   if(t.dataset.b&&BF){BF[t.dataset.b]=t.value;return}
