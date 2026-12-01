@@ -326,7 +326,7 @@ const r1=n=>Math.round(n*10)/10, r2=n=>Math.round(n*100)/100;
 function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',2600)}
 
 /* ---------- vocabulary ---------- */
-const PARAMS=[{k:'grinder',l:'磨豆機'},{k:'grind',l:'刻度'},{k:'dripper',l:'濾杯'},{k:'paper',l:'濾紙'},{k:'kettle',l:'注水壺'},{k:'h2o',l:'用水'},{k:'method',l:'手法'},{k:'temp',l:'水溫',u:'°C'},{k:'dose',l:'粉重',u:'g'},{k:'water',l:'注水',u:'g'},{k:'pours',l:'注水段'},{k:'time',l:'時間'}];
+const PARAMS=[{k:'grinder',l:'磨豆機'},{k:'grind',l:'刻度'},{k:'dripper',l:'濾杯'},{k:'paper',l:'濾紙'},{k:'kettle',l:'注水壺'},{k:'h2o',l:'用水'},{k:'method',l:'手法'},{k:'temp',l:'水溫',u:'°C'},{k:'dose',l:'粉重',u:'g'},{k:'water',l:'注水',u:'g'},{k:'cut',l:'斷水',u:'g'},{k:'bypass',l:'Bypass',u:'g'},{k:'pours',l:'注水段'},{k:'time',l:'時間'}];
 const fmtP=(p,v)=>!has(v)?'—':p.k==='time'?fmtTime(v):p.k==='pours'?String(v).split('\n').join(' / '):v+(p.u||'');
 const SC=[['嗅覺',[['fa','前嗅覺'],['ra','後嗅覺']]],['味覺',[['acid','酸'],['sweet','甜'],['bitter','苦']]],['觸覺',[['body','厚度'],['astr','澀感']]],['後韻',[['fin_acid','酸'],['huigan','甘'],['fin_bitter','苦'],['fin_astr','澀']]],['整體',[['overall','整體']]]];
 const SCL=Object.fromEntries(SC.flatMap(g=>g[1]));
@@ -982,9 +982,9 @@ function drawForm(){
       <label class="f">沖煮時間<input id="f-ts" type="datetime-local" data-f="ts" data-t="dt" value="${isoLocal(F.ts)}"></label></fieldset>
     <fieldset><legend>參數</legend>${recFormHtml()}${base&&!F._edit?'<div class="sub">已帶入上一杯的設定，只要改這次有變動的欄位。</div>':''}
       <div class="grid2">${inp('grinder','磨豆機','str','list="dl-grinder"')}${inp('grind','刻度','num')}${inp('dripper','濾杯','str','list="dl-dripper"')}${inp('paper','濾紙','str','list="dl-paper"')}${inp('kettle','注水壺','str','list="dl-kettle"')}${inp('h2o','用水','str','list="dl-water"')}</div>${inp('method','沖煮手法','str','list="dl-method" placeholder="例如 60-40 繞繞中中"')}
-      <div class="grid2">${inp('temp','水溫 °C','num')}${inp('time','總時間（分:秒）','time','inputmode="numeric" placeholder="打 230 = 2:30" class="mono"')}${inp('dose','粉重 g','num')}${inp('water','注水量 g','num')}</div>${ta('pours','分段注水（選填，一段一行）',3,'60ml 4ml/s 40s')}
+      <div class="grid2">${inp('temp','水溫 °C','num')}${inp('time','總時間（分:秒）','time','inputmode="numeric" placeholder="打 230 = 2:30" class="mono"')}${inp('dose','粉重 g','num')}${inp('water','注水量 g','num')}${inp('cut','斷水 g（選填：濾杯移開時的液重）','num')}${inp('bypass','Bypass 加水 g（選填）','num')}</div>${ta('pours','分段注水（選填，一段一行）',3,'60ml 4ml/s 40s')}
       <datalist id="dl-grinder">${dl('grinder')}</datalist><datalist id="dl-paper">${dl('paper')}</datalist><datalist id="dl-kettle">${dl('kettle')}</datalist><datalist id="dl-water">${[...new Set(gear('water').map(g=>g.name).concat(brews().map(b=>b.h2o)).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('')}</datalist><datalist id="dl-dripper">${dl('dripper')}</datalist><datalist id="dl-method">${dl('method')}</datalist><datalist id="dl-target">${dl('target')}</datalist></fieldset>
-    <fieldset><legend>Difluid</legend><div class="grid3">${inp('tds','TDS %','num')}${inp('bev','咖啡液重 g','num')}${inp('ey','萃取率 %','num')}</div>
+    <fieldset><legend>Difluid</legend><div class="grid3">${inp('tds','TDS %','num')}${inp('bev','咖啡液重 g','num')}${inp('ey','萃取率 %','num')}</div>${has(F.bypass)&&+F.bypass>0?`<div class="sub">有 Bypass：液重填加水前的重量、TDS 量加水後的，萃取率會用（液重＋${F.bypass}g）計算。</div>`:''}
       <div class="sub">填了 TDS、液重與粉重，萃取率會自動算出。</div><div id="fGold">${fGoldHtml()}</div>
       ${S.canPhoto?`<div class="row"><button type="button" class="btn sm" data-act="photo">從照片讀取數字</button><span class="sub" id="photoMsg">${esc(F._photoMsg||'')}</span></div>`:''}</fieldset>
     <fieldset><legend>測試目的</legend>${base&&base.next&&!F._edit?`<div class="sub" style="white-space:pre-line">上一杯寫的調整方向：\n${esc(base.next)}</div>`:''}${ta('target','這杯要測試什麼、想沖出什麼',2,'例如 降一格到 29，看能否維持酸甜平衡並增加濃郁度')}
@@ -1001,7 +1001,7 @@ function drawForm(){
   </div><div class="sheet-foot"><button class="btn pri" data-act="saveBrew">儲存</button></div>`);
   $('#sheetIn .sheet-body').scrollTop=top;
 }
-function autoEY(){if(F.eyManual)return;if(has(F.tds)&&has(F.bev)&&has(F.dose)&&F.dose>0){F.ey=r2(F.tds*F.bev/F.dose);const e=$('#f-ey');if(e)e.value=F.ey}}
+function autoEY(){if(F.eyManual)return;if(has(F.tds)&&has(F.bev)&&has(F.dose)&&F.dose>0){F.ey=r2(F.tds*(+F.bev+(+F.bypass||0))/F.dose);const e=$('#f-ey');if(e)e.value=F.ey}}
 const hseg=(act,k,val)=>`<div class="seg">${[0,1,2,3,4,5].map(i=>{const on=has(val)&&Math.floor(val)===i;return `<button type="button" data-act="${act}" data-k="${k}" data-v="${i}" class="${on?'on':''}">${on?val:i}</button>`}).join('')}</div>`;
 function hotBase(){return F&&F._slot!=='hot'&&RELM?F.temps.hot||null:null}
 const dSeg=(act,k,base,cur,lo,hi)=>{const v=has(cur)?+cur:base,d=Math.round((v-base)*2)/2;
@@ -1393,7 +1393,7 @@ async function parseNote(){
   msg('解析中…');
   const sk='fa(前嗅覺),ra(後嗅覺),acid(酸),sweet(甜),bitter(苦),body(厚度),astr(澀),fin_acid(後韻酸),huigan(後韻甘),fin_bitter(後韻苦),fin_astr(後韻澀),overall(該溫度整體分)';
   const prompt=`把下面這段手沖咖啡筆記（可能是語音轉文字，數字可能是中文念法，例如「三點五」就是 3.5）整理成一個 JSON 物件，只回傳 JSON，不要其他文字。筆記沒寫的欄位填 null，不要猜。
-欄位：cond(品飲狀態陣列，可多選：ok 正常、nose 鼻塞感冒、smell 環境有氣味、mouth 口腔干擾如剛吃東西刷牙、fatigue 味覺疲勞喝太多杯、tired 疲倦、rush 匆忙；沒提到就省略), arom({bean:豆香（整豆）分數,grnd:乾香（研磨後的粉）分數,pot:壺香分數,wet:濕香分數}，0-5，沒提到就省略), aromN({bean,grnd,wet,pot} 各自的形容詞原文，沒提到就省略), bean(豆子名稱字串), grinder, grind(刻度數字，例如 29clix 填 29), dripper(濾杯), paper(濾紙), method(手法或注水比例，例如 60-40 繞繞中中), temp(水溫數字), dose(粉重 g), water(總注水量 g，沒寫但有分段時填各段總和), time(總時間或流乾時間，換成秒), pours(分段注水原文，一段一行), tds, ey(萃取率 %), bev(咖啡液重 g), target(這杯的測試目的), dry(壺香或乾香的描述), score(整杯總分 0-5，沒寫填 null), note(整體總結原文), next(下次調整方向原文，保留換行), met(是否達成目標：達成→"yes"、部分達成→"part"、未達成→"no"，沒提到填 null),
+欄位：cond(品飲狀態陣列，可多選：ok 正常、nose 鼻塞感冒、smell 環境有氣味、mouth 口腔干擾如剛吃東西刷牙、fatigue 味覺疲勞喝太多杯、tired 疲倦、rush 匆忙；沒提到就省略), arom({bean:豆香（整豆）分數,grnd:乾香（研磨後的粉）分數,pot:壺香分數,wet:濕香分數}，0-5，沒提到就省略), aromN({bean,grnd,wet,pot} 各自的形容詞原文，沒提到就省略), bean(豆子名稱字串), grinder, grind(刻度數字，例如 29clix 填 29), dripper(濾杯), paper(濾紙), method(手法或注水比例，例如 60-40 繞繞中中), temp(水溫數字), dose(粉重 g), water(總注水量 g，沒寫但有分段時填各段總和), cut(斷水：濾杯移開／停止收集時的液重 g，沒提到省略), bypass(Bypass 另外加的水 g，沒提到省略), time(總時間或流乾時間，換成秒), pours(分段注水原文，一段一行), tds, ey(萃取率 %), bev(咖啡液重 g), target(這杯的測試目的), dry(壺香或乾香的描述), score(整杯總分 0-5，沒寫填 null), note(整體總結原文), next(下次調整方向原文，保留換行), met(是否達成目標：達成→"yes"、部分達成→"part"、未達成→"no"，沒提到填 null),
 temps: {hot:{...}, warm:{...}, room:{...}} 分別是高溫、中溫、常溫，每個是 {s:{${sk}}, q:{q_flavor(香氣風味品質),q_acid(酸質),q_sweet(甜感品質),q_mouth(口感品質),q_bal(平衡),q_clar(清晰度：風味層次分不分得清),q_clean(乾淨度：有沒有雜味、土味、澀感等瑕疵),q_fin(餘韻品質)}, f:[風味], n:"該溫度的文字敘述原文"}，s 內分數是 0-5 的數字（可有 0.5）；q 是品質，用 −1 到 2：差 −1、偏差 −0.5、普通 0、好 0.5、很好 1、優異 1.5、傑出 2。沒寫的鍵省略。
 f 只能從這份清單選，格式是「大類」或「大類/細項」：${JSON.stringify(WHEEL)}
 rel: {acid, sweet, bitter, body} 筆記有明寫跟前一杯或另一個設定比較時，填 1(增加)、-1(減少)、0(相同)，沒寫省略。
@@ -1407,7 +1407,7 @@ ${txt}`;
 function applyNote(j){
   {let n=0;
     for(const k of ['grinder','dripper','paper','method','pours','target','dry','note','next'])if(typeof j[k]==='string'&&j[k].trim()){F[k]=j[k].trim();n++}
-    for(const k of ['grind','temp','dose','water','time','tds','ey','bev','score'])if(typeof j[k]==='number'){F[k]=j[k];n++;if(k==='ey')F.eyManual=true}
+    for(const k of ['grind','temp','dose','water','cut','bypass','time','tds','ey','bev','score'])if(typeof j[k]==='number'){F[k]=j[k];n++;if(k==='ey')F.eyManual=true}
     if(['yes','part','no'].includes(j.met)){F.met=j.met;n++}
     if(Array.isArray(j.cond)){const c=j.cond.filter(x=>CONDL[x]);if(c.length){F.cond=c.includes('ok')&&c.length>1?c.filter(x=>x!=='ok'):c;n++}}
     if(j.arom&&typeof j.arom==='object'){const o={};for(const[k]of AROM)if(typeof j.arom[k]==='number')o[k]=j.arom[k];if(Object.keys(o).length){F.arom={...(F.arom||{}),...o};n++}}
@@ -2549,7 +2549,7 @@ document.addEventListener('input',ev=>{
     if(k==='_tn'){slot().n=t.value;return}
     if(ty==='num')F[k]=num(t.value);else if(ty==='time')F.time=parseTime(t.value);else if(ty==='dt'){const d=new Date(t.value).getTime();if(!isNaN(d))F.ts=d}else F[k]=t.value;
     if(k==='ey')F.eyManual=has(F.ey);
-    if(['tds','bev','dose'].includes(k))autoEY();
+    if(['tds','bev','dose','bypass'].includes(k))autoEY();
     if(['tds','bev','dose','ey','water'].includes(k)){const g=$('#fGold');if(g)g.innerHTML=fGoldHtml()}
   }
 });
