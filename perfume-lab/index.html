@@ -67,6 +67,11 @@ nav.tabs a svg{width:22px;height:22px}
 nav.tabs a.on{color:var(--amberD);font-weight:700}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center;z-index:20}
 .sheet.on{display:flex}
+.ltabs{position:sticky;top:-18px;z-index:2;background:var(--bg);display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:12px 0 10px}
+.ltabs button{font:inherit;font-size:16px;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.ltabs button.on{color:#fff;border-color:transparent;font-weight:700}
+.ltabs button[data-l=t].on{background:#c99a12}.ltabs button[data-l=m].on{background:var(--mid)}.ltabs button[data-l=b].on{background:var(--base)}
+.ltabs small{font-size:12px;opacity:.85}
 .sheet .in{background:var(--bg);width:min(720px,100%);max-height:86vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30}
 .toast.on{opacity:1}
@@ -182,11 +187,12 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:24px 0 8px}
   <div class="grid2" id="acc"></div>
 </section>
 
-<footer>Made by <b>Jim Lu</b> · <span id="ver">v1.0</span></footer>
+<footer>Made by <b>Jim Lu</b> · <span id="ver">v1.1</span></footer>
 
 <div class="sheet" id="sheet"><div class="in">
   <div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0">加入原料</h3><span class="sp"></span><button class="btn" id="closeSheet">完成</button></div>
-  <input class="search" id="q2" placeholder="搜尋原料" style="margin:10px 0">
+  <div class="ltabs" id="ltabs"><button data-l="t" class="on">前調</button><button data-l="m">中調</button><button data-l="b">後調</button></div>
+  <input class="search" id="q2" placeholder="搜尋原料（會找全部三層）" style="margin:0 0 6px">
   <div id="pick"></div>
 </div></div>
 <div class="toast" id="toast"></div>
@@ -356,12 +362,15 @@ $('#famChips').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;fam
 $('#q').oninput=renderLib;
 const add=id=>{R[id]=(R[id]||0)+1;render();toast(`${byId[id].n} ＋1 滴`)};
 $('#lib').onclick=e=>{const b=e.target.closest('[data-a]');if(b){add(b.dataset.a);renderLib()}};
-function renderPick(){const q=$('#q2').value.trim().toLowerCase();$('#pick').innerHTML=['t','m','b'].map(l=>`<h3 style="margin-top:12px">${L[l][0]}</h3>`+M.filter(m=>m.l==l&&(!q||(m.n+m.en+F[m.f][0]).toLowerCase().includes(q))).map(m=>`<div class="row"><i class="dot" style="background:${F[m.f][1]}"></i><div class="nm">${m.n}<small>${F[m.f][0]} · ${m.d.slice(0,22)}…</small></div><div class="step"><button data-d="-1" data-k="${m.id}" aria-label="減少">−</button><output>${R[m.id]||0}</output><button data-d="1" data-k="${m.id}" aria-label="增加">＋</button></div></div>`).join('')).join('')}
+let pl='t';
+function renderTabs(){document.querySelectorAll('#ltabs button').forEach(b=>{const l=b.dataset.l,n=M.filter(m=>m.l==l&&R[m.id]).length;b.classList.toggle('on',l==pl);b.innerHTML=`${L[l][0]}${n?`<small>（${n}）</small>`:''}`})}
+$('#ltabs').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;pl=b.dataset.l;$('#q2').value='';renderPick()};
+function renderPick(){const q=$('#q2').value.trim().toLowerCase();renderTabs();$('#pick').innerHTML=(q?['t','m','b']:[pl]).map(l=>(q?`<h3 style="margin-top:12px">${L[l][0]}</h3>`:'')+M.filter(m=>m.l==l&&(!q||(m.n+m.en+F[m.f][0]).toLowerCase().includes(q))).map(m=>`<div class="row"><i class="dot" style="background:${F[m.f][1]}"></i><div class="nm">${m.n}<small>${F[m.f][0]} · ${m.d.slice(0,22)}…</small></div><div class="step"><button data-d="-1" data-k="${m.id}" aria-label="減少">−</button><output>${R[m.id]||0}</output><button data-d="1" data-k="${m.id}" aria-label="增加">＋</button></div></div>`).join('')).join('')}
 $('#addBtn').onclick=()=>{renderPick();$('#sheet').classList.add('on')};
 $('#closeSheet').onclick=()=>$('#sheet').classList.remove('on');
 $('#sheet').onclick=e=>{if(e.target.id=='sheet')$('#sheet').classList.remove('on')};
 $('#q2').oninput=renderPick;
-$('#pick').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;R[k]=Math.max(0,(R[k]||0)+ +b.dataset.d);render();b.parentNode.querySelector('output').textContent=R[k]||0};
+$('#pick').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;R[k]=Math.max(0,(R[k]||0)+ +b.dataset.d);render();b.parentNode.querySelector('output').textContent=R[k]||0;renderTabs()};
 // 原理表
 $('#concTbl').innerHTML=C.map((c,i)=>`<tr><td>${c[0]}</td><td class="n">${CR[i]}</td><td>${c[2]}</td></tr>`).join('');
 // 經典香型
