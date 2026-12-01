@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive"><meta name="author" content="Jim Lu">
+<title>調香實驗室</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 安靜、精緻，像調香師的工作筆記
+   IDEA: 調香檯 —— 一排原料瓶 + 一支正在被裝滿的香水瓶
+   PICTURE: 香水瓶剖面，三層液體依前/中/後調比例升起，旁邊是隨時間揮發的香氣曲線
+   COLOUR and TYPE: 白底、深琥珀玻璃為主、茉莉玫瑰紅點睛；Noto Serif TC 標題 + Noto Sans TC 內文
+   LAYOUT: 頂部瓶子與曲線，下方原料檯；底部分頁列（實驗室／原理／香料庫／經典香型） */
+:root{color-scheme:light dark;--bg:light-dark(#fffdf9,#17120e);--card:light-dark(#ffffff,#211a15);--ink:light-dark(#2a1d14,#f3e9dd);--mute:light-dark(#7a6a5c,#b6a593);--line:light-dark(#eadfd2,#3a2f26);--amber:#c47f24;--amberD:light-dark(#8a5410,#e2a453);--rose:#d64d6e;--top:#e9be3a;--mid:#d9607e;--base:#8a5a2e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:"Noto Serif TC",serif;line-height:1.15;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(28px,6vw,44px)}h2{font-size:24px;margin-top:1.2em}h3{font-size:18px}
+header{padding:calc(18px + env(safe-area-inset-top)) max(5vw,16px) 6px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:linear-gradient(180deg,light-dark(#fbefdc,#2a1f15),transparent)}
+header p{margin:0;color:var(--mute);flex-basis:100%;font-size:15px}
+.sp{flex:1}
+.btn{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--amber);border-color:var(--amber);color:#fff;font-weight:700}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+.band{padding:16px max(5vw,16px);max-width:1240px;margin:0 auto}
+.view{display:none}.view.on{display:block}
+.stage{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:20px;align-items:stretch}
+.bottle{display:flex;flex-direction:column;align-items:center;gap:8px}
+.bottle svg{width:100%;max-width:190px;height:auto}
+.legend{display:grid;gap:4px;width:100%;font-size:14px}
+.legend div{display:flex;justify-content:space-between;gap:8px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:10px}
+.kpi b{display:block;font-size:clamp(22px,5vw,30px);font-family:"Noto Serif TC",serif;color:var(--amberD);white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mute)}
+.fig{position:relative;min-height:220px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
+.chip{flex:none;font:inherit;font-size:14px;min-height:38px;padding:0 14px;border-radius:19px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .nm{flex:1}.row .nm small{display:block;color:var(--mute);font-size:13px}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
+.step output{width:34px;text-align:center;font-weight:700}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%}
+.tag{font-size:12px;padding:1px 8px;border-radius:10px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.advice{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+.advice li{padding:10px 12px;border-radius:12px;background:light-dark(#fbf3e8,#2a2018);font-size:15px}
+.advice li.warn{background:light-dark(#fdecef,#3a1c24)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
+.search{width:100%;font:inherit;font-size:16px;min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}td.n{text-align:right;white-space:nowrap}
+.pyr{display:grid;gap:6px;max-width:520px;margin:12px auto}
+.pyr div{margin:0 auto;padding:12px;border-radius:10px;color:#fff;text-align:center;font-size:15px}
+ol.steps{padding-left:1.3em}ol.steps li{margin-bottom:8px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:9}
+nav.tabs a{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;color:var(--mute);text-decoration:none;gap:2px}
+nav.tabs a svg{width:22px;height:22px}
+nav.tabs a.on{color:var(--amberD);font-weight:700}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet.on{display:flex}
+.sheet .in{background:var(--bg);width:min(720px,100%);max-height:86vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30}
+.toast.on{opacity:1}
+footer{text-align:center;color:var(--mute);font-size:13px;padding:24px 0 8px}
+.note{font-size:13px;color:var(--mute)}
+@media(max-width:600px){.stage{grid-template-columns:minmax(0,120px) minmax(0,1fr);gap:12px}.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.legend{font-size:13px}table{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>調香實驗室</h1><span class="sp"></span>
+  <button class="btn" id="share">分享連結</button>
+  <p>香水不是「一種味道」，而是幾十種原料隨時間接力揮發的故事。在這裡親手配一瓶，看它怎麼開場、轉折、收尾。</p>
+</header>
+
+<!-- 實驗室 -->
+<section class="view band" id="v-lab">
+  <div class="chips" id="presets"></div>
+  <div class="stage">
+    <div class="bottle">
+      <svg viewBox="0 0 200 260" aria-label="香水瓶，依前中後調比例分層">
+        <defs><clipPath id="glass"><path d="M40 92 Q40 78 54 78 H146 Q160 78 160 92 V232 Q160 248 144 248 H56 Q40 248 40 232 Z"/></clipPath>
+        <linearGradient id="shine" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+        <rect x="80" y="20" width="40" height="34" rx="6" fill="var(--amberD)"/>
+        <rect x="74" y="50" width="52" height="10" rx="3" fill="var(--amber)"/>
+        <rect x="88" y="60" width="24" height="20" fill="var(--line)"/>
+        <g clip-path="url(#glass)" id="liquid"></g>
+        <path d="M40 92 Q40 78 54 78 H146 Q160 78 160 92 V232 Q160 248 144 248 H56 Q40 248 40 232 Z" fill="url(#shine)" stroke="var(--ink)" stroke-opacity=".35" stroke-width="2"/>
+        <ellipse cx="100" cy="252" rx="62" ry="5" fill="var(--ink)" opacity=".12"/>
+      </svg>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="panel">
+      <div class="kpis">
+        <div class="kpi"><b id="k-long">–</b><span>估計留香</span></div>
+        <div class="kpi"><b id="k-fam">–</b><span>主調家族</span></div>
+        <div class="kpi"><b id="k-n">0</b><span>原料／滴</span></div>
+      </div>
+      <div class="fig" id="curve"><svg id="cs"></svg></div>
+      <div class="note">曲線＝各原料「滴數 × 擴散力 × 揮發衰減」的簡化估算，用來理解接力，不是實測。</div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:14px">
+    <div class="panel">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">我的配方</h3><span class="sp"></span><button class="btn" id="clear">清空</button><button class="btn pri" id="addBtn">＋ 加原料</button></div>
+      <div id="recipe"></div>
+      <ul class="advice" id="advice"></ul>
+    </div>
+    <div class="panel">
+      <h3>香氣家族分布</h3>
+      <div id="fams"></div>
+      <h3 style="margin-top:16px">裝瓶計算</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <select id="conc"></select>
+        <select id="vol"><option>10</option><option selected>30</option><option>50</option><option>100</option></select><span style="align-self:center">ml</span>
+      </div>
+      <div id="bottleTbl" style="margin-top:8px"></div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><input class="search" id="rname" placeholder="幫配方取名字" style="flex:1"><button class="btn pri" id="save">儲存</button></div>
+      <div id="saved"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 原理 -->
+<section class="view band" id="v-learn">
+  <h2>香水＝香精＋酒精＋一點水</h2>
+  <p>調香師先調出「香精」（幾種到上百種原料的混合），再用香水酒精稀釋。香精占多少比例，決定它叫什麼名字、能撐多久。</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>類型</th><th>香精濃度</th><th>大約留香</th></tr></thead><tbody id="concTbl"></tbody></table></div>
+  <p class="note">各品牌濃度定義不一，以上為業界常見範圍。</p>
+
+  <h2>為什麼有前調、中調、後調？</h2>
+  <p>關鍵是<b>揮發速度</b>。分子越小、越輕，越快飛走：檸檬裡的檸檬烯分子量約 136，噴上去幾分鐘就是主角，半小時就淡了；麝香、龍涎香醚這類分子量 230–260 以上的大分子，能在皮膚上待一整天。香水的「變化」其實就是不同原料輪流退場。</p>
+  <div class="pyr">
+    <div style="width:46%;background:var(--top);color:#3a2a00"><b>前調</b>　0–30 分鐘<br>柑橘、清新草本、辛香</div>
+    <div style="width:72%;background:var(--mid)"><b>中調（心調）</b>　30 分鐘–3 小時<br>花香、果香、香料，香水的「個性」</div>
+    <div style="width:98%;background:var(--base)"><b>後調（基調）</b>　3 小時以上<br>木質、樹脂、香草、麝香、龍涎</div>
+  </div>
+
+  <h2>調香師怎麼工作</h2>
+  <ol class="steps">
+    <li><b>Brief</b>：品牌或自己想要的畫面——「雨後的茉莉花園」「舊皮革書房」。</li>
+    <li><b>選香型骨架（accord）</b>：先決定是柑苔、馥奇、花香還是東方琥珀，用 3–5 個原料搭出能辨識的「和弦」。</li>
+    <li><b>一滴一滴試</b>：用電子秤或滴管紀錄比例，一個配方常改上數十到上百版。</li>
+    <li><b>試香紙＋皮膚，分時段聞</b>：剛噴、15 分鐘、1 小時、4 小時、隔天，確認每一段都好聞、交接不斷層。</li>
+    <li><b>稀釋入酒精</b>：依目標濃度加入香水酒精與少量水。</li>
+    <li><b>熟成</b>：靜置數週讓分子融合、尖銳感變圓，再冷凍過濾去除沉澱。</li>
+    <li><b>法規檢查</b>：IFRA 對致敏或光敏原料（如橡木苔、佛手柑的呋喃香豆素）有用量上限。</li>
+  </ol>
+
+  <h2>四個常用術語</h2>
+  <div class="grid2">
+    <div class="panel"><h3>定香劑 Fixative</h3>揮發慢的原料（樹脂、麝香、龍涎香醚）能「拉住」較輕的分子，讓整體更持久。</div>
+    <div class="panel"><h3>修飾劑 Modifier</h3>微量就改變性格：一點吲哚讓茉莉更真實肉感，一點醛讓花香發亮。</div>
+    <div class="panel"><h3>橋接 Bridge</h3>前後調差太多會斷層，薰衣草、橙花、Hedione 常用來把柑橘接到木質。</div>
+    <div class="panel"><h3>大劑量 Overdose</h3>刻意讓某個原料占極高比例當主角，例如以 Iso E Super 或 Hedione 為骨幹的極簡香水。</div>
+  </div>
+</section>
+
+<!-- 香料庫 -->
+<section class="view band" id="v-lib">
+  <h2 style="margin-top:0">香料庫</h2>
+  <input class="search" id="q" placeholder="搜尋：茉莉、Iso E、木質…">
+  <div class="chips" id="famChips"></div>
+  <div class="grid2" id="lib"></div>
+</section>
+
+<!-- 經典香型 -->
+<section class="view band" id="v-acc">
+  <h2 style="margin-top:0">經典香型：香水界的「和弦」</h2>
+  <p>大多數香水都能歸到幾個骨架。學會骨架，就看得懂成分表。</p>
+  <div class="grid2" id="acc"></div>
+</section>
+
+<footer>Made by <b>Jim Lu</b> · <span id="ver">v1.0</span></footer>
+
+<div class="sheet" id="sheet"><div class="in">
+  <div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0">加入原料</h3><span class="sp"></span><button class="btn" id="closeSheet">完成</button></div>
+  <input class="search" id="q2" placeholder="搜尋原料" style="margin:10px 0">
+  <div id="pick"></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<nav class="tabs">
+  <a href="#lab" data-v="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3h6M10 3v6L5 19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2L14 9V3"/></svg>實驗室</a>
+  <a href="#learn" data-v="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 3 20h18z"/><path d="M7 13h10M9.5 8.5h5"/></svg>原理</a>
+  <a href="#lib" data-v="lib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="8" width="6" height="12" rx="2"/><rect x="14" y="5" width="6" height="15" rx="2"/><path d="M6 8V5h2v3M16 5V3h2v2"/></svg>香料庫</a>
+  <a href="#acc" data-v="acc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg>經典香型</a>
+</nav>
+
+<script>
+{
+const F={cit:['柑橘','#e2b21c'],aro:['芳香草本','#7b6bb0'],grn:['綠香','#5f9a3a'],ald:['醛香','#7f9bb8'],aqu:['海洋清新','#2f93b5'],flo:['花香','#d64d6e'],fru:['果香','#e8703a'],spi:['辛香','#b5532a'],wod:['木質','#7a5233'],amb:['琥珀樹脂','#b8741a'],gou:['美食','#9c6236'],msk:['麝香','#9a8fa8'],moss:['苔蘚','#4f6b4a']};
+const L={t:['前調','var(--top)'],m:['中調','var(--mid)'],b:['後調','var(--base)']};
+// id, 名稱, 英文, 家族, 層, 揮發常數(小時), 擴散力1-5, 來源, 建議上限%(香精中), 說明
+const M=[
+['berg','佛手柑','Bergamot','cit','t',.6,3,'天然',30,'古龍水與伯爵茶的靈魂，帶花香感的柑橘，是最常見的開場。'],
+['lem','檸檬','Lemon','cit','t',.4,3,'天然',20,'最尖銳明亮的柑橘，揮發極快。'],
+['ora','甜橙','Sweet orange','cit','t',.5,2,'天然',25,'圓潤多汁，常搭東方調增加溫暖甜感。'],
+['grp','葡萄柚','Grapefruit','cit','t',.5,3,'天然',20,'帶微苦與硫感的清爽柑橘，男香常用。'],
+['lav','薰衣草','Lavender','aro','t',1.2,3,'天然',40,'草本又帶花香，前後調之間的經典橋樑，馥奇調核心。'],
+['ros','迷迭香','Rosemary','aro','t',.8,3,'天然',8,'樟腦感草本，讓古龍水更有精神。'],
+['gal','白松香','Galbanum','grn','t',1.5,5,'天然',2,'剛折斷的青草莖，極強，一滴就很明顯。'],
+['pp','粉紅胡椒','Pink pepper','spi','t',.8,3,'天然',5,'閃亮的辛香，現代香水最愛的開場點綴。'],
+['card','小豆蔻','Cardamom','spi','t',1,3,'天然',4,'清涼帶甜的香料，木質男香常見。'],
+['c12','醛 C-12 MNA','Aldehyde C-12 MNA','ald','t',1.5,5,'合成',4,'金屬、肥皂、閃光感，讓花香「發亮」，是醛香花香調的關鍵。'],
+['cal','海風酮','Calone','aqu','t',2,5,'合成',4,'西瓜皮與海風的氣味，1990 年代海洋調的代表分子，用量極微。'],
+['ner','橙花','Neroli','flo','m',1.5,3,'天然',15,'苦橙花蒸餾，清新又有花香，連接柑橘與花香。'],
+['jas','茉莉原精','Jasmine absolute','flo','m',3,4,'天然',12,'濃郁、甜、帶一點動物感，花香之王。'],
+['hed','Hedione 二氫茉莉酮酸甲酯','Hedione','flo','m',4,2,'合成',40,'透明、空氣感的茉莉，本身很淡卻讓整瓶香水更有擴散與光感，可大量使用。'],
+['ind','吲哚','Indole','flo','m',4,5,'合成',.5,'高濃度像動物氣味，極微量時讓白花更真實、更性感。'],
+['rose','玫瑰','Rose','flo','m',3,4,'天然',15,'豐盈、帶蜂蜜與香料感的經典花香。'],
+['ger','天竺葵','Geranium','flo','m',2.5,3,'天然',12,'玫瑰般又帶薄荷綠意，馥奇調與男香的常見中段。'],
+['pea','苯乙醇','Phenylethyl alcohol','flo','m',2.5,2,'合成',20,'柔和的玫瑰花瓣味，是玫瑰香型的骨架。'],
+['ylg','依蘭','Ylang-ylang','flo','m',3,4,'天然',8,'香蕉、奶油般的熱帶白花，Chanel No.5 的重要成分之一。'],
+['iris','鳶尾','Orris / Iris','flo','m',5,3,'天然',8,'粉感、胡蘿蔔、紫羅蘭，極昂貴的根部萃取。'],
+['dam','大馬士革酮','Damascone','fru','m',4,5,'合成',.5,'玫瑰與熟蘋果、李子的果香，微量就很搶戲。'],
+['c14','桃醛 C-14','Peach lactone','fru','m',3,4,'合成',15,'絲絨般的桃子皮，為花香增加柔軟果感。'],
+['clv','丁香','Clove','spi','m',3,4,'天然',2,'溫暖、藥草感的辛香，常與玫瑰搭配。'],
+['cin','肉桂','Cinnamon','spi','m',3,4,'天然',5,'甜辣溫熱，東方調常見。'],
+['sdl','檀香','Sandalwood','wod','b',10,2,'天然',20,'奶油般柔滑的木香，是最受歡迎的基底之一。'],
+['ced','雪松','Cedarwood','wod','b',8,2,'天然',20,'乾燥、鉛筆屑般的木香，結構感強。'],
+['vet','岩蘭草','Vetiver','wod','b',12,3,'天然',15,'泥土、煙燻、草根的乾木香，乾淨又有深度。'],
+['pat','廣藿香','Patchouli','wod','b',14,4,'天然',20,'土壤、可可與潮濕森林，柑苔調與東方調的骨幹。'],
+['oud','沉香','Oud','wod','b',16,5,'天然',3,'煙燻、皮革、藥香，中東香水的核心，極昂貴。'],
+['iso','Iso E Super','Iso E Super','wod','b',12,1,'合成',40,'絲絨般透明的木香，存在感低卻讓整瓶「有質感」，常大劑量使用。'],
+['cash','開司米酮','Cashmeran','wod','b',14,2,'合成',8,'羊絨毛衣般的溫暖木質麝香，帶一點蘑菇感。'],
+['ambx','龍涎香醚','Ambroxan','amb','b',20,3,'合成',15,'模擬龍涎香的礦物鹹甜感，持久度極高，現代香水的定香主力。'],
+['lab','岩玫瑰','Labdanum','amb','b',12,4,'天然',20,'樹脂、皮革、琥珀，琥珀調的核心。'],
+['benz','安息香','Benzoin','amb','b',10,2,'天然',25,'香草般的甜樹脂，溫暖柔和。'],
+['van','香草醛','Vanillin','gou','b',14,4,'合成',20,'香草的主要成分，甜美、強定香。'],
+['tonk','香豆素（零陵香豆）','Coumarin / Tonka','gou','b',12,3,'合成',25,'乾草、杏仁與香草，1882 年首個用在香水的合成原料之一，馥奇調關鍵。'],
+['emal','乙基麥芽酚','Ethyl maltol','gou','m',6,5,'合成',5,'棉花糖、焦糖，美食調的甜味來源，微量即可。'],
+['oak','橡木苔','Oakmoss','moss','b',14,4,'天然',5,'森林地面、墨水、苔蘚，柑苔調的靈魂（IFRA 有限量）。'],
+['gxl','佳樂麝香','Galaxolide','msk','b',24,2,'合成',30,'乾淨洗衣感的白麝香，柔化並延長整體。'],
+['hab','環十五內酯','Habanolide','msk','b',20,2,'合成',15,'金屬感的乾淨麝香，帶熨燙衣物的溫度。']
+].map(a=>({id:a[0],n:a[1],en:a[2],f:a[3],l:a[4],tau:a[5],imp:a[6],src:a[7],max:a[8],d:a[9]}));
+const byId=Object.fromEntries(M.map(m=>[m.id,m]));
+const P=[
+['經典古龍水',{berg:9,lem:6,ner:4,lav:3,ros:2,gxl:4,ced:2}],
+['茉莉木質',{berg:4,pp:1,jas:3,hed:10,iso:10,sdl:5,vet:2,cash:2,ambx:3}],
+['柑苔調 Chypre',{berg:7,rose:3,jas:2,lab:3,pat:4,oak:1,gxl:4}],
+['馥奇調 Fougère',{lav:8,berg:4,ger:3,tonk:5,oak:1,vet:3,ced:3}],
+['東方琥珀',{ora:5,cin:1,rose:3,lab:4,benz:4,van:3,pat:2}],
+['海洋清新',{grp:6,lem:3,cal:1,hed:10,ambx:4,gxl:5,ced:3}],
+['醛香花束',{c12:1,berg:5,ner:3,rose:4,jas:3,ylg:2,iris:2,sdl:4,van:1,gxl:4}],
+['美食甜香',{ora:3,emal:1,c14:3,jas:2,tonk:4,van:4,pat:2,benz:3}]
+];
+const C=[['古龍水 EdC',4,'約 1–2 小時',.97],['淡香水 EdT',10,'約 3–4 小時',.97],['淡香精 EdP',18,'約 5–8 小時',.98],['香精 Parfum／Extrait',25,'8 小時以上',1]];
+const CR=['2–5%','5–15%','15–20%','20–30%+'];
+const A=[
+['柑苔調 Chypre','1917 年 Coty 的〈Chypre〉定型：佛手柑開場、玫瑰茉莉在中段、橡木苔＋岩玫瑰＋廣藿香收尾。優雅、有點苦、很「成熟」。',{t:30,m:30,b:40},2],
+['馥奇調 Fougère','源自 1882 年 Houbigant〈Fougère Royale〉，用上剛問世的合成香豆素。薰衣草＋香豆素＋橡木苔，刮鬍水與男士香的原型。',{t:35,m:25,b:40},3],
+['古龍水 Cologne','18 世紀初德國科隆的 Farina 推出：大量柑橘與橙花、迷迭香，清爽但短暫，所以濃度最低。',{t:65,m:20,b:15},0],
+['醛香花香 Aldehydic floral','1921 年 Chanel No.5 讓合成醛類成名：醛的閃光感把茉莉、玫瑰、依蘭、鳶尾撐成一束抽象花香。',{t:20,m:50,b:30},6],
+['東方／琥珀調 Amber','岩玫瑰、安息香、香草醛為核心，再加香料與花香，溫暖、甜、厚重，冬天最常見。',{t:15,m:30,b:55},4],
+['海洋調 Aquatic','以合成的海風酮為代表，1990 年代大流行：柑橘＋臭氧感＋透明花香＋乾淨麝香。',{t:35,m:35,b:30},5],
+['美食調 Gourmand','1992 年 Thierry Mugler〈Angel〉打開的類型：乙基麥芽酚、香草、廣藿香，像甜點又像香水。',{t:15,m:30,b:55},7],
+['木質調 Woody','檀香、雪松、岩蘭草或 Iso E Super 為主角，常用茉莉或 Hedione 增加透明感，中性又耐聞。',{t:20,m:25,b:55},1]
+];
+const $=s=>document.querySelector(s);
+let R={},conc=1;
+try{const s=JSON.parse(localStorage.getItem('pl-r')||'null');if(s){R=s.r||{};conc=s.c??1}}catch(e){}
+if(!Object.keys(R).length)R={...P[1][1]};
+const clean=o=>Object.fromEntries(Object.entries(o).filter(([k,v])=>byId[k]&&v>0));
+R=clean(R);
+const persist=()=>{try{localStorage.setItem('pl-r',JSON.stringify({r:R,c:conc}))}catch(e){}};
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1600)};
+const intensity=t=>{const o={t:0,m:0,b:0};for(const[k,v]of Object.entries(R)){const m=byId[k];o[m.l]+=v*m.imp*Math.exp(-t/m.tau)}return o};
+const calc=()=>{
+  const tot=Object.values(R).reduce((a,b)=>a+b,0);const lay={t:0,m:0,b:0},fam={};
+  for(const[k,v]of Object.entries(R)){const m=byId[k];lay[m.l]+=v;fam[m.f]=(fam[m.f]||0)+v}
+  const s0=Object.values(intensity(0)).reduce((a,b)=>a+b,0);let lt=0;
+  for(let t=0;t<=48;t+=.1){const s=Object.values(intensity(t)).reduce((a,b)=>a+b,0);if(s<s0*.12){lt=t;break}lt=t}
+  lt*=C[conc][1]/30;
+  return{tot,lay,fam,lt};
+};
+function bottle(c){
+  const H=170,top=78,bot=248;let y=bot;let g='';
+  for(const k of['b','m','t']){const h=c.tot?c.lay[k]/c.tot*H:0;y-=h;g+=`<rect x="30" y="${y}" width="140" height="${h+.5}" fill="${L[k][1]}" opacity=".9"/>`}
+  g+=`<rect x="30" y="${y-1}" width="140" height="2" fill="#fff" opacity=".6"/>`;
+  $('#liquid').innerHTML=g;
+  $('#legend').innerHTML=['t','m','b'].map(k=>`<div><span><i class="dot" style="background:${L[k][1]}"></i>${L[k][0]}</span><b>${c.tot?Math.round(c.lay[k]/c.tot*100):0}%</b></div>`).join('');
+}
+const s=$('#cs');
+function draw(){
+  const W=s.clientWidth,H=s.clientHeight;if(!W)return;const pl=8,pr=8,pt=14,pb=26,T=10,N=60;
+  const pts=[];let mx=0;for(let i=0;i<=N;i++){const t=i/N*T,o=intensity(t);pts.push([t,o]);mx=Math.max(mx,o.t+o.m+o.b)}
+  if(!mx){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mute)" font-size="14">加入原料後顯示揮發曲線</text>`;return}
+  const X=t=>pl+t/T*(W-pl-pr),Y=v=>pt+(1-v/mx)*(H-pt-pb);let out='';
+  const keys=['b','m','t'];
+  keys.forEach((k,ki)=>{const lo=p=>keys.slice(0,ki).reduce((a,q)=>a+p[1][q],0),hi=p=>lo(p)+p[1][k];
+    const up=pts.map(p=>`${X(p[0]).toFixed(1)},${Y(hi(p)).toFixed(1)}`).join(' ');const dn=pts.slice().reverse().map(p=>`${X(p[0]).toFixed(1)},${Y(lo(p)).toFixed(1)}`).join(' ');
+    out+=`<polygon points="${up} ${dn}" fill="${L[k][1]}" opacity=".85"/>`});
+  const tk=W<420?[0,2,4,6,8,10]:[0,1,2,3,4,5,6,7,8,9,10];
+  out+=tk.map(t=>`<text x="${X(t)}" y="${H-8}" font-size="12" fill="var(--mute)" text-anchor="${t==0?'start':t==T?'end':'middle'}">${t}h</text>`).join('');
+  out+=`<line x1="${pl}" x2="${W-pr}" y1="${H-pb}" y2="${H-pb}" stroke="var(--line)"/>`;
+  s.innerHTML=out;
+}
+const ro=new ResizeObserver(draw);ro.observe(s);
+function advice(c){
+  const a=[],p=k=>c.tot?c.lay[k]/c.tot*100:0;
+  if(!c.tot){$('#advice').innerHTML='<li>從上方選一個範本，或按「＋ 加原料」開始。</li>';return}
+  if(p('t')<10)a.push(['warn','前調不到 10%：一噴下去會有點悶，可加佛手柑或粉紅胡椒提亮開場。']);
+  if(p('t')>50)a.push(['warn','前調超過一半：開場很亮，但半小時後會突然變空，建議增加中、後調。']);
+  if(p('b')<15)a.push(['warn','後調不到 15%：缺少「地基」，留香會很短。加一點檀香、龍涎香醚或麝香。']);
+  if(p('b')>60)a.push(['warn','後調超過 60%：一開始就很沉，可以加柑橘或 Hedione 讓它透氣。']);
+  if(p('m')<12&&c.tot>5)a.push(['warn','中調偏少：前後調之間容易斷層，試試橙花、薰衣草或 Hedione 當橋樑。']);
+  for(const[k,v]of Object.entries(R)){const m=byId[k],pc=v/c.tot*100;if(pc>m.max)a.push(['warn',`${m.n} 占 ${pc.toFixed(1)}%，超過常用上限約 ${m.max}%，可能蓋掉其他原料。`])}
+  const fams=Object.keys(c.fam).length;if(fams>=7)a.push(['','家族很多元：注意是否每個都有存在的理由，好香水通常有清楚的主角。']);
+  if(!a.length)a.push(['','比例平衡：前調亮、中調有個性、後調撐得住。接下來就是「一滴一滴微調」的工作了。']);
+  $('#advice').innerHTML=a.map(([c,t])=>`<li class="${c}">${t}</li>`).join('');
+}
+function render(){
+  R=clean(R);const c=calc();bottle(c);draw();advice(c);persist();
+  $('#k-n').textContent=`${Object.keys(R).length}／${c.tot}`;
+  $('#k-long').textContent=c.tot?`${c.lt.toFixed(1)}h`:'–';
+  const fs=Object.entries(c.fam).sort((a,b)=>b[1]-a[1]);
+  $('#k-fam').textContent=fs[0]?F[fs[0][0]][0]:'–';
+  $('#fams').innerHTML=fs.map(([f,v])=>`<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between"><span>${F[f][0]}</span><span>${Math.round(v/c.tot*100)}%</span></div><div class="bar"><i style="width:${v/c.tot*100}%;background:${F[f][1]}"></i></div></div>`).join('')||'<p class="note">尚無原料</p>';
+  const ord=Object.keys(R).sort((a,b)=>'tmb'.indexOf(byId[a].l)-'tmb'.indexOf(byId[b].l));
+  $('#recipe').innerHTML=ord.map(k=>{const m=byId[k];return`<div class="row"><i class="dot" style="background:${F[m.f][1]}"></i><div class="nm">${m.n}<small>${L[m.l][0]} · ${F[m.f][0]} · ${(R[k]/c.tot*100).toFixed(1)}%</small></div><div class="step"><button data-d="-1" data-k="${k}" aria-label="減少">−</button><output>${R[k]}</output><button data-d="1" data-k="${k}" aria-label="增加">＋</button></div></div>`}).join('')||'<p class="note">配方是空的。</p>';
+  const cc=C[conc],V=+$('#vol').value,ess=V*cc[1]/100,water=V*(1-cc[3]),alc=V-ess-water;
+  $('#bottleTbl').innerHTML=`<table><tbody>${ord.map(k=>`<tr><td>${byId[k].n}</td><td class="n">${(ess*R[k]/c.tot).toFixed(2)} ml</td><td class="n">≈${Math.round(ess*R[k]/c.tot*20)} 滴</td></tr>`).join('')}
+  <tr><td><b>香精合計</b></td><td class="n"><b>${ess.toFixed(1)} ml</b></td><td></td></tr><tr><td>香水酒精</td><td class="n">${alc.toFixed(1)} ml</td><td></td></tr>${water>0?`<tr><td>蒸餾水</td><td class="n">${water.toFixed(1)} ml</td><td></td></tr>`:''}</tbody></table><p class="note">以 1 ml ≈ 20 滴估算；實作建議用 0.01 g 電子秤。混合後靜置熟成 2–4 週。</p>`;
+  document.querySelectorAll('#presets .chip').forEach((b,i)=>b.classList.toggle('on',JSON.stringify(clean(P[i][1]))===JSON.stringify(R)));
+}
+$('#presets').innerHTML=P.map((p,i)=>`<button class="chip" data-p="${i}">${p[0]}</button>`).join('');
+$('#presets').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;R=clean({...P[b.dataset.p][1]});render();toast(`已載入「${P[b.dataset.p][0]}」`)};
+$('#recipe').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;R[k]=Math.max(0,(R[k]||0)+ +b.dataset.d);render()};
+$('#clear').onclick=()=>{R={};render()};
+$('#conc').innerHTML=C.map((c,i)=>`<option value="${i}" ${i==conc?'selected':''}>${c[0]}（${c[1]}%）</option>`).join('');
+$('#conc').onchange=e=>{conc=+e.target.value;render()};$('#vol').onchange=render;
+// 儲存配方
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let saved=[];try{saved=JSON.parse(localStorage.getItem('pl-s')||'[]')}catch(e){}
+function renderSaved(){$('#saved').innerHTML=saved.length?'<h3 style="margin-top:14px">已存配方</h3>'+saved.map((x,i)=>`<div class="row"><div class="nm">${esc(x.n)}<small>${Object.keys(x.r).length} 種原料</small></div><button class="btn" data-l="${i}">載入</button><button class="btn" data-x="${i}" aria-label="刪除">刪除</button></div>`).join(''):''}
+$('#save').onclick=()=>{const n=$('#rname').value.trim()||`配方 ${saved.length+1}`;saved.unshift({n,r:{...R},c:conc});try{localStorage.setItem('pl-s',JSON.stringify(saved))}catch(e){}$('#rname').value='';renderSaved();toast('已儲存')};
+$('#saved').onclick=e=>{const l=e.target.closest('[data-l]'),x=e.target.closest('[data-x]');if(l){const s=saved[l.dataset.l];R=clean({...s.r});conc=s.c;$('#conc').value=conc;render();scrollTo({top:0,behavior:'smooth'})}if(x){saved.splice(x.dataset.x,1);try{localStorage.setItem('pl-s',JSON.stringify(saved))}catch(e){}renderSaved()}};
+// 選原料面板
+const card=m=>`<div class="panel"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><i class="dot" style="background:${F[m.f][1]}"></i><h3 style="margin:0">${m.n}</h3><span class="note">${m.en}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><span class="tag">${L[m.l][0]}</span><span class="tag">${F[m.f][0]}</span><span class="tag">${m.src}</span><span class="tag">常用上限 ${m.max}%</span></div><p style="margin:6px 0 10px">${m.d}</p><div style="display:flex;gap:8px;align-items:center"><span class="note" style="flex:1">擴散力 ${'●'.repeat(m.imp)}${'○'.repeat(5-m.imp)}　持久 ${m.tau>=10?'很長':m.tau>=3?'中等':'短'}</span><button class="btn pri" data-a="${m.id}">${R[m.id]?`已加入 ${R[m.id]} 滴 ＋1`:'加入配方'}</button></div></div>`;
+let fam='all';
+function renderLib(){const q=$('#q').value.trim().toLowerCase();$('#lib').innerHTML=M.filter(m=>(fam=='all'||m.f==fam)&&(!q||(m.n+m.en+F[m.f][0]+m.d).toLowerCase().includes(q))).map(card).join('')||'<p class="note">找不到符合的原料。</p>'}
+$('#famChips').innerHTML=`<button class="chip on" data-f="all">全部</button>`+Object.entries(F).map(([k,v])=>`<button class="chip" data-f="${k}">${v[0]}</button>`).join('');
+$('#famChips').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;fam=b.dataset.f;document.querySelectorAll('#famChips .chip').forEach(c=>c.classList.toggle('on',c==b));renderLib()};
+$('#q').oninput=renderLib;
+const add=id=>{R[id]=(R[id]||0)+1;render();toast(`${byId[id].n} ＋1 滴`)};
+$('#lib').onclick=e=>{const b=e.target.closest('[data-a]');if(b){add(b.dataset.a);renderLib()}};
+function renderPick(){const q=$('#q2').value.trim().toLowerCase();$('#pick').innerHTML=['t','m','b'].map(l=>`<h3 style="margin-top:12px">${L[l][0]}</h3>`+M.filter(m=>m.l==l&&(!q||(m.n+m.en+F[m.f][0]).toLowerCase().includes(q))).map(m=>`<div class="row"><i class="dot" style="background:${F[m.f][1]}"></i><div class="nm">${m.n}<small>${F[m.f][0]} · ${m.d.slice(0,22)}…</small></div><div class="step"><button data-d="-1" data-k="${m.id}" aria-label="減少">−</button><output>${R[m.id]||0}</output><button data-d="1" data-k="${m.id}" aria-label="增加">＋</button></div></div>`).join('')).join('')}
+$('#addBtn').onclick=()=>{renderPick();$('#sheet').classList.add('on')};
+$('#closeSheet').onclick=()=>$('#sheet').classList.remove('on');
+$('#sheet').onclick=e=>{if(e.target.id=='sheet')$('#sheet').classList.remove('on')};
+$('#q2').oninput=renderPick;
+$('#pick').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;R[k]=Math.max(0,(R[k]||0)+ +b.dataset.d);render();b.parentNode.querySelector('output').textContent=R[k]||0};
+// 原理表
+$('#concTbl').innerHTML=C.map((c,i)=>`<tr><td>${c[0]}</td><td class="n">${CR[i]}</td><td>${c[2]}</td></tr>`).join('');
+// 經典香型
+$('#acc').innerHTML=A.map((a,i)=>`<div class="panel"><h3>${a[0]}</h3><p style="margin:4px 0 10px">${a[1]}</p><div style="display:flex;height:14px;border-radius:7px;overflow:hidden">${['t','m','b'].map(k=>`<i style="width:${a[2][k]}%;background:${L[k][1]}"></i>`).join('')}</div><div class="note" style="display:flex;justify-content:space-between;margin:4px 0 10px"><span>前 ${a[2].t}%</span><span>中 ${a[2].m}%</span><span>後 ${a[2].b}%</span></div><button class="btn pri" data-pi="${a[3]}">在實驗室試配</button></div>`).join('');
+$('#acc').onclick=e=>{const b=e.target.closest('[data-pi]');if(!b)return;R=clean({...P[b.dataset.pi][1]});render();location.hash='lab';toast(`已載入「${P[b.dataset.pi][0]}」`)};
+// 分頁
+const views=['lab','learn','lib','acc'];
+function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'lab';views.forEach(x=>$('#v-'+x).classList.toggle('on',x==v));document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v==v));if(v=='lib')renderLib();if(v=='lab')requestAnimationFrame(draw);scrollTo(0,0)}
+addEventListener('hashchange',route);
+$('#share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href.split('#')[0]);toast('已複製連結')}catch(e){toast('無法複製，請從網址列複製')}};
+render();renderSaved();route();
+}
+</script>
+<script>/*offline*/if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});</script>
+</body>
+</html>
