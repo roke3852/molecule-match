@@ -258,7 +258,7 @@ input[type=range]{width:100%}
 .trec{line-height:1.6}.trec-p{font-size:15px;font-weight:700;margin-bottom:2px}
 .sbars{width:100%;height:auto;display:block}.sbars rect{fill:var(--muted);opacity:.45}.sbars rect.top{fill:var(--accent);opacity:1}.sbars text{font-size:10px;fill:var(--ink);font-family:var(--mono)}.sbars text.d{font-size:9px;fill:var(--muted);font-family:var(--body)}.sbars .bandr{fill:var(--good);opacity:.13}.sbars .dot{fill:var(--accent)}
 .heat{width:100%;border-collapse:separate;border-spacing:3px;font-size:13.5px}.heat thead th{font-weight:600;color:var(--muted);font-size:12px;text-align:center}
-.heat .hg{width:26px;font-size:13px;font-weight:800;color:var(--ink);background:var(--sunken);border-radius:6px;text-align:center}.heat .hg.hw{width:auto;font-size:12.5px}.heat .hl{text-align:left;font-weight:500;color:var(--muted);padding:0 4px;white-space:nowrap;width:46px}
+.heat .hg{width:26px;font-size:13px;font-weight:800;color:var(--ink);background:var(--sunken);border-radius:6px;text-align:center}.heat .hg.hw{width:auto;font-size:12.5px}.heat tr.qrow .hl{color:var(--good);font-size:12.5px}.heat .hl{text-align:left;font-weight:500;color:var(--muted);padding:0 4px;white-space:nowrap;width:46px}
 .heat tr.g0 td,.heat tr.g0 th{border-top:0}.heat tr.g0>*{padding-top:3px}
 .heat .hc{text-align:center;font-family:var(--mono);font-weight:700;height:28px;border-radius:6px;color:var(--ink)}
 .heat .hc.pos{background:color-mix(in srgb,var(--accent) calc(var(--a)*100%),transparent)}.heat .hc.neg{background:color-mix(in srgb,#7a5a44 calc(var(--a)*100%),transparent)}.heat .hc.hi{color:#fff}.heat .hc.na{color:var(--muted);font-weight:400;background:var(--sunken)}
@@ -274,7 +274,7 @@ html,body{touch-action:manipulation}input,textarea,select{font-size:16px!importa
 .relsw{display:flex;align-items:center;gap:8px;margin:6px 0;padding:6px 10px;border-radius:10px;background:var(--sunken);font-size:13px}.relsw span{flex:1}
 .dseg{align-items:center}.dseg button{flex:1}.dseg button:disabled{opacity:.3}.dval{flex:1 1 100%;text-align:right;font-size:12px;color:var(--muted);margin-top:1px}.dseg button{font-size:13px}.dval b{color:var(--ink)}
 .qseg button{min-width:0;font-size:12.5px;padding:7px 0}.qseg button.neg{color:var(--muted)}.srow.q{grid-template-columns:64px 1fr}.qw{font-size:11.5px;color:var(--good);text-align:right;margin-top:1px}
-.srow.q{align-items:start}.srow.q>span{padding-top:7px}
+.srow.q{align-items:start}.srow.q>span{padding-top:7px;color:var(--good)}
 .heat .hc.qual{background:color-mix(in srgb,var(--good) calc(var(--a)*100%),transparent)}.hleg i.qual{background:var(--good)}
 .score small{white-space:nowrap}
 .step{display:flex;align-items:center;gap:6px}.st-b{flex:0 0 52px;height:40px;font-size:22px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}.st-b:disabled{opacity:.3}.st-v{flex:1;text-align:center;line-height:1.15}.st-v b{font-size:18px;color:var(--muted)}.st-v.set b{color:var(--accent)}.st-v small{display:block;font-size:11px;color:var(--muted)}.st-r{flex:0 0 36px;height:40px;border:0;background:none;color:var(--muted);font-size:17px}
@@ -333,6 +333,8 @@ const COND=[['ok','正常'],['nose','鼻塞／感冒'],['smell','環境有氣味
 const CONDL=Object.fromEntries(COND);
 const disturbed=b=>(b.cond||[]).some(c=>c!=='ok');
 const condTxt=b=>(b.cond||[]).filter(c=>c!=='ok').map(c=>CONDL[c].replace(/（.*）/,'')).join('、');
+const QATF={嗅覺:{ra:['q_flavor']},味覺:{acid:['q_acid'],sweet:['q_sweet']},觸覺:{astr:['q_mouth']},後韻:{fin_astr:['q_fin']},整體:{overall:['q_bal','q_clar','q_clean']}};
+const QLBF={q_flavor:'香氣質',q_acid:'酸質',q_sweet:'甜質',q_mouth:'口感質',q_fin:'餘韻質',q_bal:'平衡',q_clar:'清晰度',q_clean:'乾淨度'};
 const QL=Object.fromEntries(QI.map(x=>[x[0],x[1]])),QV=[-1,-0.5,0,0.5,1,1.5,2];
 const QW={'-1':'差','-0.5':'偏差','0':'普通','0.5':'好','1':'很好','1.5':'優異','2':'傑出'};
 const qWord=v=>QW[String(v)]||'';
@@ -812,11 +814,17 @@ const TRANGE={hot:'約 60–70°C',warm:'約 45–55°C',room:'約 25–35°C'};
 const NEGK=new Set(['bitter','astr','fin_bitter','fin_astr']);
 function sensGrid(b){const T=TEMPS.filter(t=>{const x=b.temps?.[t[0]];return x&&(Object.values(x.s||{}).some(has)||Object.values(x.q||{}).some(has)||(x.f||[]).length||x.n||Object.keys(x.d||{}).length)});
   const cell=(k,v)=>{if(!has(v))return'<td class="hc na">–</td>';const a=Math.max(0,Math.min(5,+v))/5;return `<td class="hc ${NEGK.has(k)?'neg':'pos'}${a>=.6?' hi':''}" style="--a:${(0.1+a*0.85).toFixed(2)}">${v}</td>`};
-  let rows='';for(const[g,items]of SC){const its=items.filter(([k])=>T.some(t=>has(b.temps[t[0]].s?.[k])));if(!its.length)continue;
-    its.forEach(([k,l],i)=>{rows+=`<tr class="${i===0?'g0':''}">${g==='整體'?'<th class="hg hw" colspan="2">整體</th>':(i===0?`<th class="hg" rowspan="${its.length}">${{嗅覺:'嗅',味覺:'味',觸覺:'觸',後韻:'韻'}[g]||g[0]}</th>`:'')+`<th class="hl">${l}</th>`}${T.map(t=>cell(k,b.temps[t[0]].s?.[k])).join('')}</tr>`})}
   const qc=v=>{if(!has(v))return'<td class="hc na">–</td>';const a=(+v+1)/3;return `<td class="hc ${+v<0?'neg':'qual'}${a>=.6?' hi':''}" style="--a:${(0.12+Math.abs(+v<0?(-v):a)*0.85).toFixed(2)}" title="${qWord(+v)}">${+v>0?'+'+v:v}</td>`};
-  const qits=QI.filter(([k])=>T.some(t=>has(b.temps[t[0]].q?.[k])));
-  qits.forEach(([k,l],i)=>{rows+=`<tr class="${i===0?'g0':''}">${i===0?`<th class="hg" rowspan="${qits.length}">質</th>`:''}<th class="hl">${l.replace('香氣／','')}</th>${T.map(t=>qc(b.temps[t[0]].q?.[k])).join('')}</tr>`});
+  const hasQ=k=>T.some(t=>has(b.temps[t[0]].q?.[k])),hasS=k=>T.some(t=>has(b.temps[t[0]].s?.[k]));
+  const QLB={q_flavor:'香氣質',q_acid:'酸質',q_sweet:'甜質',q_mouth:'口感質',q_fin:'餘韻質',q_bal:'平衡',q_clar:'清晰度',q_clean:'乾淨度'};
+  const QAT={嗅覺:{ra:['q_flavor']},味覺:{acid:['q_acid'],sweet:['q_sweet']},觸覺:{astr:['q_mouth']},後韻:{fin_astr:['q_fin']},整體:{overall:['q_bal','q_clar','q_clean']}};
+  const used=new Set();let rows='';
+  for(const[g,items]of SC){const at=QAT[g]||{},L=[];
+    for(const[k,l]of items){if(hasS(k))L.push({k,l});for(const q of at[k]||[])if(hasQ(q)){L.push({q,l:QLB[q]});used.add(q)}}
+    if(g==='整體')for(const[q]of QI)if(!used.has(q)&&hasQ(q)){L.push({q,l:QLB[q]||QL[q]});used.add(q)}
+    if(!L.length)continue;
+    L.forEach((r,i)=>{rows+=`<tr class="${i===0?'g0':''}${r.q?' qrow':''}">${i===0?`<th class="hg" rowspan="${L.length}">${{嗅覺:'嗅',味覺:'味',觸覺:'觸',後韻:'韻',整體:'總'}[g]||g[0]}</th>`:''}<th class="hl">${r.l}</th>${T.map(t=>r.q?qc(b.temps[t[0]].q?.[r.q]):cell(r.k,b.temps[t[0]].s?.[r.k])).join('')}</tr>`})}
+  const qits=QI.filter(([k])=>hasQ(k));
   const qq=b.q&&QI.filter(([k])=>has(b.q[k]));
   const qH=qq&&qq.length?`<table class="heat"><tbody>${qq.map(([k,l],i)=>`<tr>${i===0?`<th class="hg" rowspan="${qq.length}">質</th>`:''}<th class="hl">${l}</th>${qc(b.q[k])}<td class="sub" style="padding-left:6px">${qWord(+b.q[k])}</td></tr>`).join('')}</tbody></table>`:'';
   const notes=T.map(t=>{const x=b.temps[t[0]],dd=Object.entries(x.d||{}).filter(([k,v])=>String(v).trim());return (x.f||[]).length||x.n||dd.length?`<div class="hn"><b>${t[1]}</b><div>${dd.length?`<div class="sdesc">${dd.map(([k,v])=>`<span><b>${esc(SCL[k]||k)}</b> ${esc(v)}</span>`).join('')}</div>`:''}<div class="row">${flavHtml(x.f||[])}</div>${x.n?`<div class="sub">${esc(x.n)}</div>`:''}</div></div>`:''}).join('');
@@ -883,8 +891,9 @@ function drawForm(){
   const sensory=F.mode==='full'?`<div class="seg txt">${TEMPS.map(t=>`<button type="button" data-act="slot" data-v="${t[0]}" class="${F._slot===t[0]?'on':''}">${t[1]}<small class="trg">${TRANGE[t[0]]}</small>${F.temps[t[0]]&&(Object.values(F.temps[t[0]].s).some(has)||Object.values(F.temps[t[0]].q||{}).some(has)||F.temps[t[0]].f.length)?' ✓':''}</button>`).join('')}</div>
       <div class="sub">0 無、3 中、5 強。同一格再點一次加 0.5，第三次清除。沒喝到的溫度直接跳過。</div>
       ${F._slot!=='hot'?`<div class="relsw"><span>${RELM?'增減模式：從高溫的分數開始，按 ＋／− 調整':'直接填分數'}</span><button type="button" class="btn sm" data-act="relmode">${RELM?'改成直接填':'改成增減模式'}</button></div>`:''}
-      ${SC.map(g=>`<div class="grp">${g[0]}</div>`+g[1].map(([k,l])=>`<div class="srow"><span>${l}</span><div class="arc">${sRow(k)}${has(slot().s[k])||slot().d?.[k]?`<input type="text" class="arn" data-sdn="${k}" placeholder="${l}的風味描述（選填，例如：茉莉、柑橘）" value="${esc(slot().d?.[k]||'')}">`:''}</div></div>`).join('')).join('')}
-      <div class="grp">品質（−1 差、0 普通、0.5 好、1 很好、1.5 優異、2 傑出）<small class="sub" style="display:block;font-weight:400">換算總評：普通 60、好 70、很好 80、優異 90、傑出 100</small></div>${QI.map(([k,l])=>`<div class="srow q"><span>${l}</span>${qRow(k,slot().q[k],true)}</div>`).join('')}`:
+      <div class="sub" style="margin:4px 0 2px">綠色「質」是品質：−1 差、0 普通、0.5 好、1 很好、1.5 優異、2 傑出（換算總評：普通 60、好 70、很好 80、優異 90、傑出 100）</div>
+      ${SC.map(g=>`<div class="grp">${g[0]}</div>`+g[1].map(([k,l])=>`<div class="srow"><span>${l}</span><div class="arc">${sRow(k)}${has(slot().s[k])||slot().d?.[k]?`<input type="text" class="arn" data-sdn="${k}" placeholder="${l}的風味描述（選填，例如：茉莉、柑橘）" value="${esc(slot().d?.[k]||'')}">`:''}</div></div>`+((QATF[g[0]]||{})[k]||[]).map(q=>`<div class="srow q"><span>${QLBF[q]}</span>${qRow(q,slot().q[q],true)}</div>`).join('')).join('')).join('')}
+      `:
     `<div class="grp">品質（−1 差、0 普通、0.5 好、1 很好、1.5 優異、2 傑出）<small class="sub" style="display:block;font-weight:400">換算總評：普通 60、好 70、很好 80、優異 90、傑出 100</small></div>${QI.map(([k,l])=>`<div class="srow q"><span>${l}</span>${qRow(k,(F.q||{})[k],false)}</div>`).join('')}`+(base?`<div class="sub">跟上一杯（${when(base.ts)}）比</div>${REL.map(([k,l])=>`<div class="srow"><span>${l}</span><div class="seg txt">${[[-1,'↓ 少'],[0,'＝'],[1,'↑ 多']].map(o=>`<button type="button" data-act="rel" data-k="${k}" data-v="${o[0]}" class="${F.rel[k]===o[0]?'on':''}">${o[1]}</button>`).join('')}</div></div>`).join('')}`:'<div class="sub">這是這支豆子的第一杯，之後的紀錄會拿它當比較基準。</div>');
   openSheet(`<div class="sheet-head"><b>${F._edit?'編輯紀錄':'記一杯'}</b><button class="btn sm" data-act="close">取消</button></div><div class="sheet-body">
     ${true?`<fieldset><legend>貼上筆記</legend>${F._paste?`<label class="f">把整段沖煮筆記貼在這裡<textarea id="f-_pasteText" data-f="_pasteText" data-t="str" rows="6">${esc(F._pasteText||'')}</textarea></label><div class="row"><button type="button" class="btn sm pri" data-act="parse">自動填寫</button><span class="sub" id="parseMsg">${esc(F._parseMsg||'')}</span></div>`:`<div class="row"><button type="button" class="btn sm pri" data-act="voice">🎤 語音記一杯（有提示卡）</button><button type="button" class="btn sm" data-act="pasteToggle">貼上文字筆記，自動填寫下面的欄位</button><span class="sub">${esc(F._parseMsg||'')}</span></div>`}</fieldset>`:''}
