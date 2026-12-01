@@ -83,6 +83,11 @@ nav.tabs a.on{color:var(--amberD);font-weight:700}
 .lv{display:flex;gap:12px;align-items:center}.lv .no{font-family:"Noto Serif TC",serif;font-size:28px;color:var(--amberD);width:42px;text-align:center;flex:none}
 .lv.lock{opacity:.5}.stars{color:var(--amber);letter-spacing:2px;white-space:nowrap}
 .score{font-family:"Noto Serif TC",serif;font-size:clamp(48px,14vw,72px);line-height:1;color:var(--amberD);text-align:center}
+.tubar{border:2px solid var(--rose);background:light-dark(#fff4f6,#2e1a20);border-radius:18px;padding:14px 16px;margin-bottom:12px}
+.tuprog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:8px 0}.tuprog i{display:block;height:100%;background:var(--rose);transition:width .3s}
+.tubar .why{margin:10px 0;padding:10px 12px;border-radius:12px;background:light-dark(#e9f6ec,#1b2e21);font-size:15px}
+.glow{animation:glow 1.2s ease-in-out 3;border-radius:14px}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--rose) 55%,transparent)}}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30}
 .toast.on{opacity:1}
 footer{text-align:center;color:var(--mute);font-size:13px;padding:24px 0 8px}
@@ -94,13 +99,13 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:24px 0 8px}
 <body>
 <header>
   <h1>調香實驗室</h1><span class="sp"></span>
-  <button class="btn" id="share">分享連結</button>
+  <button class="btn pri" id="tuBtn">教學模式</button><button class="btn" id="share">分享連結</button>
   <p>香水不是「一種味道」，而是幾十種原料隨時間接力揮發的故事。在這裡親手配一瓶，看它怎麼開場、轉折、收尾。</p>
 </header>
 
 <!-- 實驗室 -->
 <section class="view band" id="v-lab">
-  <div id="chBar"></div>
+  <div id="tuBar"></div><div id="chBar"></div>
   <div class="chips" id="presets"></div>
   <div class="stage">
     <div class="bottle">
@@ -159,12 +164,14 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:24px 0 8px}
 <!-- 挑戰 -->
 <section class="view band" id="v-ch">
   <h2 style="margin-top:0">調香師挑戰</h2>
+  <p class="note">還不熟？先走一遍 <button class="btn" data-tu style="min-height:36px">教學模式</button></p>
   <p>客人上門給你一段描述（brief），在限制條件下調出符合的香水。交件後依「平衡區、客人條件、原料用量」打分，60 分過關、解鎖下一關。</p>
   <div class="grid2" id="chList"></div>
 </section>
 
 <!-- 原理 -->
 <section class="view band" id="v-learn">
+  <div class="panel" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-color:var(--amber)"><div style="flex:1;min-width:200px"><h3 style="margin:0">教學模式</h3><span class="note">10 個步驟，在實驗室親手做一次：前調、後調、橋樑、定香劑、修飾劑、濃度、香型。</span></div><button class="btn pri" data-tu>開始教學</button></div>
   <h2>香水＝香精＋酒精＋一點水</h2>
   <p>調香師先調出「香精」（幾種到上百種原料的混合），再用香水酒精稀釋。香精占多少比例，決定它叫什麼名字、能撐多久。</p>
   <div class="scroll"><table class="stack"><thead><tr><th>類型</th><th>香精濃度</th><th>大約留香</th></tr></thead><tbody id="concTbl"></tbody></table></div>
@@ -214,7 +221,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:24px 0 8px}
   <div class="grid2" id="acc"></div>
 </section>
 
-<footer>Made by <b>Jim Lu</b> · <span id="ver">v1.5</span></footer>
+<footer>Made by <b>Jim Lu</b> · <span id="ver">v1.6</span></footer>
 
 <div class="sheet" id="sheet"><div class="in">
   <div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0">加入原料</h3><span class="sp"></span><button class="btn" id="closeSheet">完成</button></div>
@@ -324,7 +331,30 @@ const LV=[
 ['甜點店的招牌香','甜點店老闆','「想要一進門就讓人肚子餓的香味，但不能像廉價糖果。」',7,2,[['fam','gou',30],['has','emal'],['fam','wod',8]]],
 ['極簡大劑量','概念店主理人','「我要一瓶極簡的香水，主角是 Iso E Super，其他越少越好。」',8,2,[['pct','iso',35],['maxN',4]]]
 ].map(a=>({n:a[0],who:a[1],q:a[2],z:a[3],c:a[4],k:a[5]}));
-let CH=null,stash=null,best={};
+let CH=null,stash=null,best={},TU=null,tuBase=0;
+// 教學步驟：t 標題、d 要做什麼、y 完成後的說明、go 看哪裡、ok 檢查、st 開始時做的事
+const TS=[
+{t:'前調：開場的主角',d:'配方已經清空。按「＋ 加原料」，在「前調」分頁加 3 滴佛手柑。',go:'#addBtn',st:()=>{R={};zi=0;conc=1},ok:c=>R.berg>=3,
+ y:'看香水瓶：整瓶都是黃色的前調。再看曲線：一開始很高，不到 1 小時就幾乎歸零。柑橘分子小、很輕，所以飛得快——這就是「前調」。'},
+{t:'後調：留香的地基',d:'加 3 滴檀香（在「後調」分頁），注意上面「估計留香」的數字變化。',go:'#addBtn',ok:c=>R.sdl>=3,
+ y:'留香一下子拉長好幾小時！檀香分子大、揮發慢，柑橘飛走後還留在皮膚上。沒有後調的香水，再好聞也撐不久。'},
+{t:'中調：前後之間的橋',d:'看曲線中段：柑橘退場後只剩木頭，中間很空。在「中調」加 4 滴 Hedione。',go:'#curve',ok:c=>R.hed>=4,
+ y:'粉紅色的中調把前後接起來了。調香師叫這種原料「橋樑」：揮發速度介於中間，讓香氣交接不會突然斷掉。'},
+{t:'比例：進入平衡區',d:'看「平衡區」圖：調整滴數，讓紅點進到「通用」方塊裡（前調 15–30%、後調 30–50%）。',go:'#bz',st:()=>{zi=0},ok:c=>{if(!c.tot)return 0;const t=c.lay.t/c.tot*100,b=c.lay.b/c.tot*100;return t>=15&&t<=30&&b>=30&&b<=50},
+ y:'比例對了！前調負責第一印象、中調是個性、後調決定持久。平衡區就像咖啡的金盃圖：不保證好聞，但能幫你避開明顯失衡。'},
+{t:'定香劑：把香氣拉住',d:'記住現在的留香時間，然後加 2 滴龍涎香醚。',go:'#k-long',st:c=>{tuBase=c.lt},ok:c=>R.ambx>=2,
+ y:c=>`留香從 ${tuBase.toFixed(1)} 小時變成 ${c.lt.toFixed(1)} 小時。龍涎香醚這類「定香劑」揮發極慢，能拖住其他分子，現代香水幾乎都會用。`},
+{t:'修飾劑：一滴就太多',d:'在中調加 1 滴吲哚，然後看「我的配方」下面的建議。',go:'#advice',ok:c=>R.ind>=1,
+ y:'出現超量警告了！吲哚常用上限只有 0.5%，但這個配方才十幾滴，1 滴就占好幾 %。高濃度的吲哚聞起來像動物，極微量才讓茉莉更真實。調香師會先把它稀釋成 1% 或 10% 的溶液再滴，才控制得了。'},
+{t:'拿掉吲哚',d:'在「我的配方」把吲哚按「−」減到 0。',go:'#recipe',ok:c=>!R.ind,
+ y:'修飾劑的重點是「微量改變個性」。一款香水裡常有幾種用量不到 1% 的原料，單獨聞不出來，拿掉卻差很多。'},
+{t:'濃度：同一配方、不同名字',d:'在「裝瓶計算」把濃度從淡香水 EdT 改成淡香精 EdP。',go:'#conc',ok:c=>conc==2,
+ y:'配方完全沒變，但香精比例從 10% 變 18%，留香變長，下面的酒精用量變少。EdC、EdT、EdP、Parfum 的差別就在這裡。'},
+{t:'香型：經典骨架',d:'在最上面的範本列點「柑苔調 Chypre」，然後看平衡區。',go:'#presets',ok:c=>JSON.stringify(clean(P[2][1]))===JSON.stringify(R),
+ y:'柑苔調是佛手柑＋玫瑰茉莉＋岩玫瑰、廣藿香、橡木苔。平衡區自動切到「柑苔調」，方塊位置跟通用的不一樣——不同香型，平衡點也不同。'},
+{t:'畢業考：自己調一瓶',d:'加減任何原料，讓建議區出現「比例平衡」（沒有任何紅色警告）。',go:'#advice',ok:c=>c.tot>0&&!document.querySelector('#advice li.warn'),
+ y:'恭喜完成教學！你已經會看前中後調、橋樑、定香劑、修飾劑、濃度和香型了。接下來去「挑戰」接客人的委託吧。'}
+];
 try{best=JSON.parse(localStorage.getItem('pl-ch')||'{}')}catch(e){}
 const $=s=>document.querySelector(s);
 let R={},conc=1;
@@ -332,7 +362,7 @@ try{const s=JSON.parse(localStorage.getItem('pl-r')||'null');if(s){R=s.r||{};con
 if(!Object.keys(R).length)R={...P[1][1]};
 const clean=o=>Object.fromEntries(Object.entries(o).filter(([k,v])=>byId[k]&&v>0));
 R=clean(R);
-const persist=()=>{if(CH!=null)return;try{localStorage.setItem('pl-r',JSON.stringify({r:R,c:conc,z:zi}))}catch(e){}};
+const persist=()=>{if(CH!=null||TU!=null)return;try{localStorage.setItem('pl-r',JSON.stringify({r:R,c:conc,z:zi}))}catch(e){}};
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1600)};
 const intensity=t=>{const o={t:0,m:0,b:0};for(const[k,v]of Object.entries(R)){const m=byId[k];o[m.l]+=v*m.imp*Math.exp(-t/m.tau)}return o};
 const calc=()=>{
@@ -403,7 +433,7 @@ function advice(c){
 }
 function render(){
   R=clean(R);const c=calc();bottle(c);draw();drawBZ();advice(c);persist();
-  renderBar();$('#k-n').textContent=`${Object.keys(R).length}／${c.tot}`;
+  renderBar();renderTu();$('#k-n').textContent=`${Object.keys(R).length}／${c.tot}`;
   $('#k-long').textContent=c.tot?`${c.lt.toFixed(1)}h`:'–';
   const fs=Object.entries(c.fam).sort((a,b)=>b[1]-a[1]);
   $('#k-fam').textContent=fs[0]?F[fs[0][0]][0]:'–';
@@ -499,7 +529,7 @@ function renderBar(){const el=$('#chBar');document.querySelectorAll('#presets,#s
   <li class="${g.zs>=30?'ok':'no'}"><b>${g.zs>=30?'✓':'·'}</b><span>落在「${Z[lv.z][0]}」平衡區（看下方平衡區圖）</span></li></ul>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="submit">交件</button><button class="btn" id="quit">離開挑戰</button><span class="note" style="align-self:center">目前預估 ${g.sc} 分</span></div></div>`;
   $('#submit').onclick=submit;$('#quit').onclick=quit;}
-function startCh(i){if(CH==null)stash={r:{...R},c:conc,z:zi};CH=i;const lv=LV[i];R={};conc=lv.c;zi=lv.z;$('#conc').value=conc;$('#style').value=zi;location.hash='lab';render();toast('挑戰開始：先看客人的需求')}
+function startCh(i){if(TU!=null)tuEnd(1);if(CH==null)stash={r:{...R},c:conc,z:zi};CH=i;const lv=LV[i];R={};conc=lv.c;zi=lv.z;$('#conc').value=conc;$('#style').value=zi;location.hash='lab';render();toast('挑戰開始：先看客人的需求')}
 function quit(){CH=null;if(stash){R=stash.r;conc=stash.c;zi=stash.z;$('#conc').value=conc;$('#style').value=zi;stash=null}render();renderCh()}
 function submit(){const g=grade();if(!g.c.tot){toast('還沒加任何原料');return}
   const pass=g.sc>=60&&g.allOk,st=pass?starOf(g.sc):0;if(pass&&g.sc>(best[CH]||0)){best[CH]=g.sc;try{localStorage.setItem('pl-ch',JSON.stringify(best))}catch(e){}}
@@ -516,6 +546,23 @@ function submit(){const g=grade();if(!g.c.tot){toast('還沒加任何原料');re
 function renderCh(){$('#chList').innerHTML=LV.map((lv,i)=>{const lock=i>0&&!(best[i-1]>=60),b=best[i]||0;
   return`<div class="panel lv ${lock?'lock':''}"><div class="no">${i+1}</div><div style="flex:1"><h3 style="margin:0">${lv.n}</h3><div class="note">${lv.who}・${Z[lv.z][0]}</div><div class="stars">${'★'.repeat(starOf(b))}${'☆'.repeat(3-starOf(b))}${b?` <span class="note">最佳 ${b} 分</span>`:''}</div></div>
   <button class="btn ${lock?'':'pri'}" data-ch="${i}" ${lock?'disabled':''}>${lock?'未解鎖':b?'再挑戰':'開始'}</button></div>`}).join('')}
+function tuStep(i){TU=i;const S=TS[i];if(S.st)S.st(calc());$('#conc').value=conc;$('#style').value=zi;try{localStorage.setItem('pl-tu',i)}catch(e){}render();requestAnimationFrame(()=>scrollTo({top:0,behavior:'smooth'}))}
+function tuStart(){if(CH!=null){CH=null}else stash={r:{...R},c:conc,z:zi};let i=0;try{i=+(localStorage.getItem('pl-tu')||0)}catch(e){}if(i>=TS.length)i=0;const BL=[{},{berg:3},{berg:3,sdl:3},{berg:3,sdl:3,hed:4},{berg:3,sdl:4,hed:5,ner:1},{berg:3,sdl:4,hed:5,ner:1,ambx:2},{berg:3,sdl:4,hed:5,ner:1,ambx:2,ind:1},{berg:3,sdl:4,hed:5,ner:1,ambx:2},{berg:3,sdl:4,hed:5,ner:1,ambx:2},{...P[2][1]}];R={...BL[i]};conc=i>=8?2:1;zi=i>=9?2:0;location.hash='lab';tuStep(i);toast('教學模式開始')}
+function tuEnd(keep){TU=null;if(!keep&&stash){R=stash.r;conc=stash.c;zi=stash.z;stash=null;$('#conc').value=conc;$('#style').value=zi}if(!keep)render()}
+let tuDone=-1;
+function renderTu(){const el=$('#tuBar');if(TU==null){el.innerHTML='';$('#tuBtn').style.display='';return}$('#tuBtn').style.display='none';
+  const S=TS[TU],c=calc(),ok=!!S.ok(c),y=typeof S.y=='function'?S.y(c):S.y;
+  if(ok&&tuDone!==TU){tuDone=TU;toast('✓ 完成！')}if(!ok&&tuDone===TU)tuDone=-1;
+  el.innerHTML=`<div class="tubar"><div style="display:flex;gap:8px;align-items:center"><span class="note">教學 ${TU+1} / ${TS.length}</span><span class="sp"></span><button class="btn" id="tuX" style="min-height:36px">離開教學</button></div>
+  <div class="tuprog"><i style="width:${(TU+(ok?1:0))/TS.length*100}%"></i></div>
+  <h3 style="margin:4px 0">${S.t}</h3><p style="margin:4px 0">${S.d}</p>
+  ${ok?`<div class="why">✓ ${y}</div>`:`<button class="btn" id="tuGo" style="min-height:36px;margin:6px 0">看哪裡</button>`}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${TU>0?'<button class="btn" id="tuPrev">上一步</button>':''}<button class="btn ${ok?'pri':''}" id="tuNext">${TU==TS.length-1?(ok?'去挑戰':'跳過，去挑戰'):(ok?'下一步':'跳過這步')}</button></div></div>`;
+  $('#tuX').onclick=()=>{tuEnd();toast('已離開教學，配方已還原')};
+  if($('#tuGo'))$('#tuGo').onclick=()=>{const t=$(S.go);if(!t)return;t.scrollIntoView({behavior:'smooth',block:'center'});t.classList.remove('glow');void t.offsetWidth;t.classList.add('glow')};
+  if($('#tuPrev'))$('#tuPrev').onclick=()=>tuStep(TU-1);
+  $('#tuNext').onclick=()=>{if(TU<TS.length-1)tuStep(TU+1);else{try{localStorage.setItem('pl-tu',TS.length)}catch(e){}tuEnd();location.hash='ch'}};}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tu],#tuBtn');if(b)tuStart()});
 $('#chList').onclick=e=>{const b=e.target.closest('[data-ch]');if(b&&!b.disabled)startCh(+b.dataset.ch)};
 window.__pl={set:r=>{R=r;render()},grade:()=>grade(),start:startCh};
 render();renderSaved();renderCh();route();
