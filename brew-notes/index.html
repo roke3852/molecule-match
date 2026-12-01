@@ -865,6 +865,11 @@ function flavorVizHtml(b){const r=radarSvg(b,{ink:'currentColor'}),qb=qualBarsHt
   return `<fieldset class="fviz"><legend>風味輪廓</legend>${r?`<div class="radarw">${r}</div><div class="sub" style="text-align:center;margin-top:-4px">越往外越強；苦、澀在下方，凸出來代表缺點明顯</div>`:''}${fw.length?`<div class="fwords">${fw.map(x=>`<span class="fw fw-${x.c==='香'?'a':x.c==='缺'?'n':'t'}">${esc(x.w)}</span>`).join('')}</div>`:''}${qb?`<div class="grp" style="margin-top:10px">品質（三溫平均）</div>${qb}`:''}</fieldset>`}
 /* ---------- 完整紀錄 PDF ---------- */
 function svgImg(svg){return new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
+function cupSvgPdf(b){if(!has(b.ey)||!has(b.tds))return null;const m=brewCup(b).match(/<svg[\s\S]*?<\/svg>/);if(!m)return null;
+  const V={'--muted':'#5c6965','--ink':'#1b2421','--line':'#d6cdbf','--accent':'#9e2b45','--good':'#2b7a57','--warn':'#a8690f','--surface':'#fbf8f3','--card':'#ffffff','--bg':'#fbf8f3','--sunken':'#efe9df','--cold':'#3f6f9a'};
+  let v=m[0].replace(/var\((--[a-z-]+)\)/g,(_,k)=>V[k]||'#888').replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="680" height="524" ');
+  const css=`<style>.tk{font-size:9px;fill:#5c6965;font-family:ui-monospace,Menlo,monospace}.gz{font-size:8px;fill:#5c6965;opacity:.8}.gz.gc{font-size:10px;font-weight:700;fill:#c8902a;opacity:1}.gt{font-size:7px;fill:#5c6965;opacity:.6}.lbl{fill:#1b2421;font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif;font-size:11px;font-weight:600;paint-order:stroke;stroke:#fbf8f3;stroke-width:3px}text{font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif}</style>`;
+  return v.replace(/(<svg[^>]*>)/,'$1'+css)}
 async function brewCanvas(b){
   const bean=beanById(b.beanId),W=1240,M=80,F='-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif',MONO='ui-monospace,Menlo,monospace';
   const cv=document.createElement('canvas');cv.width=W;cv.height=9000;const x=cv.getContext('2d');
@@ -887,6 +892,10 @@ async function brewCanvas(b){
     if(qk.length){x.font=`700 24px ${F}`;x.fillStyle=C.mut;x.fillText('品質（三溫平均）',rx,ry);ry+=20;const bx=rx+120,bw=rw-210,z=bx+bw/3;
       qk.forEach(([k])=>{const v=qa[k];x.font=`400 22px ${F}`;x.fillStyle=C.ink;x.fillText(QLBF[k]||QL[k],rx,ry+24);x.fillStyle='#e8e2d8';x.fillRect(bx,ry+8,bw,20);x.fillStyle=v<0?C.neg:C.good;const w=Math.abs(v)/3*bw;x.fillRect(v<0?z-w:z,ry+8,Math.max(w,3),20);x.fillStyle=C.ink;x.fillRect(z-1,ry+4,2,28);x.font=`600 22px ${MONO}`;x.fillText((v>0?'+':'')+v+' '+qWord(v),bx+bw+12,ry+25);ry+=40})}
     y=Math.max(y0+(rsvg?510:0),ry)+10}
+  /* 金杯圖 */
+  H('金杯圖');{const cs=cupSvgPdf(b);if(cs){const im=await svgImg(cs);if(im){x.drawImage(im,M,y,680,524);const z=zoneOf(+b.ey,+b.tds);x.font=`800 30px ${F}`;x.fillStyle=z==='金杯'?'#c8902a':C.acc;x.fillText(z,M+720,y+60);x.font=`500 24px ${MONO}`;x.fillStyle=C.ink;x.fillText(`萃取率 ${b.ey}%`,M+720,y+110);x.fillText(`TDS ${b.tds}`,M+720,y+148);x.font=`400 22px ${F}`;x.fillStyle=C.mut;
+      const r=+b.tds>1.45?0:+b.tds<1.15?2:1,c=+b.ey<18?0:+b.ey>22?2:1;wrapText(x,'預期口感：'+GTASTE[r][c],W-M-(M+720)).forEach((l,i)=>x.fillText(l,M+720,y+196+i*32));y+=540}}
+    else{x.font=`400 24px ${F}`;x.fillStyle=C.mut;x.fillText('這杯沒有 TDS 和萃取率（或液重），沒辦法畫金杯圖。',M,y);y+=40}}
   /* 感官表 */
   const T=TEMPS.filter(([t])=>tempVals(b,t,'s')||tempVals(b,t,'q'));
   if(T.length){H('感官（0–5 強度；品質 −1～2）');const c0=M+250,cwd=(W-M-c0)/T.length;x.font=`700 22px ${F}`;x.fillStyle=C.mut;x.textAlign='center';T.forEach(([t,l],i)=>x.fillText(`${l} ${TRANGE[t].replace('約 ','')}`,c0+cwd*i+cwd/2,y));x.textAlign='left';y+=16;
