@@ -179,6 +179,10 @@
 .pnotes{display:flex;flex-direction:column;gap:5px;margin-top:6px}.pnotes>div{display:grid;grid-template-columns:18px 38px 74px 1fr;gap:6px;align-items:baseline;font-size:12.5px;line-height:1.45}
 .pnotes b{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;border:1.3px solid var(--accent);color:var(--accent);font-size:10px}.pnotes .pt0,.pnotes .pw{font-family:var(--mono);font-size:12px}.pnotes .pw{color:var(--muted)}.pnotes .pd{color:var(--ink)}
 .pnotes.a b{border-color:#8f887d;color:#8f887d}
+.omni .omh{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--muted)}.omni .omh b{font-size:20px;color:var(--ink);font-family:var(--mono)}.omni .omh small{font-size:11px;color:var(--muted);font-weight:400}
+.omsvg{width:100%;height:auto}.omsvg .omv{font-size:10px;fill:var(--muted);font-family:var(--mono)}.omsvg .omt{font-size:10.5px;fill:var(--ink);font-family:var(--mono)}.omsvg .oml{stroke:var(--line)}
+.omk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.omk>div,.omk3>div{display:flex;flex-direction:column;padding:8px 10px;border-radius:10px;background:var(--sunken)}.omk small,.omk3 small{font-size:11px;color:var(--muted)}.omk b{font-size:24px;font-family:var(--mono)}.omk span{font-size:12px;color:var(--muted)}
+.omk3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 4px}.omk3 b{font-size:17px;font-family:var(--mono)}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -2592,6 +2596,18 @@ function sniffSheet(){const b=S.beans.find(x=>x.id===SN.id);if(!b)return;const d
     <fieldset><legend>聞到什麼（可多選）</legend><div class="chips">${SNT.map(t=>`<button type="button" class="chip ${SN.tags.includes(t)?'on':''}" data-act="snT" data-v="${esc(t)}">${t}</button>`).join('')}</div></fieldset>
     <label class="f">一句話（選填）<textarea id="snNote" rows="2" placeholder="例如：剛打開有明顯橙花，搓開後是蜂蜜甜">${esc(SN.note||'')}</textarea></label></div>
     <div class="sheet-foot"><button class="btn pri" style="flex:1" data-act="snSave"${SN.i?'':' disabled'}>儲存聞香紀錄</button></div>`)}
+function omniHtml(b){const o=b.omni;if(!o||!o.bean)return '';const mx=Math.max(...o.bean,...(o.ground||[])),n=o.bean.length,W=340,bw=(W-20)/n,Hh=90,mid=118,col=i=>`hsl(36 ${30+i*3}% ${20+i*6}%)`;
+  let g='';o.bean.forEach((v,i)=>{const h=v/mx*Hh,x=10+i*bw;g+=`<rect x="${x+2}" y="${mid-14-h}" width="${bw-4}" height="${h}" rx="3" fill="${col(i)}"/><text x="${x+bw/2}" y="${mid-18-h}" text-anchor="middle" class="omv">${v}</text>`});
+  (o.ground||[]).forEach((v,i)=>{const h=v/mx*Hh,x=10+i*bw;g+=`<rect x="${x+2}" y="${mid+14}" width="${bw-4}" height="${h}" rx="3" fill="${col(i)}" opacity=".75"/><text x="${x+bw/2}" y="${mid+26+h}" text-anchor="middle" class="omv">${v}</text>`});
+  (o.ticks||[70,80,90,100,110,120,130]).forEach((t,i)=>{const x=10+(i+1)*bw;g+=`<text x="${x}" y="${mid+4}" text-anchor="middle" class="omt">${t}</text>`});
+  const H2=mid+14+Math.max(0,...(o.ground||[0]))/mx*Hh+34;
+  return `<fieldset class="omni"><legend>烘焙度分佈（Difluid Omni${o.date?' '+esc(o.date):''}）</legend>
+    <div class="omh"><span>整豆分佈（%）${o.nB?`・${o.nB} 次均值`:''}</span><b>${esc(b.agtron??'—')} <small>Agtron</small></b></div>
+    <svg viewBox="0 0 ${W} ${H2}" class="omsvg"><line x1="10" x2="${W-10}" y1="${mid-12}" y2="${mid-12}" class="oml"/><line x1="10" x2="${W-10}" y1="${mid+12}" y2="${mid+12}" class="oml"/><text x="10" y="${H2-4}" class="omv">← 深</text><text x="${W-10}" y="${H2-4}" text-anchor="end" class="omv">淺 →</text>${g}</svg>
+    <div class="omh"><span>咖啡粉分佈（%）${o.nG?`・${o.nG} 次均值`:''}</span><b>${esc(b.agtronG??'—')} <small>Agtron</small></b></div>
+    <div class="omk"><div><small>整豆</small><b>${esc(b.agtron??'—')}</b><span>${esc(o.lvB||'')}${o.sdB!=null?' ・SD '+o.sdB:''}</span></div><div><small>咖啡粉</small><b>${esc(b.agtronG??'—')}</b><span>${esc(o.lvG||'')}${o.sdG!=null?' ・SD '+o.sdG:''}</span></div></div>
+    <div class="omk3">${o.delta!=null?`<div><small>烘焙差值</small><b>${o.delta>0?'+':''}${o.delta}</b></div>`:''}${o.unif!=null?`<div><small>均勻度差</small><b>${o.unif}</b></div>`:''}${o.peak!=null?`<div><small>峰值偏移</small><b>${o.peak} <small>bins</small></b></div>`:''}</div>
+    <div class="sub" style="font-size:11.5px">烘焙差值＝整豆減粉，負越多代表豆芯比表面淺（外深內淺）；SD 越小代表顏色越均勻。</div></fieldset>`}
 function beanDetail(id){
   const b=S.beans.find(x=>x.id===id)||beans().find(x=>x.id===id);if(!b)return;DB=id;
   const st=beanStatus(b),d=restDay(b),n=brewsOf(b.id),ws=wordsOf(b),sc=n.filter(x=>rk(x)!=null),best=sc.slice().sort((a,c)=>rk(c)-rk(a))[0];
@@ -2599,7 +2615,7 @@ function beanDetail(id){
   openSheet(`<div class="sheet-head"><b>${esc(b.name)}</b><span class="row" style="margin:0;flex-wrap:nowrap"><button class="btn sm" data-act="beanPdf" data-id="${esc(b.id)}">📄 PDF</button><button class="btn sm" data-act="close">關閉</button></span></div><div class="sheet-body">
     <div class="row"><span class="pill ${st.c}">${st.t}</span><span class="tag">${esc(PL[beanTraits(b).proc])}</span>${has(b.agtron)?`<span class="tag mono">Agtron ${esc(b.agtron)}・${RL[beanTraits(b).roast]}</span>`:''}</div>
     ${d!=null?`<div style="margin:6px 0 2px">${miniRest(b)}</div>`:''}
-    <fieldset><legend>基本資料</legend><dl class="kv">${[['產國',b.origin],['產區',b.region],['處理廠',b.station],['品種',b.variety],['處理法',b.process],['海拔',b.altitude],['標示烘焙度',b.roastLevel],['包裝',b.pack],['烘焙商',b.roaster],['烘焙日',b.roast],['標示風味',b.notes],['色值',b.agtronNote]].filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></fieldset>
+    <fieldset><legend>基本資料</legend><dl class="kv">${[['產國',b.origin],['產區',b.region],['處理廠',b.station],['品種',b.variety],['處理法',b.process],['海拔',b.altitude],['標示烘焙度',b.roastLevel],['包裝',b.pack],['烘焙商',b.roaster],['烘焙日',b.roast],['標示風味',b.notes],['色值',b.agtronNote]].filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></fieldset>${omniHtml(b)}
     ${sniffHist(b)}
     <fieldset><legend>產地與海拔</legend>${mapSvg(b)}<div style="margin-top:8px">${altSvg(b)}</div></fieldset>
     <button type="button" class="btn pri" style="width:100%;margin:6px 0" data-act="tourBean" data-id="${esc(b.id)}">🎓 聽焙爺導覽這支豆子</button>
