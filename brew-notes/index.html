@@ -79,6 +79,15 @@
 .sgrp .gi{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent);font-size:0!important}.sgrp .gi .ico{width:19px;height:19px}.sgrp{align-items:center!important;gap:10px!important;letter-spacing:.06em}
 .pt>i{color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,transparent)!important}.pt>i .ico{width:18px;height:18px}.pmini .pt>i .ico{width:15px;height:15px}
 .pti{color:var(--accent)}.pti .ico{width:24px;height:24px}
+
+/* 風味輪配色 */
+.wpk .wc[style],.chip.wcc[style]{position:relative;padding-left:20px!important}.wpk .wc[style]::before,.chip.wcc[style]::before{content:"";position:absolute;left:8px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--c)}
+.wpk .wc[style].has,.chip.wcc[style].has{border-color:var(--c);color:var(--ink);background:color-mix(in srgb,var(--c) 16%,var(--bg))}
+.wpk .wc[style].on,.chip.wcc[style].open{border-color:var(--c);color:#fff;background:color-mix(in srgb,var(--c) 70%,#000)}.wpk .wc[style].on::before,.chip.wcc[style].open::before{background:#fff}
+.wpk.ww[style]{background:color-mix(in srgb,var(--c) 10%,var(--sunken));border:1px solid color-mix(in srgb,var(--c) 35%,transparent)}
+.wpk.ww[style] .ww{border-color:color-mix(in srgb,var(--c) 40%,var(--line));color:var(--ink)}.wpk.ww[style] .ww.on{background:var(--c);border-color:var(--c);color:#fff;font-weight:600}
+.chip.wcc[style].on{background:color-mix(in srgb,var(--c) 75%,#000);border-color:var(--c);color:#fff}.chip.wcc[style].on::before{background:#fff}
+.fw.fwc{background:color-mix(in srgb,var(--c) 22%,transparent);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);color:var(--ink)}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -415,6 +424,9 @@ let RELM=(()=>{try{return localStorage.getItem('bn-relmode')!=='direct'}catch(e)
 const REL=[['acid','酸'],['sweet','甜'],['bitter','苦'],['body','厚度']];
 const TEMPS=[['hot','高溫'],['warm','中溫'],['room','常溫']];
 const WHEEL={'花香':['茉莉','玫瑰','洋甘菊','橙花','紅茶'],'莓果':['草莓','藍莓','覆盆莓','黑莓','蔓越莓'],'柑橘':['檸檬','葡萄柚','柳橙','萊姆','佛手柑'],'核果熱帶':['水蜜桃','杏桃','芒果','鳳梨','荔枝','百香果'],'其他水果':['蘋果','葡萄','梨','櫻桃','李子'],'果乾':['葡萄乾','蜜棗','無花果'],'發酵':['酒香','威士忌','蘭姆','過度發酵'],'甜感':['蜂蜜','焦糖','黑糖','楓糖','香草','奶油','軟糖'],'堅果可可':['杏仁','榛果','花生','牛奶巧克力','黑巧克力'],'香料':['肉桂','丁香','胡椒'],'烘焙':['穀物','烤麵包','煙燻','焦苦'],'草本':['青草','生豆味','草本'],'木質調':['木質','雪松','松木','檀香','橡木','菸草'],'口感':['奶油感','絲滑','圓潤','果汁感','茶感','水感','輕盈','厚實'],'澀感':['乾澀','收斂','粉感','砂紙感','茶澀','刮舌','金屬感','生青澀']};
+const WCOL={'花香':'#e0719c','莓果':'#c73a5a','柑橘':'#efa521','核果熱帶':'#ee7a3c','其他水果':'#8fb84a','果乾':'#9b4d63','發酵':'#b0a23a','甜感':'#d2914f','堅果可可':'#8c5e3e','香料':'#bd4a33','烘焙':'#73513b','草本':'#4aa86a','木質調':'#a07f58','口感':'#7f9ccc','澀感':'#8b909a'};
+const wCat=w=>{w=String(w||'').trim();if(WHEEL[w])return w;if(w.includes('/'))return w.split('/')[0];for(const c in WHEEL)if(WHEEL[c].includes(w))return c;return null};
+const wc=c=>WCOL[c]?`style="--c:${WCOL[c]}"`:'';
 
 /* ---------- state + storage ---------- */
 const S={beans:[],brews:[],gear:[],loaded:{beans:false,brews:false,gear:false},view:'log',logMode:(()=>{try{return localStorage.getItem('bn-logmode')||'bean'}catch(e){return 'bean'}})(),cloud:false,aBean:null,cmpA:null,cmpB:null,canPhoto:false};
@@ -931,7 +943,7 @@ function flavorWords(b){const W=[];const add=(w,cat)=>{String(w||'').split(/[、
   for(const[t]of TEMPS){const x=b.temps?.[t];if(!x)continue;for(const[k,v]of Object.entries(x.d||{}))add(v,['fa','ra'].includes(k)?'香':['bitter','astr','fin_bitter','fin_astr'].includes(k)?'缺':'味');(x.f||[]).forEach(f=>add(f,'味'))}
   (b.flavors||[]).forEach(f=>add(f,'味'));return W}
 function flavorVizHtml(b){const r=radarSvg(b,{ink:'currentColor'}),qb=qualBarsHtml(b),fw=flavorWords(b);if(!r&&!qb&&!fw.length)return'';
-  return `<fieldset class="fviz"><legend>風味輪廓</legend>${r?`<div class="radarw">${r}</div><div class="sub" style="text-align:center;margin-top:-4px">越往外越強；苦、澀在下方，凸出來代表缺點明顯</div>`:''}${fw.length?`<div class="fwords">${fw.map(x=>`<span class="fw fw-${x.c==='香'?'a':x.c==='缺'?'n':'t'}">${esc(x.w)}</span>`).join('')}</div>`:''}${qb?`<div class="grp" style="margin-top:10px">品質（三溫平均）</div>${qb}`:''}</fieldset>`}
+  return `<fieldset class="fviz"><legend>風味輪廓</legend>${r?`<div class="radarw">${r}</div><div class="sub" style="text-align:center;margin-top:-4px">越往外越強；苦、澀在下方，凸出來代表缺點明顯</div>`:''}${fw.length?`<div class="fwords">${fw.map(x=>{const c=wCat(x.w);return `<span class="fw ${c?'fwc':'fw-'+(x.c==='香'?'a':x.c==='缺'?'n':'t')}" ${wc(c)}>${esc(x.w)}</span>`}).join('')}</div>`:''}${qb?`<div class="grp" style="margin-top:10px">品質（三溫平均）</div>${qb}`:''}</fieldset>`}
 /* ---------- 完整紀錄 PDF ---------- */
 function svgImg(svg){return new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
 function cupSvgPdf(b){if(!has(b.ey)||!has(b.tds))return null;const m=brewCup(b).match(/<svg[\s\S]*?<\/svg>/);if(!m)return null;
@@ -1082,9 +1094,9 @@ function drawForm(){
     <fieldset><legend>感官</legend><div class="refbar">${F._ref?`<span>參照：${esc(when(F._ref.ts))} 那杯，按 ＋／− 調整差異</span><button type="button" class="btn sm" data-act="refPick">換一杯</button><button type="button" class="btn sm" data-act="refOff">改回直接填</button>`:`<button type="button" class="btn sm pri" data-act="refPick">📋 帶入某一杯的感官，只改差異</button>${base&&!F._edit&&(base.temps&&Object.keys(base.temps).length||base.arom)?`<button type="button" class="btn sm" data-act="refUse1" data-id="${esc(base.id)}">帶入上一杯（${esc(when(base.ts))}）</button>`:''}`}</div><div class="seg txt"><button type="button" data-act="mode" data-v="quick" class="${F.mode==='quick'?'on':''}">快速</button><button type="button" data-act="mode" data-v="full" class="${F.mode==='full'?'on':''}">完整（分溫度）</button></div>
       <div class="sgrp nost"><span class="gi">${ico('flask')}</span>香氣<small>0 無、3 清楚、5 很強；跨豆比較</small></div>${AROM.map(([k,l])=>`<div class="arow boxed"><span>${l}</span><div class="arc">${sld('arom',k)}<input type="text" class="arn" data-arn="${k}" placeholder="${l}的形容（選填）" value="${esc(F.aromN?.[k]||'')}">${wheelPick('a_'+k,F.aromN?.[k],'wpickA')}</div></div>`).join('')}${F.dry&&!F.aromN?`<div class="sub">舊的描述：${esc(F.dry)}</div>`:''}<div class="grp">整杯總分（0–5${F.mode==='full'?'，不填就取各溫度整體分的平均':''}）</div>${sld('score','score')}${sensory}
       <div class="grp">風味總表${F.mode==='full'?'（'+TEMPS.find(t=>t[0]===F._slot)[1]+'）':''}</div><div class="sub" style="margin:-2px 0 6px">上面各項點過的風味會自動列在這裡，不用再點一次；只有沒歸到任何項目的風味才需要在這裡補。</div>${F.mode==='full'&&F.temps[F._slot]&&F.temps[F._slot]._from?`<div class="sub carryn">${F.temps[F._slot]._fc==='carry'?'已先帶入':'從'}${esc(F.temps[F._slot]._from)}的風味${F.temps[F._slot]._fc==='carry'?'：這個溫度喝不到的點 ✕ 移除，新出現的再點類別加入。':'帶入後已調整。'}</div>`:''}
-      ${ft.length?`<div class="chips">${ft.map(x=>`<button type="button" class="chip on" data-act="flav" data-v="${esc(x)}">${esc(x.split('/').pop())} ✕</button>`).join('')}</div>`:''}
-      <div class="chips">${Object.keys(WHEEL).map(c=>`<button type="button" class="chip ${cat===c?'open':''} ${ft.some(x=>x.split('/')[0]===c)?'has':''}" data-act="cat" data-v="${c}">${c}</button>`).join('')}</div>
-      ${cat?`<div class="chips" style="padding-left:10px;border-left:2px solid var(--line)"><button type="button" class="chip ${ft.includes(cat)?'on':''}" data-act="flav" data-v="${cat}">只記「${cat}」</button>${WHEEL[cat].map(x=>`<button type="button" class="chip ${ft.includes(cat+'/'+x)?'on':''}" data-act="flav" data-v="${cat}/${x}">${x}</button>`).join('')}</div>`:''}
+      ${ft.length?`<div class="chips">${ft.map(x=>`<button type="button" class="chip on wcc" ${wc(wCat(x))} data-act="flav" data-v="${esc(x)}">${esc(x.split('/').pop())} ✕</button>`).join('')}</div>`:''}
+      <div class="chips">${Object.keys(WHEEL).map(c=>`<button type="button" class="chip wcc ${cat===c?'open':''} ${ft.some(x=>x.split('/')[0]===c)?'has':''}" ${wc(c)} data-act="cat" data-v="${c}">${c}</button>`).join('')}</div>
+      ${cat?`<div class="chips" style="padding-left:10px;border-left:2px solid var(--line)"><button type="button" class="chip ${ft.includes(cat)?'on':''}" data-act="flav" data-v="${cat}">只記「${cat}」</button>${WHEEL[cat].map(x=>`<button type="button" class="chip wcc ${ft.includes(cat+'/'+x)?'on':''}" ${wc(cat)} data-act="flav" data-v="${cat}/${x}">${x}</button>`).join('')}</div>`:''}
       ${F.mode==='full'?`<label class="f">${TEMPS.find(t=>t[0]===F._slot)[1]}的敘述（選填）<textarea id="f-_tn" data-f="_tn" data-t="str" rows="2">${esc(slot().n||'')}</textarea></label>`:''}</fieldset>
     <fieldset><legend>總結</legend>${ta('note','整體敘述（選填）',2)}${ta('next','下次調整方向（選填）',2)}</fieldset>
   </div><div class="sheet-foot"><button class="btn pri" data-act="saveBrew">儲存</button></div>`);
@@ -1098,14 +1110,13 @@ const rSeg=(act,k,base,cur,lo,hi)=>{const v=has(cur)?+cur:base,d=Math.round((v-b
 const refV=(kind,k)=>{const r=F&&F._ref;if(!r)return null;if(kind==='arom')return has(r.arom?.[k])?+r.arom[k]:null;const x=r.temps?.[F._slot];return x&&has(x[kind]?.[k])?+x[kind][k]:null};
 const dSeg=(act,k,base,cur,lo,hi)=>{const v=has(cur)?+cur:base,d=Math.round((v-base)*2)/2;
   return `<div class="step"><button type="button" class="st-b" data-act="${act}" data-k="${k}" data-v="-0.5" ${v<=lo?'disabled':''} aria-label="減 0.5">−</button><div class="st-v ${has(cur)?'set':''}"><b class="mono">${v>0&&lo<0?'+'+v:v}</b><small>${!has(cur)?'同高溫':d===0?'＝高溫':(d>0?'+':'−')+Math.abs(d)}${lo<0&&has(cur)?' '+qWord(v):''}</small></div><button type="button" class="st-b" data-act="${act}" data-k="${k}" data-v="0.5" ${v>=hi?'disabled':''} aria-label="加 0.5">＋</button>${has(cur)?`<button type="button" class="st-r" data-act="${act}R" data-k="${k}" aria-label="清除">↺</button>`:`<button type="button" class="st-r" data-act="${act}" data-k="${k}" data-v="0" aria-label="跟高溫一樣">＝</button>`}</div>`};
-const wCat=w=>Object.keys(WHEEL).find(c=>WHEEL[c].includes(w));
 function wSync(tgt,w,on,stillUsed){if(!Array.isArray(tgt))return;const c=wCat(w);if(!c)return;const key=c+'/'+w,i=tgt.indexOf(key);if(on&&i<0)tgt.push(key);if(!on&&i>=0&&!stillUsed)tgt.splice(i,1)}
 const wToggle=(cur,w)=>{const L=String(cur||'').split(/[、,，\s]+/).map(x=>x.trim()).filter(Boolean);const i=L.indexOf(w);if(i>=0)L.splice(i,1);else L.push(w);return L.join('、')};
 const AROC=['花香','莓果','柑橘','核果熱帶','其他水果','果乾','發酵','甜感','堅果可可','香料','烘焙','草本','木質調'];
 const PICKCAT={fa:AROC,ra:AROC,acid:['柑橘','莓果','核果熱帶','其他水果','果乾','發酵'],sweet:['甜感','果乾','核果熱帶','其他水果','堅果可可'],bitter:['堅果可可','烘焙','木質調','草本','香料'],
   body:['口感'],astr:['澀感'],fin_acid:['柑橘','莓果','核果熱帶','其他水果'],huigan:['甜感','堅果可可','花香','草本','口感'],fin_bitter:['烘焙','堅果可可','木質調'],fin_astr:['澀感']};
 function wheelPick(key,cur,act){const op=(F._wopen||{})[key],L=String(cur||'').split(/[、,，\s]+/).map(x=>x.trim()),cats=(/^a_/.test(key)?AROC:PICKCAT[key]||Object.keys(WHEEL)).filter(c=>WHEEL[c]);
-  return `<div class="wpk">${cats.map(c=>`<button type="button" class="wc ${op===c?'on':''} ${WHEEL[c].some(w=>L.includes(w))?'has':''}" data-act="wcat" data-k="${key}" data-v="${c}">${c}</button>`).join('')}</div>${op?`<div class="wpk ww">${WHEEL[op].map(w=>`<button type="button" class="ww ${L.includes(w)?'on':''}" data-act="${act}" data-k="${key}" data-v="${w}">${w}</button>`).join('')}</div>`:''}`}
+  return `<div class="wpk">${cats.map(c=>`<button type="button" class="wc ${op===c?'on':''} ${WHEEL[c].some(w=>L.includes(w))?'has':''}" ${wc(c)} data-act="wcat" data-k="${key}" data-v="${c}">${c}</button>`).join('')}</div>${op?`<div class="wpk ww" ${wc(op)}>${WHEEL[op].map(w=>`<button type="button" class="ww ${L.includes(w)?'on':''}" data-act="${act}" data-k="${key}" data-v="${w}">${w}</button>`).join('')}</div>`:''}`}
 function applyRef(id){const r=brewById(id);if(!r||!F)return;const c=JSON.parse(JSON.stringify(r));
   F._ref={id,ts:r.ts,arom:c.arom||{},temps:c.temps||{}};F.arom={...(c.arom||{})};F.aromN={...(c.aromN||{})};
   F.temps={};for(const[t]of TEMPS){const x=c.temps?.[t];if(x)F.temps[t]={s:{...(x.s||{})},q:{...(x.q||{})},d:{...(x.d||{})},f:[...(x.f||[])],n:''}}
