@@ -2296,7 +2296,8 @@ async function aiRec(){
 }
 function useRec(ai){
   const c=curSel();const r=ai&&S.ai?S.ai.r:suggest(c);if(!r||!c.bean)return;
-  startBrew({beanId:c.bean.id});
+  const dr=draftGet();if(dr){openSheet(`<div class="sheet-head"><b>有一杯還沒記完</b><button class="btn sm" data-act="close">取消</button></div><div class="sheet-body"><div class="card">${esc(draftLabel(dr))}</div><div class="sub">要接著記那一杯，還是捨棄它、照沖煮桌的配方記新的一杯？</div></div><div class="sheet-foot"><button class="btn" data-act="draftNewRec" data-ai="${ai?1:''}">捨棄，照沖煮桌記</button><button class="btn pri" data-act="draftGo">接著記</button></div>`);return}
+  startBrew({beanId:c.bean.id},true);if(!F)return;
   const last=r.hist&&r.hist.length?r.hist[r.hist.length-1]:(S.ai&&r.last)||null;
   Object.assign(F,{h2o:c.w?c.w.name:F.h2o,grinder:c.g?c.g.name:F.grinder,grind:r.grind,dripper:c.d?c.d.name:F.dripper,paper:c.p?c.p.name:null,kettle:c.k?c.k.name:null,temp:r.temp,dose:r.dose,water:r.water,method:r.method,pours:r.pours,time:null,
     target:r.change||'第一杯：照器材交叉推算的起始配方，看整體方向',baseId:last?last.id:(r.last?r.last.id:null),rel:{}});
@@ -2349,7 +2350,8 @@ document.addEventListener('click',async ev=>{
   else if(a==='goalClear'){if(confirmTap(el,'gc'+id))setGoal(id,null)}
   else if(a==='goalFrom'){const x=brewById(id);if(x)setGoal(v,{ey:+x.ey,tds:+x.tds})}
   else if(a==='logF'){S.logF[el.dataset.f]=v||null;S.logSel=null;render()}
-  else if(a==='new')startBrew({baseId:el.dataset.base,beanId:el.dataset.bean});
+  else if(a==='draftNewRec'){draftClear();useRec(!!el.dataset.ai)}
+  else if(a==='new'){if(!el.dataset.base&&!el.dataset.bean&&S.view==='recipe'&&(S.rtab||'desk')==='desk'){const c=curSel();if(c.bean&&c.g&&c.d){useRec(false);return}}startBrew({baseId:el.dataset.base,beanId:el.dataset.bean})}
   else if(a==='retest'){const b0=brewById(id);startBrew({baseId:id});if(F&&b0&&F.baseId===id){F.target=`重測：${when(b0.ts)} 那杯品飲時${condTxt(b0)}，用相同參數再確認一次`;drawForm()}}
   else if(a==='editBrew'){if(!demoBlock())startBrew({editId:id})}
   else if(a==='delBrew'){if(!demoBlock()&&confirmTap(el,'brew'+id)){await store.del('brews',id);closeSheet();toast('已刪除')}}
