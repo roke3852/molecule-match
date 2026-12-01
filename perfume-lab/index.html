@@ -71,6 +71,8 @@ nav.tabs a.on{color:var(--amberD);font-weight:700}
 .ltabs button{font:inherit;font-size:16px;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
 .ltabs button.on{color:#fff;border-color:transparent;font-weight:700}
 .ltabs button[data-l=t].on{background:#c99a12}.ltabs button[data-l=m].on{background:var(--mid)}.ltabs button[data-l=b].on{background:var(--base)}
+.ltabs4{grid-template-columns:repeat(4,1fr);top:0}
+.ltabs button[data-l=all].on{background:var(--ink);color:var(--bg)}
 .ltabs small{font-size:12px;opacity:.85}
 .sheet .in{background:var(--bg);width:min(720px,100%);max-height:86vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30}
@@ -175,6 +177,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:24px 0 8px}
 <!-- 香料庫 -->
 <section class="view band" id="v-lib">
   <h2 style="margin-top:0">香料庫</h2>
+  <div class="ltabs ltabs4" id="libTabs"><button data-l="all" class="on">全部</button><button data-l="t">前調</button><button data-l="m">中調</button><button data-l="b">後調</button></div>
   <input class="search" id="q" placeholder="搜尋：茉莉、Iso E、木質…">
   <div class="chips" id="famChips"></div>
   <div class="grid2" id="lib"></div>
@@ -187,7 +190,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:24px 0 8px}
   <div class="grid2" id="acc"></div>
 </section>
 
-<footer>Made by <b>Jim Lu</b> · <span id="ver">v1.1</span></footer>
+<footer>Made by <b>Jim Lu</b> · <span id="ver">v1.2</span></footer>
 
 <div class="sheet" id="sheet"><div class="in">
   <div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0">加入原料</h3><span class="sp"></span><button class="btn" id="closeSheet">完成</button></div>
@@ -355,11 +358,12 @@ $('#save').onclick=()=>{const n=$('#rname').value.trim()||`配方 ${saved.length
 $('#saved').onclick=e=>{const l=e.target.closest('[data-l]'),x=e.target.closest('[data-x]');if(l){const s=saved[l.dataset.l];R=clean({...s.r});conc=s.c;$('#conc').value=conc;render();scrollTo({top:0,behavior:'smooth'})}if(x){saved.splice(x.dataset.x,1);try{localStorage.setItem('pl-s',JSON.stringify(saved))}catch(e){}renderSaved()}};
 // 選原料面板
 const card=m=>`<div class="panel"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><i class="dot" style="background:${F[m.f][1]}"></i><h3 style="margin:0">${m.n}</h3><span class="note">${m.en}</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0"><span class="tag">${L[m.l][0]}</span><span class="tag">${F[m.f][0]}</span><span class="tag">${m.src}</span><span class="tag">常用上限 ${m.max}%</span></div><p style="margin:6px 0 10px">${m.d}</p><div style="display:flex;gap:8px;align-items:center"><span class="note" style="flex:1">擴散力 ${'●'.repeat(m.imp)}${'○'.repeat(5-m.imp)}　持久 ${m.tau>=10?'很長':m.tau>=3?'中等':'短'}</span><button class="btn pri" data-a="${m.id}">${R[m.id]?`已加入 ${R[m.id]} 滴 ＋1`:'加入配方'}</button></div></div>`;
-let fam='all';
-function renderLib(){const q=$('#q').value.trim().toLowerCase();$('#lib').innerHTML=M.filter(m=>(fam=='all'||m.f==fam)&&(!q||(m.n+m.en+F[m.f][0]+m.d).toLowerCase().includes(q))).map(card).join('')||'<p class="note">找不到符合的原料。</p>'}
+let fam='all',ll='all';
+function renderLib(){const q=$('#q').value.trim().toLowerCase();document.querySelectorAll('#libTabs button').forEach(b=>b.classList.toggle('on',b.dataset.l==ll));const fs=new Set(M.filter(m=>ll=='all'||m.l==ll).map(m=>m.f));document.querySelectorAll('#famChips .chip').forEach(c=>c.style.display=c.dataset.f=='all'||fs.has(c.dataset.f)?'':'none');if(fam!='all'&&!fs.has(fam)){fam='all';document.querySelectorAll('#famChips .chip').forEach(c=>c.classList.toggle('on',c.dataset.f=='all'))}$('#lib').innerHTML=M.filter(m=>(ll=='all'||m.l==ll)&&(fam=='all'||m.f==fam)&&(!q||(m.n+m.en+F[m.f][0]+m.d).toLowerCase().includes(q))).map(card).join('')||'<p class="note">找不到符合的原料。</p>'}
 $('#famChips').innerHTML=`<button class="chip on" data-f="all">全部</button>`+Object.entries(F).map(([k,v])=>`<button class="chip" data-f="${k}">${v[0]}</button>`).join('');
 $('#famChips').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;fam=b.dataset.f;document.querySelectorAll('#famChips .chip').forEach(c=>c.classList.toggle('on',c==b));renderLib()};
 $('#q').oninput=renderLib;
+$('#libTabs').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;ll=b.dataset.l;renderLib()};
 const add=id=>{R[id]=(R[id]||0)+1;render();toast(`${byId[id].n} ＋1 滴`)};
 $('#lib').onclick=e=>{const b=e.target.closest('[data-a]');if(b){add(b.dataset.a);renderLib()}};
 let pl='t';
