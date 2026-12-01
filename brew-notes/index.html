@@ -23,6 +23,18 @@
 .ssv{display:flex;gap:6px;font-size:11.5px}.ssv em{font-style:normal;min-width:22px}.ssv em.hot{color:#d9534f}.ssv em.warm{color:#e09a2b}.ssv em.room{color:#3f8fc9}.ssv em.inh{opacity:.55}
 .ssr.ax{margin:0}.ssa{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted)}
 .heatd>summary{cursor:pointer;color:var(--muted);font-size:13px;margin:6px 0}
+
+/* 填寫畫面精簡 */
+.hlp{margin:8px 0 2px;font-size:13px;color:var(--muted)}.hlp>summary{cursor:pointer;color:var(--accent);font-size:13px;list-style:none}.hlp>div{margin-top:4px;line-height:1.55}
+.sgrp{margin:18px -4px 6px;padding:7px 12px;font-size:16px}.sgrp>span{font-size:16px}
+.sgsec .srow:not(.q){margin-top:12px}.sgsec .srow:not(.q):first-of-type{margin-top:4px}
+.sgsec .srow.boxed{margin:12px 0 0;padding:8px 8px 8px 6px}
+.srow.q{margin:4px 0 0 18px;grid-template-columns:52px 1fr;padding:3px 6px 3px 0;border-left:2px solid color-mix(in srgb,var(--good) 55%,transparent);border-radius:0 8px 8px 0;background:color-mix(in srgb,var(--good) 7%,transparent)}
+.srow.q>span{padding:5px 0 0 8px!important;font-size:12px}.srow.q .seg button{padding:4px 0;font-size:11.5px;border-radius:6px}
+.srow .arn,.arow .arn{font-size:13px;padding:6px 9px;margin-top:6px}
+.srow .wpk:not(.ww),.arow .wpk:not(.ww){flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px;mask-image:linear-gradient(90deg,#000 88%,transparent)}.srow .wpk:not(.ww)::-webkit-scrollbar,.arow .wpk:not(.ww)::-webkit-scrollbar{display:none}
+.srow .wpk button,.arow .wpk button{flex:none;font-size:11.5px;padding:3px 8px}.srow .wpk.ww,.arow .wpk.ww{gap:4px;padding:5px}
+.wpk button{font-size:12px;padding:3px 9px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -999,9 +1011,9 @@ function drawForm(){
   const ta=(k,l,rows,ph='')=>`<label class="f">${l}<textarea id="f-${k}" data-f="${k}" data-t="str" rows="${rows}" placeholder="${esc(ph)}">${esc(F[k]||'')}</textarea></label>`;
   const ft=flavTarget(),cat=F._cat;
   const sensory=F.mode==='full'?`<div class="seg txt">${TEMPS.map(t=>`<button type="button" data-act="slot" data-v="${t[0]}" class="${F._slot===t[0]?'on':''}">${t[1]}<small class="trg">${TRANGE[t[0]]}</small>${F.temps[t[0]]&&(Object.values(F.temps[t[0]].s).some(has)||Object.values(F.temps[t[0]].q||{}).some(has)||F.temps[t[0]].f.length)?' ✓':''}</button>`).join('')}</div>
-      <div class="sub">0 無、3 中、5 強。同一格再點一次加 0.5，第三次清除。沒喝到的溫度直接跳過。</div>
+      <details class="hlp"><summary>ⓘ 怎麼填</summary><div>白色數字是<b>強度</b>：0 無、3 中、5 強。同一格再點一次加 0.5，第三次清除。沒喝到的溫度直接跳過。</div><div>綠色「質」是<b>品質</b>：−1 差、0 普通、0.5 好、1 很好、1.5 優異、2 傑出（換算總評：普通 60、好 70、很好 80、優異 90、傑出 100）。</div><div>打了分數後下面會出現風味分類，左右滑動挑一類再點風味。</div></details>
       ${F._slot!=='hot'?`<div class="relsw"><span>${RELM?'增減模式：從高溫的分數開始，按 ＋／− 調整':'直接填分數'}</span><button type="button" class="btn sm" data-act="relmode">${RELM?'改成直接填':'改成增減模式'}</button></div>`:''}
-      <div class="sub" style="margin:4px 0 2px">綠色「質」是品質：−1 差、0 普通、0.5 好、1 很好、1.5 優異、2 傑出（換算總評：普通 60、好 70、很好 80、優異 90、傑出 100）</div>
+
       ${SC.map(g=>`<div class="sgsec"><div class="sgrp"><span>${{嗅覺:'👃',味覺:'👅',觸覺:'✋',後韻:'🌀',整體:'⭐'}[g[0]]||''}</span>${g[0]}<small>${TEMPS.find(t=>t[0]===F._slot)[1]}</small></div>`+g[1].map(([k,l])=>`<div class="srow ${has(slot().s[k])||slot().d?.[k]?'boxed':''}"><span>${l}</span><div class="arc">${sRow(k)}${has(slot().s[k])||slot().d?.[k]?`<input type="text" class="arn" data-sdn="${k}" placeholder="${l}的風味描述（選填，例如：茉莉、柑橘）" value="${esc(slot().d?.[k]||'')}">${k!=='overall'?wheelPick(k,slot().d?.[k],'wpickS'):''}`:''}</div></div>`+((QATF[g[0]]||{})[k]||[]).map(q=>`<div class="srow q"><span>${QLBF[q]}</span>${qRow(q,slot().q[q],true)}</div>`).join('')).join('')+'</div>').join('')}
       `:
     `<div class="grp">品質（−1 差、0 普通、0.5 好、1 很好、1.5 優異、2 傑出）<small class="sub" style="display:block;font-weight:400">換算總評：普通 60、好 70、很好 80、優異 90、傑出 100</small></div>${QI.map(([k,l])=>`<div class="srow q"><span>${l}</span>${qRow(k,(F.q||{})[k],false)}</div>`).join('')}`+(base?`<div class="sub">跟上一杯（${when(base.ts)}）比</div>${REL.map(([k,l])=>`<div class="srow"><span>${l}</span><div class="seg txt">${[[-1,'↓ 少'],[0,'＝'],[1,'↑ 多']].map(o=>`<button type="button" data-act="rel" data-k="${k}" data-v="${o[0]}" class="${F.rel[k]===o[0]?'on':''}">${o[1]}</button>`).join('')}</div></div>`).join('')}`:'<div class="sub">這是這支豆子的第一杯，之後的紀錄會拿它當比較基準。</div>');
