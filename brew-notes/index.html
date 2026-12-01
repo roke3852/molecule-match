@@ -944,7 +944,9 @@ function startBrew({baseId,beanId,editId}={},force){
   drawForm();
 }
 /* 分溫度記風味：切到中溫／常溫時，先帶入上一個溫度記的風味，只要刪掉沒有的、補上新出現的 */
-function carryFlav(k){if(F._edit)return;const i=TEMPS.findIndex(t=>t[0]===k);if(i<1)return;const cur=F.temps[k]=F.temps[k]||{s:{},f:[],n:''};cur.f=cur.f||[];if(cur._fc||cur.f.length)return;
+function carryDesc(k){const i=TEMPS.findIndex(t=>t[0]===k);if(i<1)return;const cur=F.temps[k]=F.temps[k]||{s:{},f:[],n:''};if(cur._dc)return;cur._dc=1;cur.d=cur.d||{};
+  for(let j=i-1;j>=0;j--){const p=F.temps[TEMPS[j][0]];if(p&&p.d)for(const[kk,v]of Object.entries(p.d))if(v&&!cur.d[kk])cur.d[kk]=v}}
+function carryFlav(k){const i=TEMPS.findIndex(t=>t[0]===k);if(i<1)return;const cur=F.temps[k]=F.temps[k]||{s:{},f:[],n:''};cur.f=cur.f||[];if(cur._fc||cur.f.length||(F._edit&&Object.values(cur.s||{}).some(has)&&cur._fc!==undefined))return;
   for(let j=i-1;j>=0;j--){const p=F.temps[TEMPS[j][0]];if(p&&p.f&&p.f.length){cur.f=p.f.slice();cur._fc='carry';cur._from=TEMPS[j][1];return}}}
 /* 記一杯時，填完 TDS／萃取率就直接畫出這杯在金杯圖的位置，跟上一杯、我的目標比，順便給調整方向 */
 function fGoldHtml(){if(!F||!has(F.tds)||!has(F.ey))return '<div class="sub fgh">填好 TDS 和萃取率，這裡會畫出這杯在金杯圖的位置。</div>';
@@ -2535,7 +2537,7 @@ document.addEventListener('click',async ev=>{
     if(a==='saveBrew'){saveBrew();return}
     if(a==='photo'){$('#photo').click();return}
     if(a==='mode')F.mode=v;
-    else if(a==='slot'){F._slot=v;carryFlav(v)}
+    else if(a==='slot'){F._slot=v;carryFlav(v);carryDesc(v)}
     else if(a==='met')F.met=F.met===v?null:v;
     else if(a==='cond'){let c=(F.cond||[]).slice();if(c.includes(v))c=c.filter(x=>x!==v);else c=v==='ok'?['ok']:c.filter(x=>x!=='ok').concat(v);F.cond=c}
     else if(a==='score')F.score=cyc(F.score,+v);
