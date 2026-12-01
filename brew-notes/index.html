@@ -1436,6 +1436,8 @@ function beanTraits(b){
 const RL={vlight:'極淺焙',light:'淺焙',mlight:'中淺焙',medium:'中焙',dark:'中深焙以上'};
 const PL={washed:'水洗',natural:'日曬',honey:'蜜處理',ferment:'特殊發酵',unknown:'處理法未知'};
 /* 第一杯：依豆子 × 器材交叉推算 */
+function parseSteps(txt){return String(txt||'').split(/\n+/).map(l=>l.trim()).map(l=>{const m=l.match(/^(\d{1,2}):(\d{2})\s+(\d+(?:\.\d+)?)\s*(?:g|cc|ml)?\s*[，,、]?\s*(.*)$/i);return m?{t:+m[1]*60+ +m[2],to:+m[3],n:m[4].trim()}:null}).filter(Boolean)}
+const parseEnd=t=>{const a=String(t||'').match(/(\d{1,2}):(\d{2})(?:\s*[-–~～]\s*(\d{1,2}):(\d{2}))?/);return a?[+a[1]*60+ +a[2],a[3]?+a[3]*60+ +a[4]:null]:null};
 function firstRecipe(bean,g,d,k,p,m){
   const tr=beanTraits(bean),why=[];let temp=92,ratio=16,um=0,dose=15,bloomS=40,tl=150,th=180;
   const R={vlight:[2,-30],light:[1,-15],mlight:[0,0],medium:[-2,30],dark:[-4,60]}[tr.roast];temp+=R[0];um+=R[1];
@@ -1469,9 +1471,13 @@ function firstRecipe(bean,g,d,k,p,m){
     if(+m.imm){bloom=Math.round(dose*3);pours=[`0:00 關閥注 ${bloom}g 浸泡`,`${fmtTime(+m.imm)} 開閥，注到 ${water}g`,'之後看情況等滴完或移杯'];tl=+m.imm+70;th=+m.imm+110}
     else{const seg=water/n;pours=[];let t=0;for(let i=0;i<n;i++){pours.push(`${fmtTime(t)} 注到 ${Math.round(seg*(i+1))}g${i?'':'（悶蒸）'}`);t+=i?ea:f1}tl=t+20;th=t+50;bloomS=f1}
     if(bloomS!==f1&&rd!=null&&rd<ws)why.push('還在排氣：第一段可以多等 5 秒');
+    const L=parseSteps(m.steps);if(L.length){const sc=water/(L[L.length-1].to||water);pours=L.map(x=>`${fmtTime(x.t)} 注到 ${Math.round(x.to*sc)}g${x.n?'（'+x.n+'）':''}`);const e=parseEnd(m.end);tl=e?e[0]:L[L.length-1].t+40;th=e&&e[1]?e[1]:tl+15;bloomS=L[1]?L[1].t:40}
+    if(has(m.tW)||has(m.tN)){const nat=['natural','ferment','honey'].includes(tr.proc),t0=nat?(num(m.tN)??num(m.tW)):(num(m.tW)??num(m.tN));if(t0!=null){temp=t0;why.splice(1,0,`手法指定水溫：水洗 ${m.tW??'—'}°C／日曬 ${m.tN??'—'}°C；這支是${nat?'日曬或發酵類':'水洗類'}，用 ${t0}°C`)}}
+    if(m.note)why.push('手法筆記：'+m.note);
   }else if(kind==='immersion'){pours=[`0:00 關閥注到 ${water}g`,'2:00 開閥放流']}
   else{let t=bloomS;stages.forEach((f,i)=>{const to=Math.round(bloom+(water-bloom)*f);pours.push(`${fmtTime(t)} 注到 ${to}g`);t+=/^flat/.test(kind)?20:30})}
-  const base=num(g&&g.base);
+  const mg=m&&g&&m.gid===g.id&&num(m.gval)!=null;if(mg){um-=({'cone-fast':-30,'cone-slow':30,'flat-fast':-10,flat:20}[kind]||0);why.splice(1,0,`以手法的 ${g.name} ${(+m.gval).toFixed(1)} 格為起點（已是這種濾杯的刻度），再依豆子微調`)}
+  const base=mg?num(m.gval):num(g&&g.base);
   return{grind:base!=null?+(base+stepsFor(g,um)).toFixed(decs(g.step??1)):null,um,temp,dose,water,ratio,method,pours:pours.join('\n'),tl,th,why,first:true};
 }
 /* 依沖煮筆記判斷下一杯要怎麼調 */
@@ -2304,7 +2310,9 @@ function drawGear(){
   if(t==='grinder')f=`<div class="grid2">${inp('base','常用刻度（中淺焙水洗、V60、15g）','number')}${inp('step','最小一格','number')}${inp('um','每格約幾 µm','number')}</div><div class="sub">數字越大越粗。不確定 µm 就先用預設，之後會依筆記慢慢修正。</div>`;
   if(t==='dripper'){GF.kind=GF.kind||'cone-fast';f=sel('kind','類型',DK)}
   if(t==='paper'){GF.shape=GF.shape||'cone';GF.speed=GF.speed||'mid';f=`<div class="grid2">${sel('shape','形狀',{cone:'錐形',flat:'平底'})}${sel('speed','流速',PS)}</div>`}
-  if(t==='method'){GF.drippers=GF.drippers||[];f=`<div class="grid2">${inp('dose','粉重 g','number')}${inp('water','總水量 g','number')}${inp('n','注水段數','number')}${inp('first','第一段等幾秒','number')}${inp('each','其他每段幾秒','number')}${inp('imm','關閥浸泡秒數（不是 Switch 填 0）','number')}</div>
+  if(t==='method'){GF.drippers=GF.drippers||[];f=`<div class="grid2">${inp('dose','粉重 g','number')}${inp('water','總水量 g','number')}${inp('n','注水段數','number')}${inp('first','第一段等幾秒','number')}${inp('each','其他每段幾秒','number')}${inp('imm','關閥浸泡秒數（不是 Switch 填 0）','number')}${inp('tW','水洗豆水溫 °C（選填）','number')}${inp('tN','日曬／發酵豆水溫 °C（選填）','number')}${sel('gid','起始刻度用哪台磨豆機（選填）',Object.fromEntries([['','—']].concat(gear('grinder').map(x=>[x.id,x.name]))))}${inp('gval','起始刻度（選填）','number')}${inp('end','流乾時間（選填，例如 1:50-2:00）')}</div>
+    <label class="f">分段注水（選填，一行一段：時間 注到幾 g 說明）<textarea data-g="steps" rows="4" placeholder="0:00 40 悶蒸&#10;0:40 120 中心 2 秒後繞外圈&#10;1:10 200 手法同上">${esc(GF.steps||'')}</textarea></label>
+    <label class="f">手法筆記（選填）<textarea data-g="note" rows="2">${esc(GF.note||'')}</textarea></label>
     <div class="grp">用在哪些濾杯（不選＝全部）</div><div class="chips">${gear('dripper').map(d=>`<button type="button" class="chip ${GF.drippers.includes(d.id)?'on':''}" data-act="gearDr" data-v="${esc(d.id)}">${esc(d.name)}</button>`).join('')}</div>`}
   if(t==='kettle'){GF.flow=GF.flow||'mid';if(GF.tc==null)GF.tc=true;f=`<div class="grid2">${sel('flow','水流',KF)}${sel('tc','可以控溫',{true:'可以',false:'不行'})}</div>`}
   openSheet(`<div class="sheet-head"><b>${GF._edit?'編輯':'新增'}${GT[t]}</b><button class="btn sm" data-act="close">取消</button></div><div class="sheet-body">
@@ -2314,7 +2322,7 @@ function drawGear(){
 }
 async function saveGear(){
   if(!String(GF.name||'').trim()){toast('請填名稱');return}
-  const g={...GF};delete g._edit;delete g._msg;['base','step','um','dose','water','n','first','each','imm','skin'].forEach(k=>{if(k in g)g[k]=num(g[k])});if('tc' in g)g.tc=String(g.tc)==='true';
+  const g={...GF};delete g._edit;delete g._msg;['base','step','um','dose','water','n','first','each','imm','skin','tW','tN','gval'].forEach(k=>{if(k in g)g[k]=num(g[k])});if('tc' in g)g.tc=String(g.tc)==='true';
   try{await store.save('gear',g);closeSheet();toast('已儲存')}catch(e){toast('儲存失敗，請再試一次')}
 }
 
