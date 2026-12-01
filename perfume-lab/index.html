@@ -214,7 +214,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:24px 0 8px}
   <div class="grid2" id="acc"></div>
 </section>
 
-<footer>Made by <b>Jim Lu</b> · <span id="ver">v1.4</span></footer>
+<footer>Made by <b>Jim Lu</b> · <span id="ver">v1.5</span></footer>
 
 <div class="sheet" id="sheet"><div class="in">
   <div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0">加入原料</h3><span class="sp"></span><button class="btn" id="closeSheet">完成</button></div>
@@ -454,7 +454,18 @@ $('#acc').innerHTML=A.map((a,i)=>`<div class="panel"><h3>${a[0]}</h3><p style="m
 $('#acc').onclick=e=>{const b=e.target.closest('[data-pi]');if(!b)return;R=clean({...P[b.dataset.pi][1]});zi=PZ[b.dataset.pi];$('#style').value=zi;render();location.hash='lab';toast(`已載入「${P[b.dataset.pi][0]}」`)};
 // 分頁
 const views=['lab','ch','learn','lib','acc'];
-function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'lab';views.forEach(x=>$('#v-'+x).classList.toggle('on',x==v));document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v==v));if(v=='lib')renderLib();if(v=='ch')renderCh();if(v=='lab')requestAnimationFrame(()=>{draw();drawBZ()});scrollTo(0,0)}
+let VIEW=null,BACK=null;const VHIST=[];
+function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'lab';if(v===VIEW)return;if(VIEW&&!BACK){VHIST.push({v:VIEW,y:scrollY});if(VHIST.length>20)VHIST.shift()}const back=BACK;BACK=null;VIEW=v;$('#sheet').classList.remove('on');$('#resSheet').classList.remove('on');views.forEach(x=>$('#v-'+x).classList.toggle('on',x==v));document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v==v));if(v=='lib')renderLib();if(v=='ch')renderCh();if(v=='lab')requestAnimationFrame(()=>{draw();drawBZ()});const y=back?back.y:0;scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y));setTimeout(()=>scrollTo(0,y),120)}
+/* 由左往右滑＝上一步 */
+{let sx=0,sy=0,st=0,ok=false;
+ const back=()=>{if($('#resSheet').classList.contains('on')){$('#resSheet').classList.remove('on');return 1}
+  if($('#sheet').classList.contains('on')){$('#sheet').classList.remove('on');return 1}
+  if(VHIST.length){BACK=VHIST.pop();location.hash=BACK.v;return 1}return 0};
+ document.addEventListener('touchstart',e=>{const t=e.touches[0];ok=e.touches.length===1&&!e.target.closest('textarea,input,select,.chips,.fig,[data-noswipe]');
+  let el=e.target;while(ok&&el&&el!==document.body){if(el.scrollWidth>el.clientWidth+4&&/auto|scroll/.test(getComputedStyle(el).overflowX)){ok=false;break}el=el.parentElement}
+  sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
+ document.addEventListener('touchend',e=>{if(!ok)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+  if(dx>70&&Math.abs(dy)<Math.min(60,dx*.6)&&Date.now()-st<700&&back())toast('↩ 上一步')},{passive:true});}
 addEventListener('hashchange',route);
 $('#share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href.split('#')[0]);toast('已複製連結')}catch(e){toast('無法複製，請從網址列複製')}};
 
