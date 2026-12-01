@@ -6,6 +6,7 @@
 <meta name="author" content="Jim Lu">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>沖煮筆記</title><style>.nxc{border-color:#e8b04a!important;margin:8px 0}.nxb{margin-top:8px}.nxb ul{margin:4px 0 0;padding-left:20px}.nxb li{margin:2px 0}.fgold .lmap{max-height:260px}.fgh{margin-top:6px}.carryn{color:var(--accent);margin:-2px 0 6px}.snl{margin:2px 0}.snl b{color:#c79bdc}.sni{display:flex;flex-wrap:wrap;gap:6px}.sni .chip b{color:#c79bdc;margin-right:2px}.snh{display:flex;flex-direction:column;gap:6px}.snr{display:grid;grid-template-columns:4.5em 60px auto 1fr auto;gap:6px;align-items:center;font-size:13px}.snr .sub{grid-column:2/-1}.snbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.snbar i{display:block;height:100%;background:#c79bdc}.goalc{border-color:#5ec98c!important;margin:8px 0}.lmap .gpick{cursor:crosshair}.sdesc{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:13.5px;margin-bottom:4px}.sdesc b{font-weight:600;color:var(--muted);font-size:12.5px}
+.heat .hc.inh{opacity:.45;font-weight:500}.hleg i.inhk{opacity:.45}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -714,7 +715,8 @@ function brewTotal(b){
   {const qt=qualTotal(b);if(qt)return qt}
   const hasAny=TEMPS.some(([t])=>b.temps&&b.temps[t]&&Object.keys(b.temps[t].s||{}).length);if(!hasAny)return null;
   const c=scoreCfg(),M=medians();let got=0,all=0,sum=0,ws=0;const per={};
-  for(const[t]of TEMPS){const s=b.temps?.[t]?.s||{},v=k=>{all++;if(has(s[k])){got++;return+s[k]}return M[t][k]};
+  const hs=b.temps?.hot?.s||{};
+  for(const[t]of TEMPS){const s=b.temps?.[t]?.s||{},inh=t!=='hot'&&Object.keys(s).length,v=k=>{all++;if(has(s[k])){got++;return+s[k]}if(inh&&has(hs[k])){got++;return+hs[k]}return M[t][k]};
     const fa=v('fa'),ra=v('ra'),acid=v('acid'),sweet=v('sweet'),bitter=v('bitter'),body=v('body'),astr=v('astr'),hg=v('huigan');
     const p={aroma:Math.min(1,((fa+ra)/2)/c.aromaFull),sweet:sweet/5,balance:1-Math.min(1,Math.abs(acid-(sweet+.25))/2),clean:1-Math.min(1,(bitter+.7*astr)/3),body:Math.min(1,body/c.bodyIdeal),finish:Math.min(1,hg/c.finishFull)};
     let a=0,w=0;for(const k in c.wA){a+=c.wA[k]*p[k];w+=c.wA[k]}per[t]=Math.round(a/w*100);sum+=c.wT[t]*per[t];ws+=c.wT[t]}
@@ -813,8 +815,11 @@ const AROM=[['bean','豆香'],['grnd','乾香'],['wet','濕香'],['pot','壺香'
 const TRANGE={hot:'約 60–70°C',warm:'約 45–55°C',room:'約 25–35°C'};
 const NEGK=new Set(['bitter','astr','fin_bitter','fin_astr']);
 function sensGrid(b){const T=TEMPS.filter(t=>{const x=b.temps?.[t[0]];return x&&(Object.values(x.s||{}).some(has)||Object.values(x.q||{}).some(has)||(x.f||[]).length||x.n||Object.keys(x.d||{}).length)});
-  const cell=(k,v)=>{if(!has(v))return'<td class="hc na">–</td>';const a=Math.max(0,Math.min(5,+v))/5;return `<td class="hc ${NEGK.has(k)?'neg':'pos'}${a>=.6?' hi':''}" style="--a:${(0.1+a*0.85).toFixed(2)}">${v}</td>`};
-  const qc=v=>{if(!has(v))return'<td class="hc na">–</td>';const a=(+v+1)/3;return `<td class="hc ${+v<0?'neg':'qual'}${a>=.6?' hi':''}" style="--a:${(0.12+Math.abs(+v<0?(-v):a)*0.85).toFixed(2)}" title="${qWord(+v)}">${+v>0?'+'+v:v}</td>`};
+  const tHas=t=>{const x=b.temps[t];return Object.values(x.s||{}).some(has)||Object.values(x.q||{}).some(has)};
+  const inhS=(t,k)=>t!=='hot'&&tHas(t)&&b.temps.hot&&has(b.temps.hot.s?.[k])?b.temps.hot.s[k]:null,inhQ=(t,k)=>t!=='hot'&&tHas(t)&&b.temps.hot&&has(b.temps.hot.q?.[k])?b.temps.hot.q[k]:null;
+  let anyInh=false;
+  const cell=(k,v,iv)=>{if(!has(v)&&has(iv)){anyInh=true;return cell(k,iv).replace('class="hc ','class="hc inh ')}if(!has(v))return'<td class="hc na">–</td>';const a=Math.max(0,Math.min(5,+v))/5;return `<td class="hc ${NEGK.has(k)?'neg':'pos'}${a>=.6?' hi':''}" style="--a:${(0.1+a*0.85).toFixed(2)}">${v}</td>`};
+  const qc=(v,iv)=>{if(!has(v)&&has(iv)){anyInh=true;return qc(iv).replace('class="hc ','class="hc inh ')}if(!has(v))return'<td class="hc na">–</td>';const a=(+v+1)/3;return `<td class="hc ${+v<0?'neg':'qual'}${a>=.6?' hi':''}" style="--a:${(0.12+Math.abs(+v<0?(-v):a)*0.85).toFixed(2)}" title="${qWord(+v)}">${+v>0?'+'+v:v}</td>`};
   const hasQ=k=>T.some(t=>has(b.temps[t[0]].q?.[k])),hasS=k=>T.some(t=>has(b.temps[t[0]].s?.[k]));
   const QLB={q_flavor:'香氣質',q_acid:'酸質',q_sweet:'甜質',q_mouth:'口感質',q_fin:'餘韻質',q_bal:'平衡',q_clar:'清晰度',q_clean:'乾淨度'};
   const QAT={嗅覺:{ra:['q_flavor']},味覺:{acid:['q_acid'],sweet:['q_sweet']},觸覺:{astr:['q_mouth']},後韻:{fin_astr:['q_fin']},整體:{overall:['q_bal','q_clar','q_clean']}};
@@ -823,7 +828,7 @@ function sensGrid(b){const T=TEMPS.filter(t=>{const x=b.temps?.[t[0]];return x&&
     for(const[k,l]of items){if(hasS(k))L.push({k,l});for(const q of at[k]||[])if(hasQ(q)){L.push({q,l:QLB[q]});used.add(q)}}
     if(g==='整體')for(const[q]of QI)if(!used.has(q)&&hasQ(q)){L.push({q,l:QLB[q]||QL[q]});used.add(q)}
     if(!L.length)continue;
-    L.forEach((r,i)=>{rows+=`<tr class="${i===0?'g0':''}${r.q?' qrow':''}">${i===0?`<th class="hg" rowspan="${L.length}">${{嗅覺:'嗅',味覺:'味',觸覺:'觸',後韻:'韻',整體:'總'}[g]||g[0]}</th>`:''}<th class="hl">${r.l}</th>${T.map(t=>r.q?qc(b.temps[t[0]].q?.[r.q]):cell(r.k,b.temps[t[0]].s?.[r.k])).join('')}</tr>`})}
+    L.forEach((r,i)=>{rows+=`<tr class="${i===0?'g0':''}${r.q?' qrow':''}">${i===0?`<th class="hg" rowspan="${L.length}">${{嗅覺:'嗅',味覺:'味',觸覺:'觸',後韻:'韻',整體:'總'}[g]||g[0]}</th>`:''}<th class="hl">${r.l}</th>${T.map(t=>r.q?qc(b.temps[t[0]].q?.[r.q],inhQ(t[0],r.q)):cell(r.k,b.temps[t[0]].s?.[r.k],inhS(t[0],r.k))).join('')}</tr>`})}
   const qits=QI.filter(([k])=>hasQ(k));
   const qq=b.q&&QI.filter(([k])=>has(b.q[k]));
   const qH=qq&&qq.length?`<table class="heat"><tbody>${qq.map(([k,l],i)=>`<tr>${i===0?`<th class="hg" rowspan="${qq.length}">質</th>`:''}<th class="hl">${l}</th>${qc(b.q[k])}<td class="sub" style="padding-left:6px">${qWord(+b.q[k])}</td></tr>`).join('')}</tbody></table>`:'';
@@ -832,7 +837,7 @@ function sensGrid(b){const T=TEMPS.filter(t=>{const x=b.temps?.[t[0]];return x&&
   const arH=ar.length||b.dry||b.aromN?`<div class="aromd">${ar.length?`<table class="heat"><tr><th class="hg" style="width:26px">香</th>${ar.map(([k,l])=>`<th class="hl" style="width:auto;text-align:right">${l}</th>${cell(k,b.arom[k])}`).join('')}</tr></table>`:''}${b.aromN?AROM.filter(([k])=>b.aromN[k]).map(([k,l])=>`<div class="sub" style="margin:2px 0"><b>${l}</b>　${esc(b.aromN[k])}</div>`).join(''):b.dry?`<div class="sub" style="margin:2px 0 6px">${esc(b.dry)}</div>`:''}</div>`:'';
   if(!rows&&!arH&&!notes&&!qH)return'';
   return `<fieldset><legend>感官</legend>${arH}${qH}${rows?`<table class="heat"><thead><tr><th></th><th></th>${T.map(t=>`<th>${t[1]}<small class="trg">${TRANGE[t[0]].replace('約 ','')}</small></th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
-    <div class="hleg"><span><i class="pos" style="--a:.95"></i>甜、香、酸、厚、甘：越深越強</span><span><i class="neg" style="--a:.95"></i>苦、澀：越深越強</span>${qits.length?'<span><i class="qual" style="--a:.95"></i>品質：越深越好</span>':''}</div>`:''}${notes}</fieldset>`}
+    <div class="hleg"><span><i class="pos" style="--a:.95"></i>甜、香、酸、厚、甘：越深越強</span><span><i class="neg" style="--a:.95"></i>苦、澀：越深越強</span>${anyInh?'<span><i class="pos inhk" style="--a:.95"></i>淡色＝沒調整，沿用高溫</span>':''}${qits.length?'<span><i class="qual" style="--a:.95"></i>品質：越深越好</span>':''}</div>`:''}${notes}</fieldset>`}
 function detail(id){
   const b=brewById(id);if(!b)return;const bean=beanById(b.beanId);
   const temps=sensGrid(b);
