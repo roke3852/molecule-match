@@ -61,7 +61,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;p
 .pyr{display:grid;gap:6px;max-width:520px;margin:12px auto}
 .pyr div{margin:0 auto;padding:12px;border-radius:10px;color:#fff;text-align:center;font-size:15px}
 ol.steps{padding-left:1.3em}ol.steps li{margin-bottom:8px}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:9}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:9}
 nav.tabs a{min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;color:var(--mute);text-decoration:none;gap:2px}
 nav.tabs a svg{width:22px;height:22px}
 nav.tabs a.on{color:var(--amberD);font-weight:700}
@@ -75,6 +75,14 @@ nav.tabs a.on{color:var(--amberD);font-weight:700}
 .ltabs button[data-l=all].on{background:var(--ink);color:var(--bg)}
 .ltabs small{font-size:12px;opacity:.85}
 .sheet .in{background:var(--bg);width:min(720px,100%);max-height:86vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.chbar{border:2px solid var(--amber);background:light-dark(#fff8ec,#2a1f12);border-radius:18px;padding:14px 16px;margin-bottom:12px}
+.chbar .who{font-size:14px;color:var(--mute)}.chbar blockquote{margin:6px 0 10px;font-size:16px;line-height:1.6}
+.cond{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px;font-size:15px}
+.cond li{display:flex;gap:8px;align-items:flex-start}.cond b{flex:none;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;color:#fff;background:var(--line);margin-top:2px}
+.cond li.ok b{background:#3f9a5a}.cond li.no b{background:var(--rose)}
+.lv{display:flex;gap:12px;align-items:center}.lv .no{font-family:"Noto Serif TC",serif;font-size:28px;color:var(--amberD);width:42px;text-align:center;flex:none}
+.lv.lock{opacity:.5}.stars{color:var(--amber);letter-spacing:2px;white-space:nowrap}
+.score{font-family:"Noto Serif TC",serif;font-size:clamp(48px,14vw,72px);line-height:1;color:var(--amberD);text-align:center}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30}
 .toast.on{opacity:1}
 footer{text-align:center;color:var(--mute);font-size:13px;padding:24px 0 8px}
@@ -92,6 +100,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:24px 0 8px}
 
 <!-- 實驗室 -->
 <section class="view band" id="v-lab">
+  <div id="chBar"></div>
   <div class="chips" id="presets"></div>
   <div class="stage">
     <div class="bottle">
@@ -147,6 +156,13 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:24px 0 8px}
   </div>
 </section>
 
+<!-- 挑戰 -->
+<section class="view band" id="v-ch">
+  <h2 style="margin-top:0">調香師挑戰</h2>
+  <p>客人上門給你一段描述（brief），在限制條件下調出符合的香水。交件後依「平衡區、客人條件、原料用量」打分，60 分過關、解鎖下一關。</p>
+  <div class="grid2" id="chList"></div>
+</section>
+
 <!-- 原理 -->
 <section class="view band" id="v-learn">
   <h2>香水＝香精＋酒精＋一點水</h2>
@@ -198,7 +214,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:24px 0 8px}
   <div class="grid2" id="acc"></div>
 </section>
 
-<footer>Made by <b>Jim Lu</b> · <span id="ver">v1.3</span></footer>
+<footer>Made by <b>Jim Lu</b> · <span id="ver">v1.4</span></footer>
 
 <div class="sheet" id="sheet"><div class="in">
   <div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0">加入原料</h3><span class="sp"></span><button class="btn" id="closeSheet">完成</button></div>
@@ -206,13 +222,15 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:24px 0 8px}
   <input class="search" id="q2" placeholder="搜尋原料（會找全部三層）" style="margin:0 0 6px">
   <div id="pick"></div>
 </div></div>
+<div class="sheet" id="resSheet"><div class="in" id="res"></div></div>
 <div class="toast" id="toast"></div>
 
 <nav class="tabs">
   <a href="#lab" data-v="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3h6M10 3v6L5 19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2L14 9V3"/></svg>實驗室</a>
+  <a href="#ch" data-v="ch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/></svg>挑戰</a>
   <a href="#learn" data-v="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 3 20h18z"/><path d="M7 13h10M9.5 8.5h5"/></svg>原理</a>
   <a href="#lib" data-v="lib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="8" width="6" height="12" rx="2"/><rect x="14" y="5" width="6" height="15" rx="2"/><path d="M6 8V5h2v3M16 5V3h2v2"/></svg>香料庫</a>
-  <a href="#acc" data-v="acc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg>經典香型</a>
+  <a href="#acc" data-v="acc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg>香型</a>
 </nav>
 
 <script>
@@ -237,7 +255,7 @@ const M=[
 ['hed','Hedione 二氫茉莉酮酸甲酯','Hedione','flo','m',4,2,'合成',40,'透明、空氣感的茉莉，本身很淡卻讓整瓶香水更有擴散與光感，可大量使用。'],
 ['ind','吲哚','Indole','flo','m',4,5,'合成',.5,'高濃度像動物氣味，極微量時讓白花更真實、更性感。'],
 ['rose','玫瑰','Rose','flo','m',3,4,'天然',15,'豐盈、帶蜂蜜與香料感的經典花香。'],
-['ger','天竺葵','Geranium','flo','m',2.5,3,'天然',12,'玫瑰般又帶薄荷綠意，馥奇調與男香的常見中段。'],
+['ger','天竺葵','Geranium','flo','m',2.5,3,'天然',15,'玫瑰般又帶薄荷綠意，馥奇調與男香的常見中段。'],
 ['pea','苯乙醇','Phenylethyl alcohol','flo','m',2.5,2,'合成',20,'柔和的玫瑰花瓣味，是玫瑰香型的骨架。'],
 ['ylg','依蘭','Ylang-ylang','flo','m',3,4,'天然',8,'香蕉、奶油般的熱帶白花，Chanel No.5 的重要成分之一。'],
 ['iris','鳶尾','Orris / Iris','flo','m',5,3,'天然',8,'粉感、胡蘿蔔、紫羅蘭，極昂貴的根部萃取。'],
@@ -289,13 +307,32 @@ const A=[
 const Z=[['通用',15,30,30,50],['古龍水',45,70,10,25],['柑苔調',20,35,35,50],['馥奇調',25,45,35,50],['醛香花香',15,30,25,40],['東方琥珀',10,25,45,65],['海洋清新',25,40,25,40],['美食調',10,20,45,65],['木質調',10,25,45,60]];
 const PZ=[1,8,2,3,5,6,4,7];
 let zi=0;
+// 每滴成本（1 便宜～5 昂貴）
+const COST={jas:5,rose:4,iris:5,oud:5,ner:4,sdl:4,ylg:3,lab:3,vet:3,pat:2,berg:2,oak:3,gal:3,card:3,benz:2,cash:2,ambx:2};
+const cost=id=>COST[id]||1;
+// 關卡：z 平衡區、c 濃度、k 條件
+// 條件：['fam',家族,最低%] ['lay',層,最低%] ['has',id] ['pct',id,最低%] ['maxN',數量] ['ban',家族] ['cost',平均每滴成本上限] ['life',最少h,最多h] ['famMax',家族,最高%]
+const LV=[
+['清晨的古龍水','晨跑完要上班的工程師','「想要剛洗完澡那種清爽，噴完一兩個小時淡掉也沒關係，不要花香太重。」',1,0,[['fam','cit',35],['maxN',6],['famMax','flo',15]]],
+['不要斷層','剛入門的香水愛好者','「我買過一瓶，開場很好聞，半小時後突然什麼都沒了。幫我做一瓶從頭到尾都順的。」',0,1,[['lay','m',25],['life',3,8],['maxN',8]]],
+['茉莉，但不要太女性','喜歡木質調的男生','「我喜歡茉莉，但不要太甜、太女性。偏木頭一點，上班擦剛好。」',8,2,[['fam','flo',20],['fam','wod',30],['ban','fru'],['ban','gou']]],
+['預算有限的花束','開小花店的老闆','「想做一瓶店裡用的花香，要有亮晶晶的感覺，但預算真的不多。」',4,1,[['fam','flo',35],['has','c12'],['cost',2.2]]],
+['向 1917 致敬','香水收藏家','「做一瓶經典柑苔調：佛手柑、橡木苔、廣藿香一個都不能少，但橡木苔別超量。」',2,2,[['has','berg'],['has','oak'],['has','pat'],['fam','moss',1]]],
+['只准用 5 種','調香老師的隨堂考','「只給你 5 種原料，做出一瓶像樣的馥奇調。」',3,1,[['maxN',5],['has','lav'],['has','tonk']]],
+['冬天的琥珀','怕冷的上班族','「冬天想要一整天都暖暖的，最好隔天圍巾上還聞得到。」',5,3,[['fam','amb',25],['life',10,99]]],
+['夏天的海邊','衝浪店老闆','「要有海風，但不要甜，夏天流汗也不膩。」',6,1,[['has','cal'],['famMax','gou',0],['famMax','amb',15],['life',2,8]]],
+['甜點店的招牌香','甜點店老闆','「想要一進門就讓人肚子餓的香味，但不能像廉價糖果。」',7,2,[['fam','gou',30],['has','emal'],['fam','wod',8]]],
+['極簡大劑量','概念店主理人','「我要一瓶極簡的香水，主角是 Iso E Super，其他越少越好。」',8,2,[['pct','iso',35],['maxN',4]]]
+].map(a=>({n:a[0],who:a[1],q:a[2],z:a[3],c:a[4],k:a[5]}));
+let CH=null,stash=null,best={};
+try{best=JSON.parse(localStorage.getItem('pl-ch')||'{}')}catch(e){}
 const $=s=>document.querySelector(s);
 let R={},conc=1;
 try{const s=JSON.parse(localStorage.getItem('pl-r')||'null');if(s){R=s.r||{};conc=s.c??1;zi=s.z??0}}catch(e){}
 if(!Object.keys(R).length)R={...P[1][1]};
 const clean=o=>Object.fromEntries(Object.entries(o).filter(([k,v])=>byId[k]&&v>0));
 R=clean(R);
-const persist=()=>{try{localStorage.setItem('pl-r',JSON.stringify({r:R,c:conc,z:zi}))}catch(e){}};
+const persist=()=>{if(CH!=null)return;try{localStorage.setItem('pl-r',JSON.stringify({r:R,c:conc,z:zi}))}catch(e){}};
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1600)};
 const intensity=t=>{const o={t:0,m:0,b:0};for(const[k,v]of Object.entries(R)){const m=byId[k];o[m.l]+=v*m.imp*Math.exp(-t/m.tau)}return o};
 const calc=()=>{
@@ -366,7 +403,7 @@ function advice(c){
 }
 function render(){
   R=clean(R);const c=calc();bottle(c);draw();drawBZ();advice(c);persist();
-  $('#k-n').textContent=`${Object.keys(R).length}／${c.tot}`;
+  renderBar();$('#k-n').textContent=`${Object.keys(R).length}／${c.tot}`;
   $('#k-long').textContent=c.tot?`${c.lt.toFixed(1)}h`:'–';
   const fs=Object.entries(c.fam).sort((a,b)=>b[1]-a[1]);
   $('#k-fam').textContent=fs[0]?F[fs[0][0]][0]:'–';
@@ -416,11 +453,61 @@ $('#concTbl').innerHTML=C.map((c,i)=>`<tr><td>${c[0]}</td><td class="n">${CR[i]}
 $('#acc').innerHTML=A.map((a,i)=>`<div class="panel"><h3>${a[0]}</h3><p style="margin:4px 0 10px">${a[1]}</p><div style="display:flex;height:14px;border-radius:7px;overflow:hidden">${['t','m','b'].map(k=>`<i style="width:${a[2][k]}%;background:${L[k][1]}"></i>`).join('')}</div><div class="note" style="display:flex;justify-content:space-between;margin:4px 0 10px"><span>前 ${a[2].t}%</span><span>中 ${a[2].m}%</span><span>後 ${a[2].b}%</span></div><button class="btn pri" data-pi="${a[3]}">在實驗室試配</button></div>`).join('');
 $('#acc').onclick=e=>{const b=e.target.closest('[data-pi]');if(!b)return;R=clean({...P[b.dataset.pi][1]});zi=PZ[b.dataset.pi];$('#style').value=zi;render();location.hash='lab';toast(`已載入「${P[b.dataset.pi][0]}」`)};
 // 分頁
-const views=['lab','learn','lib','acc'];
-function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'lab';views.forEach(x=>$('#v-'+x).classList.toggle('on',x==v));document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v==v));if(v=='lib')renderLib();if(v=='lab')requestAnimationFrame(()=>{draw();drawBZ()});scrollTo(0,0)}
+const views=['lab','ch','learn','lib','acc'];
+function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'lab';views.forEach(x=>$('#v-'+x).classList.toggle('on',x==v));document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v==v));if(v=='lib')renderLib();if(v=='ch')renderCh();if(v=='lab')requestAnimationFrame(()=>{draw();drawBZ()});scrollTo(0,0)}
 addEventListener('hashchange',route);
 $('#share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href.split('#')[0]);toast('已複製連結')}catch(e){toast('無法複製，請從網址列複製')}};
-render();renderSaved();route();
+
+function condCheck(k,c){const pc=id=>c.tot?(R[id]||0)/c.tot*100:0,fp=f=>c.tot?(c.fam[f]||0)/c.tot*100:0,n=Object.keys(R).length;
+  const avg=c.tot?Object.entries(R).reduce((a,[id,v])=>a+v*cost(id),0)/c.tot:0;
+  switch(k[0]){
+  case'fam':return[fp(k[1])>=k[2],k[2]<=1?`要用到${F[k[1]][0]}`:`${F[k[1]][0]}至少 ${k[2]}%（目前 ${Math.round(fp(k[1]))}%）`];
+  case'famMax':return[fp(k[1])<=k[2],k[2]==0?`不能用${F[k[1]][0]}`:`${F[k[1]][0]}最多 ${k[2]}%（目前 ${Math.round(fp(k[1]))}%）`];
+  case'lay':return[c.tot&&c.lay[k[1]]/c.tot*100>=k[2],`${L[k[1]][0]}至少 ${k[2]}%（目前 ${c.tot?Math.round(c.lay[k[1]]/c.tot*100):0}%）`];
+  case'has':return[!!R[k[1]],`必須用${byId[k[1]].n}`];
+  case'pct':return[pc(k[1])>=k[2],`${byId[k[1]].n}至少 ${k[2]}%（目前 ${Math.round(pc(k[1]))}%）`];
+  case'maxN':return[n>0&&n<=k[1],`原料最多 ${k[1]} 種（目前 ${n} 種）`];
+  case'ban':return[!c.fam[k[1]],`不能用${F[k[1]][0]}`];
+  case'cost':return[c.tot&&avg<=k[1],`平均每滴成本 ≤ ${k[1]}（目前 ${avg.toFixed(1)}）`];
+  case'life':return[c.lt>=k[1]&&c.lt<=k[2],k[2]>=99?`留香至少 ${k[1]} 小時（目前 ${c.lt.toFixed(1)}h）`:`留香 ${k[1]}–${k[2]} 小時（目前 ${c.lt.toFixed(1)}h）`];}}
+function grade(){const c=calc(),lv=LV[CH],z=Z[lv.z];if(!c.tot)return{sc:0,ck:[],zs:0,over:[],c};
+  const t=c.lay.t/c.tot*100,b=c.lay.b/c.tot*100,dx=Math.max(0,z[1]-t,t-z[2]),dy=Math.max(0,z[3]-b,b-z[4]),d=Math.hypot(dx,dy);
+  const zs=Math.round(30*Math.max(0,1-d/15));
+  const ck=lv.k.map(k=>condCheck(k,c));const cs=Math.round(50*ck.filter(x=>x[0]).length/ck.length);
+  const over=Object.entries(R).filter(([id,v])=>v/c.tot*100>byId[id].max).map(([id])=>byId[id].n);
+  const mid=c.lay.m/c.tot*100,gap=mid<10?10:0;
+  const os=Math.max(0,20-over.length*10-gap);
+  return{sc:zs+cs+os,ck,zs,cs,os,over,gap,c,allOk:ck.every(x=>x[0])};}
+const starOf=s=>s>=92?3:s>=80?2:s>=60?1:0;
+function renderBar(){const el=$('#chBar');document.querySelectorAll('#presets,#style,#conc').forEach(e=>{if(e.id=='presets')e.style.display=CH==null?'':'none';else e.disabled=CH!=null});
+  if(CH==null){el.innerHTML='';return}
+  const lv=LV[CH],g=grade();
+  el.innerHTML=`<div class="chbar"><div style="display:flex;gap:8px;align-items:center"><h3 style="margin:0">第 ${CH+1} 關・${lv.n}</h3><span class="sp"></span><span class="stars">${'★'.repeat(starOf(best[CH]||0))}</span></div>
+  <div class="who">客人：${lv.who}・目標：${Z[lv.z][0]}・${C[lv.c][0]}</div><blockquote>${lv.q}</blockquote>
+  <ul class="cond">${lv.k.map((k,i)=>{const r=g.ck[i]||condCheck(k,g.c);return`<li class="${r[0]?'ok':'no'}"><b>${r[0]?'✓':'·'}</b><span>${r[1]}</span></li>`}).join('')}
+  <li class="${g.zs>=30?'ok':'no'}"><b>${g.zs>=30?'✓':'·'}</b><span>落在「${Z[lv.z][0]}」平衡區（看下方平衡區圖）</span></li></ul>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="submit">交件</button><button class="btn" id="quit">離開挑戰</button><span class="note" style="align-self:center">目前預估 ${g.sc} 分</span></div></div>`;
+  $('#submit').onclick=submit;$('#quit').onclick=quit;}
+function startCh(i){if(CH==null)stash={r:{...R},c:conc,z:zi};CH=i;const lv=LV[i];R={};conc=lv.c;zi=lv.z;$('#conc').value=conc;$('#style').value=zi;location.hash='lab';render();toast('挑戰開始：先看客人的需求')}
+function quit(){CH=null;if(stash){R=stash.r;conc=stash.c;zi=stash.z;$('#conc').value=conc;$('#style').value=zi;stash=null}render();renderCh()}
+function submit(){const g=grade();if(!g.c.tot){toast('還沒加任何原料');return}
+  const pass=g.sc>=60&&g.allOk,st=pass?starOf(g.sc):0;if(pass&&g.sc>(best[CH]||0)){best[CH]=g.sc;try{localStorage.setItem('pl-ch',JSON.stringify(best))}catch(e){}}
+  const lv=LV[CH],say=!pass?(g.allOk?'嗯……比例還不太對，再調調看？':'這跟我說的不太一樣耶，再看一下我的需求？'):st==3?'就是這個味道！我要訂十瓶。':st==2?'很不錯，幾乎是我想像的樣子。':'可以，但感覺還能更好。';
+  $('#res').innerHTML=`<div class="score">${g.sc}</div><div class="stars" style="text-align:center;font-size:28px">${'★'.repeat(st)}${'☆'.repeat(3-st)}</div>
+  <p style="text-align:center;margin:6px 0 14px"><b>${pass?'過關':'未過關'}</b>・${lv.who}：「${say}」</p>
+  <table><tbody><tr><td>平衡區</td><td class="n">${g.zs} / 30</td></tr><tr><td>客人條件（${g.ck.filter(x=>x[0]).length}/${g.ck.length}）</td><td class="n">${g.cs} / 50</td></tr><tr><td>用量與交接</td><td class="n">${g.os} / 20</td></tr></tbody></table>
+  <ul class="advice">${g.ck.filter(x=>!x[0]).map(x=>`<li class="warn">沒達成：${x[1]}</li>`).join('')}${g.over.map(n=>`<li class="warn">${n}超過常用上限，扣 10 分</li>`).join('')}${g.gap?'<li class="warn">中調不到 10%，前後調會斷層，扣 10 分</li>':''}${g.zs<30?`<li class="warn">還沒完全落在${Z[lv.z][0]}平衡區</li>`:''}</ul>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn" id="again">繼續調整</button>${pass&&CH<LV.length-1?'<button class="btn pri" id="next">下一關</button>':''}<button class="btn" id="toList">回關卡列表</button></div>`;
+  $('#resSheet').classList.add('on');
+  $('#again').onclick=()=>$('#resSheet').classList.remove('on');
+  if($('#next'))$('#next').onclick=()=>{$('#resSheet').classList.remove('on');startCh(CH+1)};
+  $('#toList').onclick=()=>{$('#resSheet').classList.remove('on');quit();location.hash='ch'};}
+function renderCh(){$('#chList').innerHTML=LV.map((lv,i)=>{const lock=i>0&&!(best[i-1]>=60),b=best[i]||0;
+  return`<div class="panel lv ${lock?'lock':''}"><div class="no">${i+1}</div><div style="flex:1"><h3 style="margin:0">${lv.n}</h3><div class="note">${lv.who}・${Z[lv.z][0]}</div><div class="stars">${'★'.repeat(starOf(b))}${'☆'.repeat(3-starOf(b))}${b?` <span class="note">最佳 ${b} 分</span>`:''}</div></div>
+  <button class="btn ${lock?'':'pri'}" data-ch="${i}" ${lock?'disabled':''}>${lock?'未解鎖':b?'再挑戰':'開始'}</button></div>`}).join('')}
+$('#chList').onclick=e=>{const b=e.target.closest('[data-ch]');if(b&&!b.disabled)startCh(+b.dataset.ch)};
+window.__pl={set:r=>{R=r;render()},grade:()=>grade(),start:startCh};
+render();renderSaved();renderCh();route();
 }
 </script>
 <script>/*offline*/if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});</script>
