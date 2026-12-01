@@ -118,6 +118,14 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:24px 0 8px}
     </div>
   </div>
 
+  <div class="panel" style="margin-top:14px">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">平衡區</h3><span class="sp"></span><select id="style" aria-label="目標香型"></select></div>
+    <p class="note" style="margin:4px 0 0">像咖啡的金盃圖：橫軸前調、縱軸後調，剩下的就是中調（粉紅斜帶＝中調不到 10%，容易斷層）。點點落在色塊裡，代表比例符合這種香型的常見範圍。</p>
+    <div class="fig" id="bz" style="min-height:300px"><svg id="bzs"></svg></div>
+    <div id="bzMsg" class="advice" style="margin-top:6px"></div>
+    <p class="note">參考區是整理自調香教學的經驗範圍，不是業界標準；真正的「合格」還是要靠分時段聞香。</p>
+  </div>
+
   <div class="grid2" style="margin-top:14px">
     <div class="panel">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">我的配方</h3><span class="sp"></span><button class="btn" id="clear">清空</button><button class="btn pri" id="addBtn">＋ 加原料</button></div>
@@ -190,7 +198,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:24px 0 8px}
   <div class="grid2" id="acc"></div>
 </section>
 
-<footer>Made by <b>Jim Lu</b> · <span id="ver">v1.2</span></footer>
+<footer>Made by <b>Jim Lu</b> · <span id="ver">v1.3</span></footer>
 
 <div class="sheet" id="sheet"><div class="in">
   <div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0">加入原料</h3><span class="sp"></span><button class="btn" id="closeSheet">完成</button></div>
@@ -277,13 +285,17 @@ const A=[
 ['美食調 Gourmand','1992 年 Thierry Mugler〈Angel〉打開的類型：乙基麥芽酚、香草、廣藿香，像甜點又像香水。',{t:15,m:30,b:55},7],
 ['木質調 Woody','檀香、雪松、岩蘭草或 Iso E Super 為主角，常用茉莉或 Hedione 增加透明感，中性又耐聞。',{t:20,m:25,b:55},1]
 ];
+// 平衡區：前調%範圍、後調%範圍
+const Z=[['通用',15,30,30,50],['古龍水',45,70,10,25],['柑苔調',20,35,35,50],['馥奇調',25,45,35,50],['醛香花香',15,30,25,40],['東方琥珀',10,25,45,65],['海洋清新',25,40,25,40],['美食調',10,20,45,65],['木質調',10,25,45,60]];
+const PZ=[1,8,2,3,5,6,4,7];
+let zi=0;
 const $=s=>document.querySelector(s);
 let R={},conc=1;
-try{const s=JSON.parse(localStorage.getItem('pl-r')||'null');if(s){R=s.r||{};conc=s.c??1}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('pl-r')||'null');if(s){R=s.r||{};conc=s.c??1;zi=s.z??0}}catch(e){}
 if(!Object.keys(R).length)R={...P[1][1]};
 const clean=o=>Object.fromEntries(Object.entries(o).filter(([k,v])=>byId[k]&&v>0));
 R=clean(R);
-const persist=()=>{try{localStorage.setItem('pl-r',JSON.stringify({r:R,c:conc}))}catch(e){}};
+const persist=()=>{try{localStorage.setItem('pl-r',JSON.stringify({r:R,c:conc,z:zi}))}catch(e){}};
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1600)};
 const intensity=t=>{const o={t:0,m:0,b:0};for(const[k,v]of Object.entries(R)){const m=byId[k];o[m.l]+=v*m.imp*Math.exp(-t/m.tau)}return o};
 const calc=()=>{
@@ -317,6 +329,28 @@ function draw(){
   s.innerHTML=out;
 }
 const ro=new ResizeObserver(draw);ro.observe(s);
+const bz=$('#bzs');
+function drawBZ(){
+  const W=bz.clientWidth,H=bz.clientHeight;if(!W)return;const c=calc();const z=Z[zi];
+  const pl=58,pr=12,pt=10,pb=38,MX=80;const X=v=>pl+v/MX*(W-pl-pr),Y=v=>pt+(1-v/MX)*(H-pt-pb);
+  let o='';const tk=W<420?[0,20,40,60,80]:[0,10,20,30,40,50,60,70,80];
+  o+=tk.map(v=>`<line x1="${X(v)}" x2="${X(v)}" y1="${Y(0)}" y2="${Y(MX)}" stroke="var(--line)"/><line x1="${X(0)}" x2="${X(MX)}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${X(v)}" y="${H-pb+16}" font-size="12" fill="var(--mute)" text-anchor="middle">${v}%</text><text x="${pl-6}" y="${Y(v)+4}" font-size="12" fill="var(--mute)" text-anchor="end">${v}%</text>`).join('');
+  // 不可能區（前+後>100 → 中調為負）以及中調<10%
+  o+=`<polygon points="${X(MX)},${Y(MX)} ${X(20)},${Y(MX)} ${X(MX)},${Y(20)}" fill="var(--ink)" opacity=".07"/><polygon points="${X(10)},${Y(MX)} ${X(20)},${Y(MX)} ${X(MX)},${Y(20)} ${X(MX)},${Y(10)}" fill="var(--rose)" opacity=".08"/>`;
+  o+=`<rect x="${X(z[1])}" y="${Y(z[4])}" width="${X(z[2])-X(z[1])}" height="${Y(z[3])-Y(z[4])}" rx="6" fill="var(--amber)" opacity=".28" stroke="var(--amber)" stroke-width="2"/>`;
+  o+=`<text x="${(X(z[1])+X(z[2]))/2}" y="${Y(z[4])-6}" font-size="13" font-weight="700" fill="var(--amberD)" text-anchor="middle">${z[0]}平衡區</text>`;
+  o+=`<text x="${(pl+W-pr)/2}" y="${H-4}" font-size="12" fill="var(--mute)" text-anchor="middle">前調比例 →</text><text x="14" y="${(pt+H-pb)/2}" font-size="12" fill="var(--mute)" text-anchor="middle" transform="rotate(-90 14 ${(pt+H-pb)/2})">後調比例 →</text>`;
+  o+=`<text x="${X(MX)-6}" y="${Y(MX)+18}" font-size="12" fill="var(--mute)" text-anchor="end">超過 100%</text>`;
+  let msg='';
+  if(c.tot){const t=c.lay.t/c.tot*100,b=c.lay.b/c.tot*100,m=100-t-b,px=X(Math.min(t,MX)),py=Y(Math.min(b,MX));
+    o+=`<circle cx="${px}" cy="${py}" r="11" fill="var(--rose)" opacity=".25"/><circle cx="${px}" cy="${py}" r="6" fill="var(--rose)" stroke="#fff" stroke-width="2"/>`;
+    const hint=[];if(t<z[1])hint.push(`前調再多約 ${Math.ceil(z[1]-t)}%`);if(t>z[2])hint.push(`前調少約 ${Math.ceil(t-z[2])}%`);if(b<z[3])hint.push(`後調再多約 ${Math.ceil(z[3]-b)}%`);if(b>z[4])hint.push(`後調少約 ${Math.ceil(b-z[4])}%`);
+    const st=`前 ${Math.round(t)}%・中 ${Math.round(m)}%・後 ${Math.round(b)}%`;
+    msg=hint.length?`<li class="warn">${st}　還沒進入「${z[0]}」平衡區：${hint.join('，')}。</li>`:`<li>${st}　✓ 在「${z[0]}」平衡區內。接下來用分時段聞香確認交接順不順。</li>`;}
+  else msg='<li>加入原料後，點點會出現在圖上。</li>';
+  bz.innerHTML=o;$('#bzMsg').innerHTML=msg;
+}
+const ro2=new ResizeObserver(drawBZ);ro2.observe(bz);
 function advice(c){
   const a=[],p=k=>c.tot?c.lay[k]/c.tot*100:0;
   if(!c.tot){$('#advice').innerHTML='<li>從上方選一個範本，或按「＋ 加原料」開始。</li>';return}
@@ -331,7 +365,7 @@ function advice(c){
   $('#advice').innerHTML=a.map(([c,t])=>`<li class="${c}">${t}</li>`).join('');
 }
 function render(){
-  R=clean(R);const c=calc();bottle(c);draw();advice(c);persist();
+  R=clean(R);const c=calc();bottle(c);draw();drawBZ();advice(c);persist();
   $('#k-n').textContent=`${Object.keys(R).length}／${c.tot}`;
   $('#k-long').textContent=c.tot?`${c.lt.toFixed(1)}h`:'–';
   const fs=Object.entries(c.fam).sort((a,b)=>b[1]-a[1]);
@@ -345,11 +379,12 @@ function render(){
   document.querySelectorAll('#presets .chip').forEach((b,i)=>b.classList.toggle('on',JSON.stringify(clean(P[i][1]))===JSON.stringify(R)));
 }
 $('#presets').innerHTML=P.map((p,i)=>`<button class="chip" data-p="${i}">${p[0]}</button>`).join('');
-$('#presets').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;R=clean({...P[b.dataset.p][1]});render();toast(`已載入「${P[b.dataset.p][0]}」`)};
+$('#presets').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;R=clean({...P[b.dataset.p][1]});zi=PZ[b.dataset.p];$('#style').value=zi;render();toast(`已載入「${P[b.dataset.p][0]}」`)};
 $('#recipe').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;R[k]=Math.max(0,(R[k]||0)+ +b.dataset.d);render()};
 $('#clear').onclick=()=>{R={};render()};
 $('#conc').innerHTML=C.map((c,i)=>`<option value="${i}" ${i==conc?'selected':''}>${c[0]}（${c[1]}%）</option>`).join('');
-$('#conc').onchange=e=>{conc=+e.target.value;render()};$('#vol').onchange=render;
+$('#conc').onchange=e=>{conc=+e.target.value;render()};
+$('#style').innerHTML=Z.map((z,i)=>`<option value="${i}">目標：${z[0]}</option>`).join('');$('#style').value=zi;$('#style').onchange=e=>{zi=+e.target.value;render()};$('#vol').onchange=render;
 // 儲存配方
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let saved=[];try{saved=JSON.parse(localStorage.getItem('pl-s')||'[]')}catch(e){}
@@ -379,10 +414,10 @@ $('#pick').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k
 $('#concTbl').innerHTML=C.map((c,i)=>`<tr><td>${c[0]}</td><td class="n">${CR[i]}</td><td>${c[2]}</td></tr>`).join('');
 // 經典香型
 $('#acc').innerHTML=A.map((a,i)=>`<div class="panel"><h3>${a[0]}</h3><p style="margin:4px 0 10px">${a[1]}</p><div style="display:flex;height:14px;border-radius:7px;overflow:hidden">${['t','m','b'].map(k=>`<i style="width:${a[2][k]}%;background:${L[k][1]}"></i>`).join('')}</div><div class="note" style="display:flex;justify-content:space-between;margin:4px 0 10px"><span>前 ${a[2].t}%</span><span>中 ${a[2].m}%</span><span>後 ${a[2].b}%</span></div><button class="btn pri" data-pi="${a[3]}">在實驗室試配</button></div>`).join('');
-$('#acc').onclick=e=>{const b=e.target.closest('[data-pi]');if(!b)return;R=clean({...P[b.dataset.pi][1]});render();location.hash='lab';toast(`已載入「${P[b.dataset.pi][0]}」`)};
+$('#acc').onclick=e=>{const b=e.target.closest('[data-pi]');if(!b)return;R=clean({...P[b.dataset.pi][1]});zi=PZ[b.dataset.pi];$('#style').value=zi;render();location.hash='lab';toast(`已載入「${P[b.dataset.pi][0]}」`)};
 // 分頁
 const views=['lab','learn','lib','acc'];
-function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'lab';views.forEach(x=>$('#v-'+x).classList.toggle('on',x==v));document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v==v));if(v=='lib')renderLib();if(v=='lab')requestAnimationFrame(draw);scrollTo(0,0)}
+function route(){const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'lab';views.forEach(x=>$('#v-'+x).classList.toggle('on',x==v));document.querySelectorAll('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v==v));if(v=='lib')renderLib();if(v=='lab')requestAnimationFrame(()=>{draw();drawBZ()});scrollTo(0,0)}
 addEventListener('hashchange',route);
 $('#share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href.split('#')[0]);toast('已複製連結')}catch(e){toast('無法複製，請從網址列複製')}};
 render();renderSaved();route();
