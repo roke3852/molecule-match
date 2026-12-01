@@ -101,6 +101,7 @@
 .wl-w{fill:var(--ink)}.wl-w.on{fill:#fff;font-weight:700}.wl-hub{fill:var(--surface)}.wl-t{fill:var(--ink);font-size:14px;font-weight:700}.wl-n{fill:var(--muted);font-size:11px}
 .wov-sel{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;min-height:30px}
 .ftw{display:flex;flex-direction:column;align-items:center;gap:8px;margin:8px 0}.rwheel{max-width:300px}
+.srow.q .sld{grid-template-columns:1fr 46px 22px}.sldv.qv{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}.sldv.qv .qwd{font-size:15px;color:var(--ink)}.sldv.qv .qwd.p{color:var(--good)}.sldv.qv .qwd.n{color:#c99a76}.sldv.qv small{font-size:10px;color:var(--muted);font-weight:500}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -1190,6 +1191,7 @@ const ico=(n,cls='')=>`<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" s
 const GICO={嗅覺:'nose',味覺:'mouth',觸覺:'hand',後韻:'wave',整體:'star'};
 /* ---------- 刻度滑桿：填寫時直接在刻度上點或拖 ---------- */
 const SLDOBJ=(kind)=>kind==='s'?slot().s:kind==='q'?slot().q:kind==='qf'?(F.q=F.q||{}):kind==='arom'?(F.arom=F.arom||{}):null;
+const qvHtml=v=>`<b class="qwd ${v<0?'n':v>0?'p':''}">${qWord(v)||v}</b><small>${v>0?'+':''}${v}</small>`;
 const SR=kind=>kind==='temp'?{lo:80,hi:100,st:1}:(kind==='q'||kind==='qf')?{lo:-1,hi:2,st:.5}:{lo:0,hi:5,st:.5};
 function sldGet(kind,k){if(kind==='score')return F.score;if(kind==='temp')return F.temp;const o=SLDOBJ(kind);return o?o[k]:null}
 function sldSet(kind,k,v){if(kind==='temp'){if(v==null)delete F.temp;else F.temp=v;return}if(kind==='score'){if(v==null)delete F.score;else F.score=v;return}const o=SLDOBJ(kind);if(v==null)delete o[k];else o[k]=v}
@@ -1201,13 +1203,13 @@ function sld(kind,k,neg){if(kind==='temp')return tempSld();const q=kind==='q'||k
   const shown=has(cur)?+cur:inh;
   return `<div class="sld ${q?'q':''} ${neg?'neg':''}"><div class="sldt" data-sld="${kind}" data-k="${k}"><i class="ln"></i>${has(cur)?`<i class="fill" style="width:${P(+cur)}%"></i>`:''}${(q?[-1,-.5,0,.5,1,1.5,2]:[0,.5,1,1.5,2,2.5,3,3.5,4,4.5,5]).map(v=>`<i class="tk ${Number.isInteger(v)?'mj':''} ${q&&v===0?'z':''}" style="left:${P(v)}%"></i>`).join('')}${gh}
     ${shown!=null?`<b class="knob ${me} ${has(cur)?'':'inh'}" style="left:${P(shown)}%"></b>`:''}<div class="sldl">${lab.map(([v,l])=>`<span style="left:${P(v)}%">${l}</span>`).join('')}</div></div>
-    <span class="sldv ${me}">${has(cur)?(q&&cur>0?'+':'')+cur:inh!=null?`<em>${(q&&inh>0?'+':'')+inh}</em>`:'–'}</span>${has(cur)?`<button type="button" class="sldx" data-act="sldclr" data-kind="${kind}" data-k="${k}" aria-label="清除">×</button>`:'<span></span>'}</div>`}
+    <span class="sldv ${me} ${q?'qv':''}">${has(cur)?(q?qvHtml(+cur):cur):inh!=null?`<em>${q?qvHtml(inh):inh}</em>`:'–'}</span>${has(cur)?`<button type="button" class="sldx" data-act="sldclr" data-kind="${kind}" data-k="${k}" aria-label="清除">×</button>`:'<span></span>'}</div>`}
 let SLD=null;
 function sldVal(el,x){const r=el.getBoundingClientRect(),{lo,hi,st}=SR(el.dataset.sld);let v=lo+(x-r.left)/r.width*(hi-lo);v=Math.round(v/st)*st;return Math.max(lo,Math.min(hi,v))}
 function sldPaint(el,v){const q=el.dataset.sld==='q'||el.dataset.sld==='qf',{lo,hi}=SR(el.dataset.sld),p=(v-lo)/(hi-lo)*100,me=F.mode==='full'&&(el.dataset.sld==='s'||el.dataset.sld==='q')?F._slot:'';
   let kn=el.querySelector('.knob');if(!kn){kn=document.createElement('b');el.appendChild(kn)}kn.className='knob '+me+' drag';kn.style.left=p+'%';
   let fl=el.querySelector('.fill');if(!fl){fl=document.createElement('i');fl.className='fill';el.insertBefore(fl,el.children[1])}fl.style.width=p+'%';
-  const vs=el.parentNode.querySelector('.sldv');if(vs)vs.textContent=(q&&v>0?'+':'')+v+(el.dataset.sld==='temp'?'°':'');if(el.dataset.sld==='temp'){kn.className='knob tkn drag';kn.style.background=tmpCol(v)}}
+  const vs=el.parentNode.querySelector('.sldv');if(vs){if(q)vs.innerHTML=qvHtml(v);else vs.textContent=v+(el.dataset.sld==='temp'?'°':'')}if(el.dataset.sld==='temp'){kn.className='knob tkn drag';kn.style.background=tmpCol(v)}}
 const tmpCol=v=>{const f=Math.max(0,Math.min(1,(v-80)/20)),h=f<.5?212-(212-45)*f*2:45-(45-8)*(f-.5)*2;return `hsl(${Math.round(h)} 72% 56%)`};
 function tempSld(){const v=F.temp,P=x=>(x-80)/20*100;return `<div class="sld tmp"><div class="sldt" data-sld="temp" data-k="temp"><i class="ln"></i>${[80,82,84,86,88,90,92,94,96,98,100].map(x=>`<i class="tk ${x%5===0?'mj':''}" style="left:${P(x)}%"></i>`).join('')}${has(v)?`<b class="knob tkn" style="left:${P(Math.max(80,Math.min(100,v)))}%;background:${tmpCol(v)}"></b>`:''}<div class="sldl">${[80,85,90,95,100].map(x=>`<span style="left:${P(x)}%">${x}</span>`).join('')}</div></div><span class="sldv">${has(v)?v+'°':'–'}</span><span></span></div>`}
 document.addEventListener('pointerdown',ev=>{const el=ev.target.closest('[data-sld]');if(!el||!F||ev.button>0)return;SLD={el,x0:ev.clientX,y0:ev.clientY,id:ev.pointerId,moved:false,v:sldVal(el,ev.clientX)};
