@@ -154,7 +154,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;padding:20px 20px 0}
 <section class="view acad" id="v-acad"></section>
 </main>
 <footer>簡化教學模型，數字僅供學習，不代表任何真實商品</footer>
-<div class="jl-sig">保單精算實驗室 v1.6・Made by <b style="font-weight:700">Jim Lu</b></div>
+<div class="jl-sig">保單精算實驗室 v1.7・Made by <b style="font-weight:700">Jim Lu</b></div>
 <div class="modal" id="modal"><div class="card" id="modalBody"></div></div>
 <div id="tour" role="dialog" aria-live="polite"><svg viewBox="0 0 16 16" id="tourAv"></svg><div><h3 id="tourT"></h3><p id="tourP"></p></div><div class="nav"><span id="tourN"></span><button class="ghost" id="tourSkip">跳過</button><button class="ghost" id="tourPrev">上一步</button><button class="primary" id="tourNext" style="min-height:40px;padding:8px 18px">下一步</button></div></div>
 <div id="gloss" role="dialog" aria-modal="true"><div class="sheet"><svg viewBox="0 0 16 16" id="glAv"></svg><div><h3><span id="glT"></span><button id="glX" aria-label="關閉">✕</button></h3><p id="glP"></p></div></div></div>
@@ -172,6 +172,8 @@ const PRODUCTS = {
     std: { ip: 1.75, safety: 110, load: 22, comm: 40, uw: 1, wp: 90, ded: 0, infl: 0, term: 0 } },
   sav: { name: '還本儲蓄壽險', short: '儲蓄', kind: 'sav', ra: 0.02, mkt: 60000, need: 300, saMin: 10, saMax: 10, saStep: 1, unit: '萬/年', capK: 0.03,
     std: { ip: 2.0, safety: 100, load: 4, comm: 4, uw: 1, wp: 0, ded: 0, infl: 0, term: 20, pay: 6 } },
+  par: { name: '分紅保單', short: '分紅', kind: 'sav', ra: 0.02, mkt: 50000, need: 300, saMin: 10, saMax: 10, saStep: 1, unit: '萬/年', capK: 0.03,
+    std: { ip: 1.5, safety: 100, load: 4, comm: 4, uw: 1, wp: 0, ded: 0, infl: 0, term: 20, pay: 6, div: 70 } },
 };
 const UW = [ // 核保：寬鬆 / 標準 / 嚴格
   { name: '寬鬆', mort: 1.22, util: 0.45, acq: 800, prot: 15 },
@@ -180,16 +182,27 @@ const UW = [ // 核保：寬鬆 / 標準 / 嚴格
 ];
 // 公司特性：同一張保單，不同公司賣，風險與市佔都不一樣
 const CO = {
-  agency: { name: '業務員通路', short: '業務員', mort: 1.0, uwFric: 1.0, price: 1.0, comm: 1.6, exp: 1.15, fit: { term: 0, wl: 0.25, med: 0.15, ci: 0.2, sav: 0 },
+  agency: { name: '業務員通路', short: '業務員', mort: 1.0, uwFric: 1.0, price: 1.0, comm: 1.6, exp: 1.15, fit: { term: 0, wl: 0.25, med: 0.15, ci: 0.2, sav: 0, par: 0.2 },
     pro: '業務員面對面說明，複雜商品（終身壽險、癌症險）賣得動，佣金一拉高就更願意推', con: '人力成本高，費用率偏高' },
-  bank: { name: '銀行保險', short: '銀行', mort: 0.96, uwFric: 1.25, price: 0.9, comm: 0.8, exp: 0.95, fit: { term: -0.2, wl: 0.1, med: -0.25, ci: -0.1, sav: 0.6 },
+  bank: { name: '銀行保險', short: '銀行', mort: 0.96, uwFric: 1.25, price: 0.9, comm: 0.8, exp: 0.95, fit: { term: -0.2, wl: 0.1, med: -0.25, ci: -0.1, sav: 0.6, par: 0.4 },
     pro: '銀行客戶資產較好、體況略佳，儲蓄險是強項', con: '客戶不愛體檢，純保障型商品不是行員的專長' },
-  digital: { name: '網路投保', short: '網路', mort: 1.1, uwFric: 1.4, price: 1.5, comm: 0.2, exp: 0.6, fit: { term: 0.35, wl: -0.4, med: 0.1, ci: 0.15, sav: -0.2 },
+  digital: { name: '網路投保', short: '網路', mort: 1.1, uwFric: 1.4, price: 1.5, comm: 0.2, exp: 0.6, fit: { term: 0.35, wl: -0.4, med: 0.1, ci: 0.15, sav: -0.2, par: -0.3 },
     pro: '幾乎沒有通路成本、比價很透明，簡單的定期壽險最好賣', con: '沒有面對面，逆選擇更嚴重；要求體檢客戶馬上跳出' },
-  uwpro: { name: '核保專家', short: '核保', mort: 0.88, uwFric: 0.5, price: 1.0, comm: 1.0, exp: 1.05, fit: { term: 0.1, wl: 0, med: 0.1, ci: 0.1, sav: -0.1 },
+  uwpro: { name: '核保專家', short: '核保', mort: 0.88, uwFric: 0.5, price: 1.0, comm: 1.0, exp: 1.05, fit: { term: 0.1, wl: 0, med: 0.1, ci: 0.1, sav: -0.1, par: -0.1 },
     pro: '醫療大數據與理賠經驗，同樣核保等級篩得更準、客戶感受更少', con: '系統與核保人力費用略高，沒有特別強的通路' },
 };
 const coOf = d => CO[d.co] || CO.agency;
+const SAV = d => d.prod === 'sav' || d.prod === 'par';
+// 投資能力：資產配置與投資團隊實力
+const INV = {
+  bond: { name: '保守債券型', short: '債券', y: 2.5, sig: 0.03, cap: 0.04, pro: '報酬穩、波動小、資本需求低', con: '報酬只比預定利率高一點，分紅保單分不出什麼紅利' },
+  balanced: { name: '均衡配置', short: '均衡', y: 3.1, sig: 0.07, cap: 0.08, pro: '股債平衡，報酬與波動都中等', con: '沒有特別突出的投資優勢' },
+  equity: { name: '股票操盤強', short: '股票', y: 4.0, sig: 0.13, cap: 0.14, pro: '股票投資團隊強、長期報酬高，分紅保單能給出漂亮的紅利', con: '波動大，TW-ICS 市場風險資本重，保證利率的保證成本也高' },
+};
+const invOf = d => INV[d.inv] || INV.balanced;
+// 分紅保單：每年宣告利率＝預定利率＋分紅比例×（投資報酬−預定利率）
+const credit = (d, expected) => d.ip / 100 + (d.prod === 'par' && expected ? (d.div || 70) / 100 * Math.max(0, invOf(d).y / 100 - d.ip / 100) : 0);
+const rateOf = d => (d.prod === 'par' ? invOf(d).y - 0.1 : d.env.r) / 100; // 分紅保單用 VFA：給付跟著基礎項目（投資組合）走
 const COMPETITORS = [
   { name: '曙光人壽', note: '網路價格殺手', price: 0.92, brand: 0.0, co: 'digital' },
   { name: '長青人壽', note: '業務員・品牌服務', price: 1.06, brand: 0.55, co: 'agency' },
@@ -207,13 +220,13 @@ const cancer = (x, g) => Math.min(0.2, 0.001 * Math.exp(0.07 * (x - 30)) * (g ==
 function years(d) {
   const P = PRODUCTS[d.prod];
   if (d.prod === 'term') return d.term;
-  if (d.prod === 'sav') return 20;
+  if (SAV(d)) return 20;
   if (d.prod === 'wl') return Math.max(1, 100 - d.age);
   return Math.max(1, (d.prod === 'med' ? 75 : 80) - d.age);
 }
 function payYears(d) {
   if (d.prod === 'wl') return Math.min(d.pay, years(d));
-  if (d.prod === 'sav') return 6;
+  if (SAV(d)) return 6;
   return years(d);
 }
 // 每年每單位在保人的「預期給付」（不含死亡給付之保額部分以外）
@@ -236,7 +249,7 @@ const wpFactor = (d, be) => {
 // ---------- 定價：等價原則（預定三率） ----------
 function price(d) {
   const T = years(d), PT = payYears(d), i = d.ip / 100, v = 1 / (1 + i);
-  if (d.prod === 'sav') return { gross: 100000, net: 100000 * (1 - d.load / 100), V: [] };
+  if (SAV(d)) return { gross: 100000, net: 100000 * (1 - d.load / 100), V: [] };
   let s = 1, pvB = 0, ann = 0;
   const qs = [], bs = [];
   for (let t = 0; t < T; t++) {
@@ -263,10 +276,10 @@ function price(d) {
 // ---------- 最佳估計現金流量投影（IFRS 17 履約現金流量）----------
 // mods: 每年乘數 {claim:[], lapse:[], exp:[], infl:[]}
 function baseLapse(d, t) {
-  const L = { term: [0.08, 0.06, 0.05, 0.04], wl: [0.05, 0.04, 0.03, 0.02], med: [0.07, 0.05, 0.04, 0.03], ci: [0.06, 0.04, 0.035, 0.03], sav: [0.03, 0.025, 0.02, 0.02] }[d.prod];
+  const L = { term: [0.08, 0.06, 0.05, 0.04], wl: [0.05, 0.04, 0.03, 0.02], med: [0.07, 0.05, 0.04, 0.03], ci: [0.06, 0.04, 0.035, 0.03], sav: [0.03, 0.025, 0.02, 0.02], par: [0.03, 0.025, 0.02, 0.02] }[d.prod];
   let l = L[Math.min(3, t)];
   if (d.comm > 55 && d.kind !== 'sav') l *= 1 + (d.comm - 55) / 40; // 高佣金→換約、品質差
-  if (d.prod === 'sav' && t >= 6 && d.ip < d.env.y - 0.3) l *= 1.6;
+  if (SAV(d) && t >= 6 && d.ip < d.env.y - 0.3) l *= 1.6;
   return l;
 }
 function project(d, mods) {
@@ -275,7 +288,7 @@ function project(d, mods) {
   const out = { T, PT, prem: [], claim: [], comm: [], exp: [], surr: [], inf: [], cu: [], gross: pr.gross, net: pr.net };
   const co = coOf(d);
   const coMort = 1 + (co.mort - 1) * (co.mort > 1 && d.uw === 2 ? 0.4 : 1); // 嚴格核保可以抵銷部分通路逆選擇
-  const sel = d.prod === 'sav' ? 1 : uw.mort * coMort * (d.kind !== 'life' && d.wp === 0 ? 1.06 : 1);
+  const sel = SAV(d) ? 1 : uw.mort * coMort * (d.kind !== 'life' && d.wp === 0 ? 1.06 : 1);
   let s = 1, fund = 0, paid = 0;
   for (let t = 0; t < T; t++) {
     const m = k => (mods && mods[k] && mods[k][t] != null ? mods[k][t] : (k === 'infl' ? 0 : 1));
@@ -288,9 +301,9 @@ function project(d, mods) {
     out.prem.push(s * P);
     paid += t < PT ? pr.gross : 0;
     let claim = 0, surr = 0;
-    if (d.prod === 'sav') {
+    if (SAV(d)) {
       if (t < PT) fund += pr.net;
-      fund *= 1 + d.ip / 100;
+      fund *= 1 + credit(d, true);
       const db = Math.max(fund, 1.06 * paid);
       claim = s * q * db;
       const lap = baseLapse(d, t) * m('lapse');
@@ -316,7 +329,7 @@ function project(d, mods) {
       s = s * (1 - qd - (d.prod === 'ci' ? cancer(x, d.gender) : 0)) * (1 - lap);
     }
     // 佣金：首年 comm%，續年 2–6 年 4%（儲蓄險 1%）
-    const comm = t === 0 ? d.comm / 100 : t <= 5 ? (d.prod === 'sav' ? 0.01 : 0.04) : 0;
+    const comm = t === 0 ? d.comm / 100 : t <= 5 ? (SAV(d) ? 0.01 : 0.04) : 0;
     out.comm.push(s === 0 ? 0 : out.prem[t] * comm);
     const fixed = ((t === 0 ? uw.acq + 1200 : 0) + (t < PT ? 350 : 150) * Math.pow(1.02, t)) * co.exp;
     out.exp.push(out.inf[t] * fixed * m('exp') + out.prem[t] * 0.025 * m('exp'));
@@ -340,19 +353,21 @@ function pvFrom(p, r, from) {
 
 function evaluate(d) {
   const P = PRODUCTS[d.prod];
-  const p = project(d), r = d.env.r / 100;
-  if (d.kind !== 'life' && d.prod !== 'sav') p.claimMid = true;
+  const p = project(d), r = rateOf(d);
+  if (d.kind !== 'life' && !SAV(d)) p.claimMid = true;
   const pv = pvFrom(p, r, 0);
   const ceded = d.re / 100;
   const reCost = ceded * pv.pcl * 0.13; // 再保邊際（分出成本）
-  const ra = P.ra * pv.pcl * (1 - 0.8 * ceded) + (d.prod === 'sav' ? 0.01 * pv.psu : 0);
-  const out = pv.pcl + pv.pce + pv.psu + reCost;
+  const ra = P.ra * pv.pcl * (1 - 0.8 * ceded) + (SAV(d) ? 0.01 * pv.psu : 0);
+  const inv = invOf(d);
+  const tvog = d.prod === 'par' ? pv.pin * inv.sig * 0.35 * Math.max(0.2, 1 - (inv.y - d.ip) / 100 / inv.sig) : 0; // 保證成本（時間價值）
+  const out = pv.pcl + pv.pce + pv.psu + reCost + tvog;
   const fcf = out + ra - pv.pin; // 履約現金流量（負 = 有利潤）
   const csm = Math.max(0, -fcf), loss = Math.max(0, fcf);
   const margin = pv.pin > 0 ? (csm - loss) / pv.pin : 0;
   // 投資成分（不論是否發生保險事故都會付的錢）：儲蓄險的滿期/解約金、終壽解約金
   let invest = 0;
-  if (d.prod === 'sav') invest = pv.psu + pv.pcl * 0.9; else if (d.prod === 'wl') invest = pv.psu;
+  if (SAV(d)) invest = pv.psu + pv.pcl * 0.9; else if (d.prod === 'wl') invest = pv.psu;
   // 舊制視角：以定價利率折現
   const pvOld = pvFrom(p, d.ip / 100, 0);
   const oldProfit = pvOld.pin - pvOld.pcl - pvOld.pce - pvOld.psu - reCost;
@@ -363,24 +378,30 @@ function evaluate(d) {
   const prot = protection(d, pv, p);
   // ---- TW-ICS 概念資本 ----
   let cap = P.capK * pv.pcl * (1 - 0.7 * ceded);
-  if (d.prod === 'sav' || d.prod === 'wl') {
-    const guar = d.prod === 'sav' ? pv.pcl + pv.psu : pv.psu + 0.3 * pv.pcl;
-    cap += guar * 0.15 * (1 + 1.5 * Math.max(0, d.ip - d.env.r));
+  if (SAV(d) || d.prod === 'wl') {
+    const guar = SAV(d) ? pv.pcl + pv.psu : pv.psu + 0.3 * pv.pcl;
+    const absorb = d.prod === 'par' ? 1 - 0.6 * (d.div || 70) / 100 : 1; // 分紅保單：客戶分擔一部分投資風險
+    cap += guar * 0.15 * (1 + 1.5 * Math.max(0, d.ip - d.env.r)) * absorb;
+    cap += guar * inv.cap * absorb; // 市場風險資本：股票比重越高越重
   }
   cap = Math.max(cap, 0.02 * pv.pin);
   const roc = cap > 0 ? (csm - loss) / cap : 0;
-  return { p, pv, ra, reCost, fcf, csm, loss, margin, invest, oldProfit, oldMargin: pvOld.pin ? oldProfit / pvOld.pin : 0,
+  return { p, pv, ra, reCost, tvog, fcf, csm, loss, margin, invest, oldProfit, oldMargin: pvOld.pin ? oldProfit / pvOld.pin : 0,
     gross: p.gross, share: m.share, firms: m.firms, N, csmTotal: N * (csm - loss), prot, cap, roc, br: pv.pin ? (pv.pcl + pv.psu) / pv.pin : 0, mkt: m };
 }
 
 function standardDesign(d) {
   const s = PRODUCTS[d.prod].std;
   return Object.assign({}, d, { ip: s.ip, safety: s.safety, load: s.load, comm: s.comm, uw: 1, wp: s.wp, ded: 0, infl: s.infl, re: 20,
-    term: d.prod === 'term' ? d.term : s.term, pay: d.prod === 'wl' ? d.pay : s.pay });
+    term: d.prod === 'term' ? d.term : s.term, pay: d.prod === 'wl' ? d.pay : s.pay, div: s.div || 70 });
 }
-function custIRR(d, gross) { // 儲蓄險：客戶滿期 IRR
+function custIRR(d, gross) { // 儲蓄險：客戶滿期 IRR；分紅保單＝保證＋七折看待預期紅利
+  if (d.prod === 'par') { const g = irrAt(d, gross, credit(d, false)), e = irrAt(d, gross, credit(d, true)); return g + 0.7 * (e - g); }
+  return irrAt(d, gross, d.ip / 100);
+}
+function irrAt(d, gross, cr) {
   const pr = { net: gross * (1 - d.load / 100) };
-  let f = 0; for (let t = 0; t < 20; t++) { if (t < 6) f += pr.net; f *= 1 + d.ip / 100; }
+  let f = 0; for (let t = 0; t < 20; t++) { if (t < 6) f += pr.net; f *= 1 + cr; }
   let lo = -0.05, hi = 0.1;
   for (let k = 0; k < 60; k++) { const mid = (lo + hi) / 2; let pv = 0; for (let t = 0; t < 6; t++) pv += gross * Math.pow(1 + mid, -t); pv -= f * Math.pow(1 + mid, -20); if (pv > 0) hi = mid; else lo = mid; }
   return (lo + hi) / 2;
@@ -389,11 +410,11 @@ function market(d, gross) {
   const sd = standardDesign(d), stdGross = price(sd).gross;
   const lvl = d.compete || {};
   let uOurs, firms = [];
-  if (d.prod === 'sav') {
-    const irr = custIRR(d, 1e5), irrM = custIRR(Object.assign({}, d, { ip: d.env.mktG != null ? d.env.mktG : 2.0, load: 4 }), 1e5);
+  if (SAV(d)) {
+    const irr = custIRR(d, 1e5), irrM = custIRR(Object.assign({}, d, d.prod === 'par' ? { ip: 1.5, div: 70, load: 4, inv: 'balanced' } : { ip: d.env.mktG != null ? d.env.mktG : 2.0, load: 4 }), 1e5);
     const co = coOf(d);
-    uOurs = 160 * co.price * (irr - irrM) + 0.08 * co.comm * (d.comm - 4) + co.fit.sav;
-    COMPETITORS.forEach((c, k) => firms.push({ name: c.name, note: c.note, u: 160 * ((c.price - 1) * -0.004) + c.brand * 0.6 + CO[c.co].fit.sav, gross: null, irr: irrM - (c.price - 1) * 0.4 / 100 }));
+    uOurs = 160 * co.price * (irr - irrM) + 0.08 * co.comm * (d.comm - 4) + co.fit[d.prod];
+    COMPETITORS.forEach((c, k) => firms.push({ name: c.name, note: c.note, u: 160 * ((c.price - 1) * -0.004) + c.brand * 0.6 + CO[c.co].fit[d.prod], gross: null, irr: irrM - (c.price - 1) * 0.4 / 100 }));
     firms.unshift({ name: '我們', ours: true, u: uOurs, irr });
   } else {
     const rel = gross / stdGross;
@@ -414,7 +435,7 @@ function market(d, gross) {
   return { share: firms[0].share, firms, stdGross };
 }
 function protection(d, pv, p) {
-  if (d.prod === 'sav') {
+  if (SAV(d)) {
     const db = 1.06 * 6 * 10; // 萬
     const ad = 40 * Math.min(1, db / d.need) * 0.6;
     const irr = custIRR(d, 1e5);
@@ -436,14 +457,14 @@ function protection(d, pv, p) {
 
 // ---------- 上市後：CSM 滾動（一般衡量模型 GMM）----------
 function rollForward(d, events, noise) {
-  const P = PRODUCTS[d.prod], r = d.env.r / 100;
+  const P = PRODUCTS[d.prod], r = rateOf(d);
   const base = evaluate(d);
   const T = base.p.T, Y = Math.min(5, T);
   const mods = { claim: [], lapse: [], exp: [], infl: [] };
   for (let t = 0; t < T; t++) { mods.claim[t] = 1; mods.lapse[t] = 1; mods.exp[t] = 1; mods.infl[t] = 0; }
   let csm = base.csm, lossC = base.loss, rows = [], rNow = r;
   const fcfAt = (pp, t) => { const v = pvFrom(pp, r, t); const ra = P.ra * v.pcl * (1 - 0.8 * d.re / 100); return { f: v.pcl + v.pce + v.psu + v.pcl * 0.13 * d.re / 100 - v.pin, ra, v }; };
-  let proj = base.p; if (d.kind !== 'life' && d.prod !== 'sav') proj.claimMid = true;
+  let proj = base.p; if (d.kind !== 'life' && !SAV(d)) proj.claimMid = true;
   for (let t = 0; t < Y; t++) {
     const ev = events[t];
     const open = csm;
@@ -510,6 +531,9 @@ const LEVELS = [
   { title: '價格戰：曙光人壽殺價 15%', prod: 'term', age: 35, gender: 'M', need: 500, env: { r: 2.3, infl: 3.5, y: 3 }, compete: { price: 0.85 },
     story: '曙光人壽把定期壽險砍價 15%。你要跟嗎？跟了 CSM 掉，不跟市佔掉。也許再保、通路或核保能幫你找到第三條路。',
     goals: { share: 16, margin: 16, prot: 75 }, draft: { ip: 1.75, safety: 98, load: 24, comm: 45, uw: 2, re: 60, sa: 300 }, tip: '降價不只一種方法：降佣金、嚴格核保（理賠率下降）、用再保降低 RA——或是靠公司的核保優勢，同樣的價格承擔更低的風險。' },
+  { title: '分紅保單：用投資實力搶市佔', prod: 'par', age: 40, gender: 'M', need: 300, env: { r: 2.0, infl: 3.5, y: 3 },
+    story: '董事長想推 6 年期分紅保單。分紅保單的紅利跟著公司的投資績效走：投資強，紅利漂亮、好賣，公司也分得到變動費用；投資弱，客戶只看得到保證的部分。先想想你的公司適不適合賣。',
+    goals: { share: 20, margin: 6, roc: 15 }, tip: '先在上面選投資能力：分紅保單的勝負大半在投資實力。再用分紅比例、預定利率、附加費用率找平衡。', draft: { ip: 1.0, div: 60, load: 7, comm: 2, re: 0 } },
   { title: '年度 CSM 大考', prod: 'med', choose: true, age: 35, gender: 'X', need: 0, env: { r: 2.2, infl: 3.5, y: 3 },
     story: '董事會要求今年新契約 CSM 至少 30 億，而且主管機關盯著保障是否足夠。你可以自由選擇保障型商品。',
     goals: { csmTotal: 30, margin: 15, prot: 75 }, draft: { ip: 1.5, safety: 102, load: 21, comm: 65, uw: 1, re: 50, sa: 12, infl: 2.5, ded: 10000, wp: 90 }, tip: '總 CSM ＝ 每張 CSM × 賣出張數。高利潤率但賣不動，總額一樣不夠。' },
@@ -531,11 +555,11 @@ const curLevel = () => S.mode === 'level' ? LEVELS[S.lv] : null;
 function envNow() { const L = curLevel(); return L ? L.env : { r: 2.3, infl: 3.5, y: 3, mktG: 2.0 }; }
 function freshDesign(prod) {
   const L = curLevel(), P = PRODUCTS[prod];
-  const base = { co: S.co || 'agency', prod, kind: P.kind, age: L ? L.age : S.age, gender: L ? L.gender : S.gender, need: L && L.need ? L.need : P.need, env: envNow(), compete: L ? L.compete : null, re: 20, uw: 1, ded: 0, sa: L && L.need ? L.need : P.need };
+  const base = { co: S.co || 'agency', inv: S.inv || 'balanced', div: 70, prod, kind: P.kind, age: L ? L.age : S.age, gender: L ? L.gender : S.gender, need: L && L.need ? L.need : P.need, env: envNow(), compete: L ? L.compete : null, re: 20, uw: 1, ded: 0, sa: L && L.need ? L.need : P.need };
   const d = Object.assign(base, P.std, { term: P.std.term || 20, pay: P.std.pay || 20 });
   // 一開始先給一份「前任精算師留下的草案」，故意偏離目標，讓玩家自己調進黃金保單區
   if (L && L.draft && prod === L.prod) Object.assign(d, L.draft);
-  else if (prod !== 'sav') Object.assign(d, { sa: Math.max(P.saMin, Math.round(d.need * 0.6 / P.saStep) * P.saStep), uw: 2, comm: Math.min(80, P.std.comm + 20), re: 50, load: P.std.load - 4 });
+  else if (!['sav', 'par'].includes(prod)) Object.assign(d, { sa: Math.max(P.saMin, Math.round(d.need * 0.6 / P.saStep) * P.saStep), uw: 2, comm: Math.min(80, P.std.comm + 20), re: 50, load: P.std.load - 4 });
   else Object.assign(d, { ip: 2.75, load: 6, re: 0 });
   return d;
 }
@@ -555,7 +579,7 @@ function metrics(e) { return { share: e.share * 100, margin: e.margin * 100, pro
 
 // ---------- 拉桿定義 ----------
 function leverGroups(d) {
-  const P = PRODUCTS[d.prod], sav = d.prod === 'sav', std = P.std;
+  const P = PRODUCTS[d.prod], sav = SAV(d), std = P.std;
   const g = {
     '商品設計': [],
     '預定三率': [],
@@ -563,11 +587,13 @@ function leverGroups(d) {
     '再保': [],
   };
   if (!sav) g['商品設計'].push({ k: 'sa', t: d.prod === 'med' ? '每年實支額度' : '保額', min: P.saMin, max: P.saMax, step: P.saStep, f: v => v + ' ' + P.unit, p: `客戶需要約 ${d.need} ${P.unit}。保額不足，保障分會掉；保額越高，保費越貴。` });
+  else if (d.prod === 'par') g['商品設計'].push({ info: '6 年期繳、每年 10 萬元、第 20 年滿期。每年宣告利率＝預定利率（保證）＋分紅比例 ×（投資報酬 − 預定利率）。分紅不保證，客戶大約打七折看待；投資能力越強，預期紅利越漂亮。用 VFA 衡量：公司留下的那一份投資收益就是變動費用，會進 CSM。' });
   else g['商品設計'].push({ info: '6 年期繳、每年 10 萬元、第 20 年滿期還本。身故給付為「已繳保費 × 1.06」與保單價值取大。' });
   if (d.prod === 'term') g['商品設計'].push({ k: 'term', t: '保障期間', seg: [[10, '10 年'], [20, '20 年'], [30, '30 年']], p: '期間越長，越能涵蓋家庭責任高峰；後段死亡率高，保費也更貴。' });
   if (d.prod === 'wl') g['商品設計'].push({ k: 'pay', t: '繳費年期', seg: [[6, '6 年'], [10, '10 年'], [20, '20 年']], p: '短年期繳，準備金累積快、解約金高、利率風險大；長年期繳，每年負擔輕、CSM 較多。' });
   if (d.prod === 'med' || d.prod === 'ci') g['商品設計'].push({ k: 'wp', t: '等待期', seg: [[0, '無'], [30, '30 天'], [90, '90 天']], p: '等待期短更好賣，但會吸引帶病投保（逆選擇），首年理賠暴增。' });
   if (d.prod === 'med') g['商品設計'].push({ k: 'ded', t: '自負額', seg: [[0, '0'], [3000, '3,000'], [10000, '1 萬']], p: '自負額過濾小額理賠、降低理賠成本，但客戶感受差。' });
+  if (d.prod === 'par') g['預定三率'].push({ k: 'div', t: '分紅比例', min: 50, max: 90, step: 5, f: v => v + '%', std: 70, p: `超過預定利率的投資收益分多少給客戶。分越多越好賣，公司的變動費用（CSM）越少。你的投資能力預期報酬 ${invOf(d).y}%。` });
   g['預定三率'].push({ k: 'ip', t: '預定利率', min: 0.5, max: 3.5, step: 0.25, f: v => v.toFixed(2) + '%', std: std.ip, p: `定價時假設保費能滾出的利息。越高，保費越便宜；但 IFRS 17 用市場折現率（本關 ${d.env.r}%）衡量。` });
   if (!sav) g['預定三率'].push({ k: 'safety', t: d.kind === 'life' ? '預定死亡率（安全係數）' : '預定罹病率（安全係數）', min: 90, max: 130, step: 2, f: v => v + '%', std: std.safety, p: '經驗表 × 安全係數。保守一點，保費高但有「死差益」緩衝。' });
   g['預定三率'].push({ k: 'load', t: '預定附加費用率', min: sav ? 1 : 10, max: sav ? 8 : 40, step: sav ? 0.5 : 1, f: v => v + '%', std: std.load, p: '保費中拿來付佣金、費用與利潤的比例，就是「費差」的來源。' });
@@ -608,12 +634,15 @@ function renderBrief() {
   }
   const co = coOf(d);
   html += `<div class="lever" style="border:0;padding-bottom:0"><div class="top"><label>${glLink('你的公司（通路與核保能力）')}</label></div><div class="seg">${Object.entries(CO).map(([k, c]) => `<button data-co="${k}" class="${(d.co || 'agency') === k ? 'on' : ''}">${c.name}</button>`).join('')}</div><p><b class="pos" style="white-space:nowrap">優勢</b> ${co.pro}<br><b class="neg" style="white-space:nowrap">弱點</b> ${co.con}</p></div>`;
+  const iv = invOf(d);
+  html += `<div class="lever" style="border:0;padding-bottom:0"><div class="top"><label>${glLink('投資能力')}</label><span class="val" style="font-size:15px">預期報酬 ${iv.y}%</span></div><div class="seg">${Object.entries(INV).map(([k, c]) => `<button data-inv="${k}" class="${(d.inv || 'balanced') === k ? 'on' : ''}">${c.name}</button>`).join('')}</div><p><b class="pos" style="white-space:nowrap">優勢</b> ${iv.pro}<br><b class="neg" style="white-space:nowrap">弱點</b> ${iv.con}</p></div>`;
   $('#brief').innerHTML = html + '</div>';
   $('#submit').textContent = L ? '送審上市' : '存入紀錄並上市';
 }
 $('#brief').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.prod) { const keep = { age: S.d.age, gender: S.d.gender }; S.d = freshDesign(b.dataset.prod); if (!curLevel()) Object.assign(S.d, keep); S.hist = []; renderAll(); }
+  if (b.dataset.inv) { S.inv = b.dataset.inv; S.d.inv = S.inv; renderBrief(); renderLevers(); update(); return; }
   if (b.dataset.co) { S.co = b.dataset.co; S.d.co = S.co; renderBrief(); renderLevers(); update(); return; }
   if (b.dataset.g) { S.d.gender = b.dataset.g; S.age = S.d.age; S.gender = b.dataset.g; renderBrief(); update(); }
 });
@@ -629,15 +658,15 @@ function update() {
   const m = metrics(E), d = S.d, P = PRODUCTS[d.prod];
   if ($('#goals')) $('#goals').innerHTML = goalsHtml(m);
   const onerous = E.loss > 0;
-  const premTxt = d.prod === 'sav' ? `客戶 IRR <span class="big">${pct(custIRR(d, 1e5), 2)}</span>` : `<span class="big">NT$${Math.round(E.gross).toLocaleString()}</span>`;
+  const premTxt = SAV(d) ? `客戶 IRR${d.prod === 'par' ? '（含預期紅利）' : ''} <span class="big">${pct(custIRR(d, 1e5), 2)}</span>` : `<span class="big">NT$${Math.round(E.gross).toLocaleString()}</span>`;
   $('#kpis').innerHTML = `
-  <div class="kpi wide"><b>${d.prod === 'sav' ? '年繳 10 萬・滿期報酬' : '年繳保費（毛保費）'}</b>${premTxt} <i>市場標準 ${d.prod === 'sav' ? pct(custIRR(Object.assign({}, d, { ip: d.env.mktG || 2, load: 4 }), 1e5), 2) : 'NT$' + Math.round(E.mkt.stdGross).toLocaleString()}</i></div>
+  <div class="kpi wide"><b>${SAV(d) ? '年繳 10 萬・滿期報酬' : '年繳保費（毛保費）'}</b>${premTxt} <i>市場標準 ${SAV(d) ? pct(custIRR(Object.assign({}, d, d.prod === 'par' ? { ip: 1.5, div: 70, load: 4, inv: 'balanced' } : { ip: d.env.mktG || 2, load: 4 }), 1e5), 2) : 'NT$' + Math.round(E.mkt.stdGross).toLocaleString()}</i></div>
   <div class="kpi"><b>CSM 率</b><span class="big ${E.margin < 0 ? 'neg' : 'pos'}">${pct(E.margin)}</span><i>${onerous ? '虧損性合約' : '每 100 元保費現值'}</i></div>
   <div class="kpi"><b>市佔</b><span class="big">${pct(E.share)}</span><i>${Math.round(E.N).toLocaleString()} 張/年</i></div>
   <div class="kpi"><b>保障分</b><span class="big">${E.prot.total}</span><i>客戶視角</i></div>
   <div class="kpi"><b>新契約 CSM</b><span class="big ${E.csmTotal < 0 ? 'neg' : ''}">${money(E.csmTotal)}</span><i>資本效率 ${pct(E.roc, 0)}</i></div>
-  <div class="policy"><div class="seal ${onerous ? 'loss' : ''}">${onerous ? '虧損<br>合約' : '核可'}</div><h3>${P.name}・${d.prod === 'sav' ? '6 年期繳 20 年還本' : (d.prod === 'med' ? '每年 ' + d.sa + ' 萬額度' : '保額 ' + d.sa + ' 萬')}</h3>
-  <div class="meta">${d.age} 歲${{ M: '男', F: '女', X: '' }[d.gender]}・${d.prod === 'term' ? d.term + ' 年期' : d.prod === 'wl' ? '終身・' + d.pay + ' 年繳' : d.prod === 'sav' ? '每年 10 萬' : '保至 ' + (d.prod === 'med' ? 75 : 80) + ' 歲'}${d.wp != null && (d.prod === 'med' || d.prod === 'ci') ? '・等待期 ' + d.wp + ' 天' : ''}${d.prod === 'med' ? '・自負額 ' + d.ded.toLocaleString() : ''}・預定利率 ${d.ip.toFixed(2)}%・核保${UW[d.uw].name}</div></div>`;
+  <div class="policy"><div class="seal ${onerous ? 'loss' : ''}">${onerous ? '虧損<br>合約' : '核可'}</div><h3>${P.name}・${SAV(d) ? '6 年期繳 20 年還本' : (d.prod === 'med' ? '每年 ' + d.sa + ' 萬額度' : '保額 ' + d.sa + ' 萬')}</h3>
+  <div class="meta">${d.age} 歲${{ M: '男', F: '女', X: '' }[d.gender]}・${d.prod === 'term' ? d.term + ' 年期' : d.prod === 'wl' ? '終身・' + d.pay + ' 年繳' : SAV(d) ? '每年 10 萬' : '保至 ' + (d.prod === 'med' ? 75 : 80) + ' 歲'}${d.wp != null && (d.prod === 'med' || d.prod === 'ci') ? '・等待期 ' + d.wp + ' 天' : ''}${d.prod === 'med' ? '・自負額 ' + d.ded.toLocaleString() : ''}・預定利率 ${d.ip.toFixed(2)}%・核保${UW[d.uw].name}</div></div>`;
   $('#hint').innerHTML = glLink(hint(E, d));
   $('#kpis').querySelectorAll('.kpi>b').forEach(b => b.innerHTML = glLink(b.textContent));
   drawChart(); renderResults(); save();
@@ -648,12 +677,16 @@ function hint(e, d) {
   if (e.loss > 0) tips.push(`<b>這是虧損性合約（onerous）。</b>IFRS 17 不讓你把虧損攤到未來：上市第一天就要把 ${money(e.loss * e.N)} 的損失認列進損益表。`);
   if (d.ip > d.env.r) tips.push(`預定利率 ${d.ip.toFixed(2)}% 高於 IFRS 17 折現率 ${d.env.r}%。舊制看起來的利潤（${pct(e.oldMargin)}），在新制只剩 ${pct(e.margin)}。`);
   if (d.prod === 'med' && d.infl < d.env.infl) tips.push(`定價醫療通膨 ${d.infl}% 低於實際 ${d.env.infl}%：保費便宜是因為把理賠成本算少了。`);
-  if (d.prod !== 'sav' && d.load / 100 < loadNeed + 0.03) tips.push(`附加費用率 ${d.load}% 只比佣金加費用（約 ${pct(loadNeed, 0)}）多一點點，費差快要沒了。`);
-  if (d.uw === 0 && d.prod !== 'sav') tips.push('寬鬆核保讓體況較差的人進來，前幾年理賠會明顯偏高（逆選擇）。');
-  if (d.prod !== 'sav' && d.sa < d.need * 0.8) tips.push(`保額 ${d.sa} ${PRODUCTS[d.prod].unit} 低於客戶需要的 ${d.need}，保障分會被扣。`);
+  if (!SAV(d) && d.load / 100 < loadNeed + 0.03) tips.push(`附加費用率 ${d.load}% 只比佣金加費用（約 ${pct(loadNeed, 0)}）多一點點，費差快要沒了。`);
+  if (d.uw === 0 && !SAV(d)) tips.push('寬鬆核保讓體況較差的人進來，前幾年理賠會明顯偏高（逆選擇）。');
+  if (!SAV(d) && d.sa < d.need * 0.8) tips.push(`保額 ${d.sa} ${PRODUCTS[d.prod].unit} 低於客戶需要的 ${d.need}，保障分會被扣。`);
   if (e.share < 0.1 && e.margin > 0.15) tips.push('利潤率很好看，但賣不出去。試著降低附加費用率或佣金以外的方式讓價格更有競爭力。');
   const co = coOf(d);
-  if (d.co === 'digital' && d.uw === 0 && d.prod !== 'sav') tips.push('網路投保沒有面對面，寬鬆核保的逆選擇特別嚴重；改嚴格核保可以擋掉一部分，但會嚇跑線上客戶。');
+  if (d.co === 'digital' && d.uw === 0 && !SAV(d)) tips.push('網路投保沒有面對面，寬鬆核保的逆選擇特別嚴重；改嚴格核保可以擋掉一部分，但會嚇跑線上客戶。');
+  const iv = invOf(d);
+  if (d.prod === 'par' && d.inv === 'bond') tips.push('保守債券的報酬只比預定利率高一點，分紅幾乎分不出來，客戶感受不到分紅保單的好處。分紅保單要靠投資實力。');
+  if (d.prod === 'par' && d.inv === 'equity') tips.push('股票操盤強，預期紅利漂亮、市佔高；但波動大，保證成本和市場風險資本也比較重。');
+  if ((d.prod === 'sav' || d.prod === 'wl') && d.inv === 'equity') tips.push('不分紅的商品用 GMM 衡量：投資賺再多也不會進 CSM（那是保險財務損益），但股票比重高，資本要求變重、資本效率下降。');
   if (co.fit[d.prod] <= -0.2) tips.push(`「${co.name}」不擅長賣${PRODUCTS[d.prod].name}，同樣的保單市佔會比別家低。到「市場競爭」看看換一家公司賣會怎樣。`);
   if (d.re >= 60) tips.push('再保分得很多：RA 和資本降了，但再保邊際也在吃你的 CSM。');
   if (!tips.length) tips.push(L ? '看起來很健康！再微調看看，能不能三個目標同時達標。' : '每動一格拉桿，右上的數字和黃金保單區都會即時更新。');
@@ -667,7 +700,7 @@ function infoOpen(title, html) { $('#glT').textContent = title; $('#glP').innerH
 function diff(a, b, k, unit, pctMode) { if (b == null) return ''; const dv = a - b; if (Math.abs(dv) < (pctMode ? 0.0005 : 0.5)) return '<small style="color:var(--mute)">＝</small>'; const up = dv > 0; const good = k === 'gross' ? !up : up; return `<small class="${good ? 'pos' : 'neg'}">${up ? '▲' : '▼'}${pctMode ? (Math.abs(dv) * 100).toFixed(1) + '%' : unit === '元' ? Math.round(Math.abs(dv)).toLocaleString() : Math.abs(dv).toFixed(0)}</small>`; }
 function infoTable(e, d, ref) {
   const rows = [
-    ['年繳保費', d.prod === 'sav' ? '每年 10 萬' : 'NT$' + Math.round(e.gross).toLocaleString(), d.prod === 'sav' ? '' : diff(e.gross, ref && ref.gross, 'gross', '元')],
+    ['年繳保費', SAV(d) ? '每年 10 萬' : 'NT$' + Math.round(e.gross).toLocaleString(), SAV(d) ? '' : diff(e.gross, ref && ref.gross, 'gross', '元')],
     ['CSM 率', pct(e.margin), diff(e.margin, ref && ref.margin, 'm', '', true)],
     ['市佔', pct(e.share) + `（${Math.round(e.N).toLocaleString()} 張）`, diff(e.share, ref && ref.share, 's', '', true)],
     ['保障分', String(e.prot.total), diff(e.prot.total, ref && ref.prot.total, 'p', '')],
@@ -678,9 +711,9 @@ function infoTable(e, d, ref) {
 }
 function leverSummary(d) {
   const P = PRODUCTS[d.prod], parts = [];
-  if (d.prod !== 'sav') parts.push((d.prod === 'med' ? '額度 ' : '保額 ') + d.sa + ' ' + P.unit);
+  if (!SAV(d)) parts.push((d.prod === 'med' ? '額度 ' : '保額 ') + d.sa + ' ' + P.unit);
   parts.push('預定利率 ' + d.ip.toFixed(2) + '%'); parts.push('附加費用率 ' + d.load + '%'); parts.push('佣金 ' + d.comm + '%');
-  if (d.prod !== 'sav') parts.push('核保' + UW[d.uw].name);
+  if (!SAV(d)) parts.push('核保' + UW[d.uw].name);
   if (d.prod === 'med' || d.prod === 'ci') parts.push('等待期 ' + d.wp + ' 天');
   parts.push('再保 ' + d.re + '%');
   return `<p class="note" style="margin-top:8px">${parts.join('・')}</p>`;
@@ -693,7 +726,7 @@ svg.addEventListener('click', ev => {
     if (L) { const miss = Object.entries(L.goals).filter(([g, v]) => m[g] < v); gaps = miss.length ? `<p style="margin-top:8px">還差：${miss.map(([g, v]) => `${GOALNAME[g][0]} ${(v - m[g]).toFixed(g === 'prot' ? 0 : 1)}${GOALNAME[g][1]}`).join('、')}</p>` : '<p class="pos" style="margin-top:8px"><b>三個目標都達成了，可以送審！</b></p>'; }
     infoOpen('你的保單', `<small style="color:var(--mute)">▲▼ 是跟市場標準比</small>` + infoTable(E, S.d, std) + gaps + leverSummary(S.d) + (() => { const h = hint(E, S.d).split('<br>')[0]; return /看起來很健康|每動一格/.test(h) ? '' : `<p style="margin-top:8px">${glLink(h)}</p>`; })());
   } else if (k === 'std') {
-    infoOpen('市場標準', `<p>同業的標準商品：同一位客戶、保額照需求（${S.d.need} ${PRODUCTS[S.d.prod].unit}）、市場常見的預定三率與佣金。</p>` + infoTable(std, standardDesign(S.d)) + leverSummary(Object.assign(standardDesign(S.d), S.d.prod === 'sav' ? {} : { sa: S.d.need })));
+    infoOpen('市場標準', `<p>同業的標準商品：同一位客戶、保額照需求（${S.d.need} ${PRODUCTS[S.d.prod].unit}）、市場常見的預定三率與佣金。</p>` + infoTable(std, standardDesign(S.d)) + leverSummary(Object.assign(standardDesign(S.d), SAV(S.d) ? {} : { sa: S.d.need })));
   } else if (k === 'zone') {
     infoOpen('黃金保單區', glLink(`這一關的目標：${Object.entries(L.goals).map(([g, v]) => GOALNAME[g][0] + ' ≥ ' + v + GOALNAME[g][1]).join('、')}。金框只畫得出市佔和 CSM 率兩個目標，保障分要看上面的綠勾。`));
   } else if (k[0] === 'h') {
@@ -706,7 +739,7 @@ function drawChart() {
   if (!E) return;
   const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
   const L = curLevel(), sm = W < 520;
-  const std = evaluate(Object.assign(standardDesign(S.d), S.d.prod === 'sav' ? {} : { sa: S.d.need })); // 市場標準＝同一位客戶、保額照需求、同業標準定價（固定參考點）
+  const std = evaluate(Object.assign(standardDesign(S.d), SAV(S.d) ? {} : { sa: S.d.need })); // 市場標準＝同一位客戶、保額照需求、同業標準定價（固定參考點）
   const pts = S.hist.slice(-12);
   const ys = [E.margin, std.margin, ...pts.map(p => p.margin), L && L.goals.margin != null ? L.goals.margin / 100 : 0];
   const yMin = Math.min(-0.1, Math.floor((Math.min(...ys) - 0.05) * 10) / 10), yMax = Math.max(0.4, Math.ceil((Math.max(...ys) + 0.05) * 10) / 10);
@@ -745,12 +778,19 @@ const ro = new ResizeObserver(drawChart); ro.observe(fig);
 
 // ---------- 結果分頁 ----------
 const RES = ['IFRS 17 拆解', '利潤釋出', '市場競爭', '客戶視角', '新舊制對照'];
+function invCompare(d) {
+  if (!(SAV(d) || d.prod === 'wl')) return '';
+  const rows = Object.entries(INV).map(([k, c]) => ({ k, c, e: evaluate(Object.assign({}, d, { inv: k })) }));
+  const me = d.inv || 'balanced';
+  return `<h3 style="margin:18px 0 4px;font-size:16px">同一張保單，換一種投資能力</h3><p class="note" style="margin-top:0">${d.prod === 'par' ? '分紅保單的紅利跟著投資績效走：投資越強，客戶拿得越多、公司的變動費用也越多。' : '不分紅的保單用 GMM，投資報酬不進 CSM，差別主要在資本要求。'}</p>
+  <div class="scroll"><table><thead><tr><th>投資</th><th>市佔</th><th>CSM 率</th><th>資本效率</th>${SAV(d) ? '<th>客戶 IRR</th>' : ''}</tr></thead><tbody>${rows.map(r => `<tr${me === r.k ? ' style="color:var(--hot2);font-weight:700"' : ''}><td>${r.c.short}${me === r.k ? '（你）' : ''}</td><td>${pct(r.e.share)}</td><td class="${r.e.margin < 0 ? 'neg' : ''}">${pct(r.e.margin)}</td><td>${pct(r.e.roc, 0)}</td>${SAV(r.e.d || d) ? `<td>${pct(custIRR(Object.assign({}, d, { inv: r.k }), 1e5), 2)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+}
 function coCompare(d) {
   const base = evaluate(Object.assign({}, d, { co: 'agency' }));
   const rows = Object.entries(CO).map(([k, c]) => { const e = evaluate(Object.assign({}, d, { co: k })); return { k, c, e, risk: e.pv.pcl / Math.max(1, base.pv.pcl) }; });
   return `<h3 style="margin:18px 0 4px;font-size:16px">同一張保單，換一家公司賣</h3><p class="note" style="margin-top:0">保費、條款完全一樣，只有${glLink('通路')}和${glLink('核保能力')}不同。</p>
   <div class="scroll"><table><thead><tr><th>公司</th><th>市佔</th><th>CSM 率</th><th>理賠</th><th>總 CSM</th></tr></thead><tbody>${rows.map(r => `<tr${(d.co || 'agency') === r.k ? ' style="color:var(--hot2);font-weight:700"' : ''}><td>${r.c.short}${(d.co || 'agency') === r.k ? '（你）' : ''}</td><td>${pct(r.e.share)}</td><td class="${r.e.margin < 0 ? 'neg' : ''}">${pct(r.e.margin)}</td><td>${Math.round(r.risk * 100)}</td><td>${money(r.e.csmTotal)}</td></tr>`).join('')}</tbody></table></div>
-  <p class="note">理賠以「業務員通路」為 100${d.prod === 'sav' ? '（儲蓄險的給付主要是滿期金，各家差不多）' : ''}。核保能力強的公司，同樣的核保等級篩得更準、理賠更低；通路適合這個商品，同樣的價格就搶得到更多市佔。</p>`;
+  <p class="note">理賠以「業務員通路」為 100${SAV(d) ? '（儲蓄險的給付主要是滿期金，各家差不多）' : ''}。核保能力強的公司，同樣的核保等級篩得更準、理賠更低；通路適合這個商品，同樣的價格就搶得到更多市佔。</p>`;
 }
 function bars(list, max) { return `<div class="rows">${list.map(([n, v, c, txt]) => `<div class="row"><span>${/</.test(n) ? n : glLink(n)}</span><div class="bar"><span style="width:${Math.max(0, Math.min(100, Math.abs(v) / max * 100))}%;background:${c}"></span></div><span class="v">${txt}</span></div>`).join('')}</div>`; }
 function renderResults() {
@@ -758,19 +798,20 @@ function renderResults() {
   const e = E, d = S.d, pv = e.pv, el = $('#results');
   if (resTab === 'IFRS 17 拆解') {
     const mx = pv.pin;
-    el.innerHTML = `<p class="note" style="margin-top:0">每張保單、在上市日以 IFRS 17 折現率 ${d.env.r}% 計算的現值（新台幣）。</p>` + bars([
+    el.innerHTML = `<p class="note" style="margin-top:0">每張保單、在上市日以 ${d.prod === 'par' ? `VFA（給付跟著投資組合走，以預期報酬約 ${(rateOf(d) * 100).toFixed(1)}% 計算）` : `IFRS 17 折現率 ${d.env.r}%`} 計算的現值（新台幣）。</p>` + bars([
       ['保費現值（流入）', pv.pin, 'var(--ok)', money(pv.pin)],
-      [d.prod === 'sav' ? '身故＋滿期給付' : '理賠現值', pv.pcl, 'var(--bad)', '−' + money(pv.pcl)],
+      [SAV(d) ? '身故＋滿期給付' : '理賠現值', pv.pcl, 'var(--bad)', '−' + money(pv.pcl)],
       ['解約金現值', pv.psu, 'var(--bad)', '−' + money(pv.psu)],
       ['佣金＋費用', pv.pce, 'var(--bad)', '−' + money(pv.pce)],
       ['再保成本', e.reCost, 'var(--bad)', '−' + money(e.reCost)],
+      ...(d.prod === 'par' ? [['保證成本', e.tvog, 'var(--bad)', '−' + money(e.tvog)]] : []),
       ['風險調整 RA', e.ra, 'var(--gold)', '−' + money(e.ra)],
       [e.loss > 0 ? '損失要素' : 'CSM', e.loss > 0 ? e.loss : e.csm, e.loss > 0 ? 'var(--bad)' : 'var(--hot)', e.loss > 0 ? '−' + money(e.loss) : money(e.csm)],
     ], mx) + `<p class="note">履約現金流量（FCF）＝ 流出現值 − 流入現值 ＋ RA。FCF 為負，差額就是 CSM（未賺得利潤），之後隨提供服務慢慢釋出；FCF 為正，就是虧損性合約，第一天認列損失。${e.invest > 1 ? `<br>其中約 <b>${money(e.invest)}</b> 是「投資成分」——不論有沒有發生保險事故都要還給客戶的錢，不能算保險收入。` : ''}</p>`;
   } else if (resTab === '利潤釋出') {
     el.innerHTML = `<p class="note" style="margin-top:0">全年賣出 ${Math.round(e.N).toLocaleString()} 張，假設一切照最佳估計發生，每年進損益表的「CSM 釋出＋RA 釋出」。</p><div class="fig" style="min-height:240px" id="relFig"><svg id="relSvg"></svg></div><p class="note" id="relNote"></p>`;
     const rf = rollForward(d, [], null); // 先拿第一年
-    const T = e.p.T, r = d.env.r / 100; let csm = e.csm, ra = e.ra, rel = [];
+    const T = e.p.T, r = rateOf(d); let csm = e.csm, ra = e.ra, rel = [];
     let cuAll = []; for (let t = 0; t < T; t++) { let s = 0; for (let k = t; k < T; k++) s += e.p.cu[k] * Math.pow(1 + r, -(k - t)); cuAll.push(s); }
     for (let t = 0; t < T; t++) { const a = csm * (1 + r); const x = cuAll[t] ? a * e.p.cu[t] / cuAll[t] : 0; csm = a - x; const xr = cuAll[t] ? ra * e.p.cu[t] / cuAll[t] : 0; rel.push({ c: x * e.N, r: xr * e.N }); ra -= xr; }
     const sv = $('#relSvg'), f = $('#relFig');
@@ -782,7 +823,7 @@ function renderResults() {
   } else if (resTab === '市場競爭') {
     const firms = e.firms, mx = Math.max(...firms.map(f => f.share));
     el.innerHTML = bars(firms.map(f => [f.name + (f.note ? `<br><small style="color:var(--mute)">${f.note}</small>` : ''), f.share, f.ours ? 'var(--hot)' : 'var(--mute)', pct(f.share) + (f.gross ? `<br><small>NT$${Math.round(f.gross).toLocaleString()}</small>` : f.irr != null ? `<br><small>IRR ${pct(f.irr, 2)}</small>` : '')]), mx) +
-      `<p class="note">市場規模約 ${PRODUCTS[d.prod].mkt.toLocaleString()} 張/年，其餘客戶選擇不買。客戶比較的是：價格、等待期與自負額、核保難易、業務員推不推（佣金）。${d.compete ? '<br>本關曙光人壽殺價 15%。' : ''}</p>` + coCompare(d);
+      `<p class="note">市場規模約 ${PRODUCTS[d.prod].mkt.toLocaleString()} 張/年，其餘客戶選擇不買。客戶比較的是：價格、等待期與自負額、核保難易、業務員推不推（佣金）。${d.compete ? '<br>本關曙光人壽殺價 15%。' : ''}</p>` + coCompare(d) + invCompare(d);
   } else if (resTab === '客戶視角') {
     el.innerHTML = bars(e.prot.parts.map(([n, v, m]) => [n, v / m, 'var(--ok)', v.toFixed(0) + ' / ' + m]), 1) +
       `<p class="note">客戶每繳 100 元保費（現值），預期拿回 <b>${Math.round(e.br * 100)}</b> 元（理賠＋解約金＋滿期）。這個比率越高對客戶越划算，但留給公司的越少——好的精算師要找到兩邊都能接受的位置。</p>`;
@@ -878,7 +919,7 @@ const GL = {
   'OCI': '其他綜合損益。IFRS 17 下，利率變動造成負債價值變化，公司可以選擇放在這裡，不影響當期損益，也不動 CSM。',
   'GMM': '一般衡量模型（General Measurement Model），大多數長年期保單用的方法，本 App 的商品都用這個。',
   'PAA': '保費分攤法（Premium Allocation Approach），保障期間一年以內的短期合約可用的簡化方法。',
-  'VFA': '變動費用法（Variable Fee Approach），用在分紅保單、投資型保單這種「客戶直接分享投資績效」的合約。',
+  'VFA': '變動費用法（Variable Fee Approach），用在分紅保單、投資型保單這種「客戶直接分享投資績效」的合約。公司留下的那份投資收益（變動費用）會計入 CSM；所以投資能力強的公司，分紅保單的 CSM 也比較高。',
   '逆選擇': '覺得自己身體不好的人，比較想買保險。如果公司不過濾，進來的客戶體況會比平均差，理賠就比定價時預期的高。',
   '核保': '保險公司審核要保人能不能投保、用什麼條件承保（健康告知、體檢、病歷）。嚴格可以降低理賠，但成本高、客戶會流失。',
   '等待期': '投保後一段時間內發生的事故不賠（例如癌症險常見 90 天），用來防止「發現生病了才來買」。',
@@ -898,10 +939,15 @@ const GL = {
   '通路': '保單賣出去的管道：業務員、銀行（銀行保險）、保經代、網路投保。不同通路的客戶在意的東西不一樣——業務員通路看佣金和說明、銀行客戶看報酬率、網路客戶看價格和投保方不方便，所以同一張保單在不同公司的市佔不會一樣。',
   '核保能力': '同樣是「標準核保」，有的公司有更多理賠經驗、醫療大數據與核保人才，能更準地分辨誰的風險高，理賠率比較低，客戶也比較不覺得麻煩。這是保險公司真正的護城河之一。',
   '通路適配': '商品跟通路合不合。複雜商品（終身壽險、癌症險）需要業務員說明；儲蓄險在銀行最好賣；簡單的定期壽險最適合網路比價。',
+  '分紅保單': '保單的報酬分成兩部分：保證的預定利率，加上不保證的紅利。公司投資賺得比預定利率多，超過的部分依分紅比例分給客戶。投資能力強的公司，紅利漂亮、最好賣；投資保守的公司分不出紅利，客戶感受不到差別。IFRS 17 下通常用 VFA 衡量。',
+  '分紅比例': '超過預定利率的投資收益，分給客戶的比例。常見做法約七成給客戶、三成留給公司。',
+  '投資能力': '保險公司把收來的保費拿去投資的實力與風格。保守的公司多買債券，報酬穩但低；股票操盤強的公司長期報酬高，但波動大。它決定了公司適合賣什麼：分紅保單需要投資實力，高保證利率的儲蓄險需要穩定的債券收益。',
+  '保證成本': '分紅保單保證了預定利率，投資表現差時公司要自己補。投資波動越大，這個保證越值錢、成本越高（選擇權的時間價值，TVOG）。',
+  '變動費用': 'VFA 下，公司從客戶的投資收益中留下的那一份（例如三成），扣掉成本後就是公司的利潤，計入 CSM。',
   '銀行保險': '透過銀行理專銷售保險。客戶資產通常較好，儲蓄險是大宗；純保障型商品比較少人推。',
   '網路投保': '客戶自己上網投保。沒有業務員佣金、成本低、比價透明；但沒有面對面，逆選擇風險較高，也很難要求體檢。',
 };
-const GL_ALIAS = { '你的公司（通路與核保能力）': '核保能力', '業務員通路': '通路', '核保專家': '核保能力', '預定附加費用率': '附加費用率', '預定死亡率（安全係數）': '預定死亡率', '最佳估計負債': 'BEL', '風險調整': 'RA', '合約服務邊際': 'CSM', '死差': '死差益', '利差': '利差益', '費差': '費差益', '再保': '再保險', '一般衡量模型': 'GMM', '保費分攤法': 'PAA', '變動費用法': 'VFA', '其他綜合損益': 'OCI', '保險財務損益': 'OCI', '分出比例': '分出', '首年佣金率': '佣金', '核保嚴格度': '核保', '定價醫療通膨': '醫療通膨', '理賠攤回': '再保險', '再保費': '再保險', 'onerous': '虧損性合約', '虧損': '虧損性合約', '資本': 'TW-ICS', 'CSM 率': 'CSM', '保單價值': '解約金' };
+const GL_ALIAS = { '分紅': '分紅保單', '紅利': '分紅保單', '股票操盤強': '投資能力', '保守債券型': '投資能力', 'TVOG': '保證成本', '你的公司（通路與核保能力）': '核保能力', '業務員通路': '通路', '核保專家': '核保能力', '預定附加費用率': '附加費用率', '預定死亡率（安全係數）': '預定死亡率', '最佳估計負債': 'BEL', '風險調整': 'RA', '合約服務邊際': 'CSM', '死差': '死差益', '利差': '利差益', '費差': '費差益', '再保': '再保險', '一般衡量模型': 'GMM', '保費分攤法': 'PAA', '變動費用法': 'VFA', '其他綜合損益': 'OCI', '保險財務損益': 'OCI', '分出比例': '分出', '首年佣金率': '佣金', '核保嚴格度': '核保', '定價醫療通膨': '醫療通膨', '理賠攤回': '再保險', '再保費': '再保險', 'onerous': '虧損性合約', '虧損': '虧損性合約', '資本': 'TW-ICS', 'CSM 率': 'CSM', '保單價值': '解約金' };
 const GL_KEYS = [...Object.keys(GL), ...Object.keys(GL_ALIAS)].sort((a, b) => b.length - a.length);
 const GL_RE = new RegExp(GL_KEYS.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
 const glOf = k => GL[k] ? k : GL_ALIAS[k];
@@ -959,6 +1005,9 @@ const G = (() => {
       ${T(180, 170, '換到：理賠波動↓　RA↓　資本↓', { sz: 13, w: 700, c: 'var(--hot2)' })}${T(180, 190, '代價：再保公司的利潤會吃掉一些 CSM', { sz: 12, c: 'var(--mute)' })}`),
     coadv: () => { const firm = (x, name, sh, risk, col) => B(x, 40, 96, 40, 'var(--card2)', { s: col }) + T(x + 48, 65, name, { w: 700, sz: 12 }) + B(x + 8, 150 - sh * 2.2, 34, sh * 2.2, 'var(--hot)', { r: 3 }) + B(x + 54, 150 - risk * 0.5, 34, risk * 0.5, 'var(--bad)', { r: 3 }) + T(x + 25, 166, '市佔', { sz: 11, c: 'var(--mute)' }) + T(x + 71, 166, '理賠', { sz: 11, c: 'var(--mute)' });
       return svg(220, T(180, 18, '同一張定期壽險、同一個價格', { w: 700 }) + `<line x1="180" y1="26" x2="180" y2="34" stroke="var(--mute)"/>` + firm(8, '業務員通路', 14, 100, 'var(--line)') + firm(132, '網路投保', 26, 112, 'var(--line)') + firm(256, '核保專家', 18, 86, 'var(--gold)') + T(180, 196, '通路決定賣不賣得動，核保能力決定賠多少', { sz: 12, w: 700, c: 'var(--hot2)' }) + T(180, 214, '（示意圖）', { sz: 11, c: 'var(--mute)' })); },
+    invadv: () => { const ip = 1.5, sc = 34; const col = (x, name, y, div) => { const top = 170 - y * sc, base = 170 - ip * sc; const cust = (y - ip) * div, comp = (y - ip) * (1 - div);
+        return B(x, base, 70, ip * sc, 'var(--mute)', { r: 3 }) + B(x, base - cust * sc, 70, cust * sc, 'var(--ok)', { r: 0 }) + B(x, top, 70, comp * sc, 'var(--hot)', { r: 3 }) + T(x + 35, 188, name, { w: 700, sz: 12 }) + T(x + 35, top - 6, y + '%', { sz: 12 }); };
+      return svg(226, T(180, 16, '同樣預定利率 1.5%、分紅比例 70%', { w: 700 }) + col(24, '保守債券', 2.5, 0.7) + col(145, '均衡配置', 3.1, 0.7) + col(266, '股票操盤強', 4.0, 0.7) + T(180, 214, '<tspan fill="var(--mute)">■</tspan> 保證　<tspan fill="var(--ok)">■</tspan> 客戶紅利　<tspan fill="var(--hot)">■</tspan> 公司變動費用', { sz: 12 })); },
     ics: () => { const col = (x, name, a, b, csm) => B(x, 170 - a - b, 70, a, 'var(--gold)', { r: 3 }) + B(x, 170 - b, 70, b, 'var(--mute)', { r: 3 }) + T(x + 35, 188, name, { w: 700 }) + B(x + 84, 170 - csm, 30, csm, 'var(--hot)', { r: 3 }) + T(x + 99, 165 - csm, 'CSM', { sz: 11, c: 'var(--hot2)' });
       return svg(220, col(30, '保障型', 30, 50, 70) + col(200, '儲蓄型', 120, 20, 14) + T(180, 16, '要準備的資本 vs 賺到的 CSM', { w: 700 }) + T(180, 210, '<tspan fill="var(--gold)">■</tspan> 利率風險資本　<tspan fill="var(--mute)">■</tspan> 保險風險資本', { sz: 12 })); },
   };
@@ -976,6 +1025,7 @@ const ACAD = [
   ['逆選擇與核保', 'adverse', '核保嚴格度和等待期這兩個拉桿，就是在調這個濾網。'],
   ['再保險', 'reins', 'IFRS 17 下持有的再保合約要另外衡量；這裡用淨額方式呈現比較好懂。'],
   ['同一張保單，不同公司', 'coadv', '你可以在設計台選你的公司。同一張保單，換一家公司賣，市佔和風險都不一樣——到「市場競爭」分頁看對照表。'],
+  ['投資能力決定能賣什麼', 'invadv', '投資能力強的公司，分紅保單紅利漂亮、變動費用也多；投資保守的公司分不出紅利，比較適合賣保障型或穩定收益的商品。到設計台選「分紅保單」換投資能力看看。'],
   ['TW-ICS 與資本效率', 'ics', '資本效率＝CSM ÷ 所需資本（App 裡是簡化概念值）。保證利率越高、期間越長，利率風險資本越重。'],
 ];
 $('#v-acad').innerHTML = `<div class="guide" style="margin:0 0 14px"><svg viewBox="0 0 16 16">${$('#avatar').innerHTML}</svg><div class="bubble">我是精算師<b>阿算</b>。每個拉桿背後的觀念，都畫成一張圖了。<b>點有虛線的字</b>（圖裡的也可以）就會跳出解釋。</div></div><div class="acad-grid">` + ACAD.map(([t, k, p], i) => `<article class="acard"><h3>${i + 1}. ${t}</h3>${G[k]()}<p>${glLink(p)}</p></article>`).join('') + `</div><p class="note">模型是教學簡化版：死亡率、罹病率、通膨、市場反應都為示意參數，不對應任何真實公司或商品。</p>`;
@@ -985,13 +1035,13 @@ function show(v) { document.querySelectorAll('.view').forEach(x => x.classList.t
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); };
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 1800); }
 $('#share').onclick = async () => { try { await navigator.clipboard.writeText(location.href); toast('已複製連結'); } catch (e) { toast('無法複製，請從網址列複製'); } };
-function renderAll() { S.d.co = S.co || 'agency'; S.d.env = envNow(); S.d.compete = curLevel() ? curLevel().compete : null; renderBrief(); renderLevers(); update(); }
+function renderAll() { S.d.co = S.co || 'agency'; S.d.inv = S.inv || 'balanced'; S.d.env = envNow(); S.d.compete = curLevel() ? curLevel().compete : null; renderBrief(); renderLevers(); update(); }
 renderAll();
 
 // ---------- 導覽員「阿算」教學 ----------
 const TOUR = [
   { t: '嗨，我是精算師阿算', p: '你剛上任商品精算師。工作只有一件事：設計一張<b>客戶有保障、公司賺得到、又打得贏同業</b>的保單。我帶你走一遍，大概一分鐘。' },
-  { el: '#brief', t: '① 先看委託', p: '這裡寫客戶是誰、需要多少保障，還有這關的三個目標。綠勾越多越好；三個都綠就是三顆星。下面可以選<b>你的公司</b>：業務員、銀行、網路、核保專家，各有擅長的商品和核保能力，同一張保單在不同公司賣，結果不一樣。' },
+  { el: '#brief', t: '① 先看委託', p: '這裡寫客戶是誰、需要多少保障，還有這關的三個目標。綠勾越多越好；三個都綠就是三顆星。下面可以選<b>你的公司</b>（業務員、銀行、網路、核保專家）和<b>投資能力</b>（保守債券、均衡、股票操盤強），各有擅長的商品，同一張保單在不同公司賣，結果不一樣。' },
   { el: '.hero .card', t: '② 黃金保單區', p: '<b>桃紅點</b>是你的保單，<b>金色菱形</b>是同業的標準商品，<b>金框</b>是目標。往右＝賣得多，往上＝每張賺得多；掉到 0% 以下就是虧損性合約。一開始是前任留下的草案，故意在框外。' },
   { el: '#kpis', t: '③ 關鍵數字', p: '保費、CSM 率、市佔、保障分、新契約 CSM 總額。每動一格拉桿，這些都會即時變。' },
   { el: '#levTabs', t: '④ 四組拉桿', p: '照精算師的順序：<b>商品設計</b>（保額、期間、等待期）→ <b>預定三率</b>（利率、死亡率、附加費用）→ <b>通路與核保</b> → <b>再保</b>。每個拉桿下面都有說明和市場標準值。' },
