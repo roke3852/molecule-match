@@ -99,7 +99,7 @@ button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
   <button class="mbtn" id="bGloss">📚<div>咖啡小辭典<small>故事裡出現的名詞</small></div></button>
  </div>
  <div class="credit">故事根據 COFFEE COUNTY 的豆卡改編；人物對話為想像重現，生產者、產區、品種與風味描述依照店家卡片。<br>品飲紀錄：Roke，2026/11/27 於 COFFEE COUNTY Fukuoka<br>外傳依鄒築園、珍5吉咖啡莊園的公開報導與罐上標示改編。<br>外傳三依 Rufous Chelbesa 豆袋標示與你的沖煮筆記改編；阿貝貝、緹吉絲特、達維特為想像人物。<br>外傳四依 93 Coffee 商品頁與藝伎品種的公開史料改編；凱貝德、評審、瑟蘭為想像人物。<br>外傳五至十二依各豆袋標示、店家資料、你的沖煮筆記與公開報導改編；標示「想像人物」的角色與對話皆為虛構。<br>外傳十三依牙買加官方與當地報導改編；瑪爾娃、喫茶店老闆、李洛伊為想像人物。<br>外傳十四依豆袋標示與賽事報導改編；阿哲、評審、碧圖坎為想像人物。<br>外傳十五依 FILTER SUPPLY 豆卡與楊森家族的公開資料改編；店員、路易斯為想像人物。<br>外傳十六依 FILTER SUPPLY 店內豆牌、你的試喝感想與 Gesha Village 的公開資料改編；梅瑟蕾特為想像人物。<br>外傳十七依豆袋標示與產區公開資料改編；攤位店員、加爾加洛為想像人物。</div>
- <div class="jl">嘆息之谷 v2.7・Made by <b>Jim Lu</b></div>
+ <div class="jl">嘆息之谷 v2.8・Made by <b>Jim Lu</b></div>
 </section>
 
 <section class="screen" id="game">
@@ -1366,13 +1366,27 @@ function mapSVG(key,sel,v){const m0=MAPS[key];v=v||view0(m0);const bw=(m0.box[1]
  if(m.tropic)o+=`<line class="beltl" x1="0" x2="${W}" y1="${PY(23.44)}" y2="${PY(23.44)}" style="opacity:.9"/>`;
  (m.lakes||[]).forEach(([a,b,rx,ry])=>{o+=`<ellipse class="lake" cx="${PX(a)}" cy="${PY(b)}" rx="${Math.abs(PX(a+rx)-PX(a))}" ry="${Math.abs(PY(b+ry)-PY(b))}"/>`});
  if(m.rift)o+=`<path class="rift" d="M${pt([40.6,14.2])} L${pt([41.0,11.6])} L${pt([39.9,9.6])} L${pt([38.7,7.8])} L${pt([37.9,6.4])} L${pt([37.4,4.6])} L${pt([36.6,3.4])}"/>`;
- if(m.shape==='eth'&&m.kind!=='w'){(m.zones||[]).forEach(z=>{const Zz=ZONES[z];if(!Zz||!ZN[z])return;const c=(m.zlab&&m.zlab[z])||Zz.c;o+=`<text class="zl" x="${PX(c[0])}" y="${PY(c[1])}" text-anchor="middle" style="fill:${ZN[z][1]}">${ZN[z][0]}</text>`});
-  if(!far)(m.wor||[]).forEach(w=>{const W2=WOR[w];if(!W2)return;const c=(m.wlab&&m.wlab[w])||W2.c;o+=`<text class="wl${(m.worOn||[]).includes(w)?' won':''}" x="${PX(c[0])}" y="${PY(c[1])}" text-anchor="middle">${WN[w]||w}</text>`})}
- if(!far)(m.geo||[]).forEach(([t,a,b])=>{o+=`<text class="geo" x="${PX(a)}" y="${PY(b)}" text-anchor="middle">${t}</text>`});
- else (m.far||[]).forEach(([t,a,b,g])=>{o+=g?`<text class="geo" x="${PX(a)}" y="${PY(b)}" text-anchor="middle">${t}</text>`:`<circle cx="${PX(a)}" cy="${PY(b)}" r="2" fill="var(--mist)" opacity=".8"/><text x="${PX(a)+5}" y="${PY(b)+3}" style="font-size:9px;fill:var(--mist)">${t}</text>`});
+ /* 文字標籤：先放圖釘，再放區、縣、地名，互相不重疊；放不下的縣名、地名先省略，放大後會出現 */
+ const boxes=[],legend=m.shape==='eth'&&m0.kind!=='w'&&(m0.wor||[]).length;const tw=(t,fs)=>[...String(t)].reduce((a,c)=>a+(c.charCodeAt(0)>255?1:.6),0)*fs;
+ const bb=(x,y,anc,w,fs)=>({x:anc==='middle'?x-w/2:anc==='end'?x-w:x,y:y-fs*.9,w,h:fs*1.15});
+ const hit=q=>boxes.some(r=>q.x<r.x+r.w&&q.x+q.w>r.x&&q.y<r.y+r.h&&q.y+q.h>r.y);
+ boxes.push({x:W-46,y:0,w:46,h:138});boxes.push({x:W-150,y:H-24,w:150,h:24});if(legend)boxes.push({x:4,y:H-60,w:108,h:56});if(m.belt)boxes.push(bb(PX(-60),PY(-23.5)-4,'start',tw('咖啡帶　南北回歸線之間',8)+12,8));
+ const place=(t,fs,cands,must)=>{const w=tw(t,fs)+2;for(const c of cands){const q=bb(c[0],c[1],c[2],w,fs);if(q.x<1||q.x+q.w>W-1||q.y<1||q.y+q.h>H-1||hit(q))continue;boxes.push(q);return c}if(must){boxes.push(bb(cands[0][0],cands[0][1],cands[0][2],w,fs));return cands[0]}return null};
+ const PP=m.pins.map(id=>{const p=PINS[id],x=PX(p[1]),y=PY(p[2]);boxes.push({x:x-5,y:y-5,w:10,h:10});return{id,p,x,y}});
+ const order=PP.slice().sort((a,b)=>(b.id===sel)-(a.id===sel)||(b.p[5]==='farm')-(a.p[5]==='farm'));
+ order.forEach(q=>{const {p,x,y}=q,on=sel===q.id;if(far&&!on){q.L=null;return}const fs=10,c0=[p[3]<0?x-4:x+p[3],y+p[4],p[3]<0?'end':'start'];
+  q.L=place(p[0],fs,[c0,[x+7,y+4,'start'],[x-7,y+4,'end'],[x,y-8,'middle'],[x,y+15,'middle'],[x+7,y-5,'start'],[x-7,y-5,'end'],[x+7,y+13,'start'],[x-7,y+13,'end'],[x,y-17,'middle'],[x,y+25,'middle']],on)});
+ let T='';
+ if(m.shape==='eth'&&m.kind!=='w'){(m.zones||[]).forEach(z=>{const Zz=ZONES[z];if(!Zz||!ZN[z])return;const c=(m.zlab&&m.zlab[z])||Zz.c,x=PX(c[0]),y=PY(c[1]);
+   const L=place(ZN[z][0],11,[[x,y],[x,y+14],[x,y-14],[x+40,y],[x-40,y],[x,y+28],[x,y-28],[x+40,y+14],[x-40,y-14]].map(a=>[a[0],a[1],'middle']),false);if(L)T+=`<text class="zl" x="${L[0]}" y="${L[1]}" text-anchor="middle" style="fill:${ZN[z][1]}">${ZN[z][0]}</text>`});
+  if(!far)(m.wor||[]).forEach(w=>{const W2=WOR[w];if(!W2)return;const c=(m.wlab&&m.wlab[w])||W2.c,x=PX(c[0]),y=PY(c[1]),n=WN[w]||w;
+   const L=place(n,9,[[0,0],[0,10],[0,-10],[24,0],[-24,0],[18,10],[-18,10],[18,-10],[-18,-10],[0,20],[0,-20]].map(d=>[x+d[0],y+d[1],'middle']),false);if(L)T+=`<text class="wl${(m.worOn||[]).includes(w)?' won':''}" x="${L[0]}" y="${L[1]}" text-anchor="middle">${n}</text>`})}
+ if(!far)(m.geo||[]).forEach(([t,a,b])=>{const x=PX(a),y=PY(b),L=place(t,9,[[x,y],[x,y+10],[x,y-10],[x+20,y],[x-20,y]].map(c=>[c[0],c[1],'middle']),false);if(L)T+=`<text class="geo" x="${L[0]}" y="${L[1]}" text-anchor="middle">${t}</text>`});
+ else (m.far||[]).forEach(([t,a,b,g])=>{const x=PX(a),y=PY(b);if(g){const L=place(t,9,[[x,y,'middle'],[x,y+10,'middle']],false);if(L)T+=`<text class="geo" x="${L[0]}" y="${L[1]}" text-anchor="middle">${t}</text>`}else{const L=place(t,9,[[x+5,y+3,'start'],[x-5,y+3,'end'],[x,y-5,'middle']],false);T+=`<circle cx="${x}" cy="${y}" r="2" fill="var(--mist)" opacity=".8"/>`+(L?`<text x="${L[0]}" y="${L[1]}" text-anchor="${L[2]}" style="font-size:9px;fill:var(--mist)">${t}</text>`:'')}});
+ o+=T;
  (m.routes||[]).forEach(r=>{const d='M'+RT[r].map(pt).join(' L');o+=`<path class="route" d="${d}"/><circle r="3.2" fill="var(--cherry)" stroke="#fff" stroke-width=".8"><animateMotion dur="${Math.max(3,RT[r].length*.6)}s" repeatCount="indefinite" path="${d}"/></circle>`});
- o+=m.pins.map(id=>{const p=PINS[id],x=PX(p[1]),y=PY(p[2]),on=sel===id,anc=p[3]<0?'end':'start',tx=p[3]<0?x-4:x+p[3];
-  return `<g data-pin="${id}" class="${on?'on':''}">${on?`<circle class="ping" cx="${x}" cy="${y}" r="6"/>`:''}${p[5]==='city'?`<rect class="pin city" x="${x-3.4}" y="${y-3.4}" width="6.8" height="6.8"/>`:`<circle class="pin ${p[5]}" cx="${x}" cy="${y}" r="${p[5]==='farm'?4.6:3.6}"/>`}${far&&!on?'':`<text x="${tx}" y="${y+p[4]}" text-anchor="${anc}">${p[0]}</text>`}<circle cx="${x}" cy="${y}" r="12" fill="transparent"/></g>`}).join('');
+ o+=PP.map(({id,p,x,y,L})=>{const on=sel===id;
+  return `<g data-pin="${id}" class="${on?'on':''}">${on?`<circle class="ping" cx="${x}" cy="${y}" r="6"/>`:''}${p[5]==='city'?`<rect class="pin city" x="${x-3.4}" y="${y-3.4}" width="6.8" height="6.8"/>`:`<circle class="pin ${p[5]}" cx="${x}" cy="${y}" r="${p[5]==='farm'?4.6:3.6}"/>`}${L?`<text x="${L[0]}" y="${L[1]}" text-anchor="${L[2]}">${p[0]}</text>`:''}<circle cx="${x}" cy="${y}" r="12" fill="transparent"/></g>`}).join('');
  if(m.shape==='eth'&&m0.kind!=='w'&&(m0.wor||[]).length){const lx=6,ly=H-58;o+=`<g><rect class="lg" x="${lx}" y="${ly}" width="104" height="52" rx="5"/><line x1="${lx+7}" x2="${lx+25}" y1="${ly+10}" y2="${ly+10}" stroke="#e0b04a" stroke-width="2.6"/><text class="lgt" x="${lx+30}" y="${ly+13}">區（Zone）</text><line x1="${lx+7}" x2="${lx+25}" y1="${ly+22}" y2="${ly+22}" stroke="#f3efe6" stroke-width="1" stroke-dasharray="5 3"/><text class="lgt" x="${lx+30}" y="${ly+25}">縣（Woreda）</text><rect class="pin city" x="${lx+12.6}" y="${ly+30.6}" width="6.8" height="6.8"/><text class="lgt" x="${lx+30}" y="${ly+37}">城鎮</text><circle class="pin farm" cx="${lx+16}" cy="${ly+46}" r="4.2"/><text class="lgt" x="${lx+30}" y="${ly+49}">產地（村／社區）</text></g>`}
  return `<svg class="mapsvg" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(m.t)}">${o}</svg>`}
 function profSVG(pr){const W=400,H=120,max=Math.max(...pr.map(p=>p[1]))*1.15,n=pr.length,X=i=>30+i*(W-60)/(n-1),Y=a=>H-22-(a/max)*(H-40);
