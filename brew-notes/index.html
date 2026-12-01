@@ -183,6 +183,7 @@
 .omsvg{width:100%;height:auto}.omsvg .omv{font-size:10px;fill:var(--muted);font-family:var(--mono)}.omsvg .omt{font-size:10.5px;fill:var(--ink);font-family:var(--mono)}.omsvg .oml{stroke:var(--line)}
 .omk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.omk>div,.omk3>div{display:flex;flex-direction:column;padding:8px 10px;border-radius:10px;background:var(--sunken)}.omk small,.omk3 small{font-size:11px;color:var(--muted)}.omk b{font-size:24px;font-family:var(--mono)}.omk span{font-size:12px;color:var(--muted)}
 .omk3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 4px}.omk3 b{font-size:17px;font-family:var(--mono)}
+.cvlg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)}.cvlg span{display:flex;align-items:center;gap:6px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -541,6 +542,7 @@ function localStore(){
   /* 收件匣：Claude 幫忙整理的豆子／紀錄放在 inbox.json，開啟時只補進還沒有、也沒被刪掉的項目 */
   fetch('inbox.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;
     const add={};let n=0;for(const c of ['beans','brews','gear']){add[c]=(d[c]||[]).filter(x=>{if(!x||!x.id||dels.includes(x.id))return false;const o=S[c].find(y=>y.id===x.id);return !o||(x.u||0)>(o.u||0)});add[c]=add[c].map(x=>{const o=S[c].find(y=>y.id===x.id);return o?{...o,...x}:x});n+=add[c].length}
+    for(const pt of (d.patches||[])){const w=pt.where||{};S.brews.forEach(b=>{if(w.beanId&&b.beanId!==w.beanId)return;const ts=+b.ts||Date.parse(b.ts);if(w.ts&&!(ts>=w.ts[0]&&ts<=w.ts[1]))return;if(Object.keys(pt.set||{}).every(k=>b[k]!=null))return;if(add.brews.some(x=>x.id===b.id))return;add.brews.push({...b,...pt.set,u:Date.now()});n++})}
     if(!n)return;merge(add);if(G)G.changed();toast(`已更新 ${n} 筆資料`)}).catch(()=>{});
   return{save:async(c,o)=>{up(S[c],{...clean(o),id:o.id,u:Date.now()});put()},del:async(c,id)=>{S[c]=S[c].filter(x=>x.id!==id);dels.push(id);put()}};
 }
@@ -820,7 +822,16 @@ const ESTL={sweet:'甜感',balance:'酸甜平衡',clean:'乾淨度（苦、澀�
 function cmpImpactEst(A,B){const c=scoreCfg(),ea=estParts(A),eb=estParts(B),wt=Object.values(c.wT).reduce((a,x)=>a+x,0),wa=Object.values(c.wA).reduce((a,x)=>a+x,0),out=[];
   for(const[t,tl]of TEMPS)for(const k in c.wA){const d=eb[t].p[k]-ea[t].p[k];if(Math.abs(d)<1e-6)continue;out.push({t,tl,k,l:ESTL[k],va:Math.round(ea[t].p[k]*100),vb:Math.round(eb[t].p[k]*100),pts:d*100*c.wA[k]/wa*c.wT[t]/wt,est:true})}
   return{list:out.sort((x,y)=>Math.abs(y.pts)-Math.abs(x.pts)),missA:ea,missB:eb}}
-function cmpPourSvg(A,B,LA,LB){const pa=fPourPts(A.pours),pb=fPourPts(B.pours);if(!pa&&!pb)return '';
+function curveSvg2(b){const c=b.curve;if(!c||!c.pts||c.pts.length<2)return '';const P=c.pts,T=Math.max(...P.map(p=>p[0]),b.time||0),Wm=Math.max(...P.map(p=>p[1]),+b.water||0),W=340,H=170,l=34,r=12,tp=14,bt=22,X=t=>l+t/T*(W-l-r),Y=w=>tp+(1-w/Wm)*(H-tp-bt);
+  const d=P.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join('');const mk=c.marks||[];
+  const plan=fPourPts(b.pours);
+  return `<fieldset class="curvef"><legend>實際注水曲線${c.src?'（'+esc(c.src)+'）':''}</legend><svg viewBox="0 0 ${W} ${H}" class="psvg cmpp"><defs><linearGradient id="cvg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8b04a" stop-opacity=".35"/><stop offset="1" stop-color="#e8b04a" stop-opacity=".02"/></linearGradient></defs>
+    ${mk.map(m=>`<line x1="${X(m.t)}" x2="${X(m.t)}" y1="${tp}" y2="${H-bt}" class="pgl"/><text x="${X(m.t)}" y="${H-7}" text-anchor="middle" class="ptx">${fmtS(m.t)}</text><text x="${X(m.t)+3}" y="${tp+9}" class="pwv">${esc(m.l)}</text>`).join('')}
+    ${plan?`<path d="${plan.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+','+Y(p.w).toFixed(1)).join('')}" fill="none" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="4 3"/>`:''}
+    <path d="${d}L${X(P[P.length-1][0])},${Y(0)}L${X(P[0][0])},${Y(0)}Z" fill="url(#cvg)"/><path d="${d}" fill="none" stroke="#e8b04a" stroke-width="2.4" stroke-linejoin="round"/>
+    <text x="${l-4}" y="${Y(Wm)+4}" text-anchor="end" class="ptx">${Math.round(Wm)}g</text><text x="${W-r}" y="${Y(P[P.length-1][1])-6}" text-anchor="end" class="pwv">${P[P.length-1][1]}g・${fmtS(T)}</text></svg>
+    <div class="sslg cvlg"><span><i class="lk" style="background:#e8b04a"></i>實際</span>${plan?'<span><i class="lk" style="background:var(--muted)"></i>預計（注水段）</span>':''}${c.note?`<span>${esc(c.note)}</span>`:''}</div></fieldset>`}
+function cmpPourSvg(A,B,LA,LB){const cv=b=>b.curve&&b.curve.pts?b.curve.pts.map(p=>({t:p[0],w:p[1]})):null,pa=cv(A)||fPourPts(A.pours),pb=cv(B)||fPourPts(B.pours);if(!pa&&!pb)return '';
   const T=Math.max(A.time||0,B.time||0,...(pa||[]).map(p=>p.t+15),...(pb||[]).map(p=>p.t+15)),Wm=Math.max(+A.water||0,+B.water||0,...(pa||[]).map(p=>p.w),...(pb||[]).map(p=>p.w)),W=340,H=150,l=34,r=10,tp=12,bt=22,X=t=>l+t/T*(W-l-r),Y=w=>tp+(1-w/Wm)*(H-tp-bt);
   const path=(P,end)=>P.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+','+Y(p.w).toFixed(1)).join('')+`L${X(end||T)},${Y(P[P.length-1].w)}`;
   const PB=pb||pa,tk=[...new Set((PB||[]).filter(p=>p.lab!=null).map(p=>Math.round(p.t0)))];const same=String(A.pours||'')===String(B.pours||'');
@@ -1172,7 +1183,7 @@ function scaleCanvas(x,b,M,W,y,F,C){const{T,rows}=scaleRows(b);if(!rows.length)r
   x.font=`400 16px ${F}`;x.fillStyle=C.mut;x.fillText('強度 0 無 → 5 強；品質 −1 差 → +2 傑出（直線＝普通）；灰色膠囊＝三個溫度間的落差',L,y+28);return y+44}
 function detail(id){
   const b=brewById(id);if(!b)return;const bean=beanById(b.beanId);
-  const temps=flavorVizHtml(b)+sensScale(b)+`<details class="heatd"><summary>看數字表</summary>${sensGrid(b)}</details>`;
+  const temps=curveSvg2(b)+flavorVizHtml(b)+sensScale(b)+`<details class="heatd"><summary>看數字表</summary>${sensGrid(b)}</details>`;
   openSheet(`<div class="sheet-head"><b>${when(b.ts)}</b><span class="row" style="margin:0;flex-wrap:nowrap"><button class="btn sm" data-act="brewPdf" data-id="${esc(b.id)}">📄 PDF</button><button class="btn sm" data-act="close">關閉</button></span></div><div class="sheet-body">
     <div class="between"><div><div class="title">${b.blend?'混豆：'+esc(b.blend.name):esc(bean?bean.name:'已刪除的豆子')}</div>${b.blend?`<div class="sub">${esc(b.blend.parts.map(p=>(p.beanId&&beanById(p.beanId)?beanById(p.beanId).name:p.name)+' '+p.pct+'%'+(has(p.g)?'（'+p.g+' g）':'')).join('＋'))}</div>`:''}<div class="sub">${has(b.restDay)?`養豆第 ${b.restDay} 天`:''}</div></div>${totBox(b)}</div>
     <fieldset><legend>參數</legend>${b.recName?`<div class="sub" style="margin-bottom:4px">配方：${esc(b.recName)}${b.preName?'（'+esc(b.preName)+'）':''}</div>`:''}<dl class="kv mono">${PARAMS.map(p=>`<dt>${p.l}</dt><dd>${esc(fmtP(p,b[p.k]))}</dd>`).join('')}<dt>TDS</dt><dd>${b.tds??'—'}</dd><dt>萃取率</dt><dd>${has(b.ey)?b.ey+'%':'—'}</dd></dl></fieldset>
