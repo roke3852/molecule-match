@@ -806,7 +806,7 @@ const VSTACK=[];function route(){const v=location.hash.slice(1);const nv=['log',
 let F=null,BF=null;
 const openSheet=h=>{$('#sheetIn').innerHTML=h;$('#sheet').classList.add('on')};
 const closeSheet=()=>{$('#sheet').classList.remove('on');F=null;BF=null;GF=null;DB=null;if(REC){try{REC.stop()}catch(e){}REC=null}VW=null;TOUR=null;try{speechSynthesis.cancel()}catch(e){}};
-const AROM=[['bean','豆香'],['wet','濕香'],['pot','壺香']];
+const AROM=[['bean','豆香'],['grnd','乾香'],['wet','濕香'],['pot','壺香']];
 const TRANGE={hot:'約 60–70°C',warm:'約 45–55°C',room:'約 25–35°C'};
 const NEGK=new Set(['bitter','astr','fin_bitter','fin_astr']);
 function sensGrid(b){const T=TEMPS.filter(t=>{const x=b.temps?.[t[0]];return x&&(Object.values(x.s||{}).some(has)||Object.values(x.q||{}).some(has)||(x.f||[]).length||x.n)});
@@ -962,7 +962,7 @@ function parseLocal(txt){ // 沒有 AI 可用時，照固定的筆記格式用�
   if((m=P.match(/(?:調到|改成|改到)\s*(\d+(?:\.\d+)?)\s*(?:格|clix)?/)))j.grind=+m[1];
   if((m=P.match(/(\d{2})\s*度/)))j.temp=+m[1];
   if(P.trim())j.target=P.trim();
-  const A=(txt.match(/【香氣】([^【\n]*)/)||[])[1]||'';if(A.trim()){j.dry=A.trim();j.arom={};for(const[k,re]of[['bean','(?:豆香|乾香|粉香)'],['pot','壺香'],['wet','濕香']]){const mm=A.match(new RegExp(re+'\\s*(?:是|大概|約)?\\s*(\\d+(?:\\.\\d+)?)?\\s*([^，,、；;0-9]*)'));if(mm){if(mm[1]&&+mm[1]<=5)j.arom[k]=+mm[1];const w=(mm[2]||'').replace(/^分/,'').trim();if(w){j.aromN=j.aromN||{};j.aromN[k]=w}}}}
+  const A=(txt.match(/【香氣】([^【\n]*)/)||[])[1]||'';if(A.trim()){j.dry=A.trim();j.arom={};for(const[k,re]of[['bean','(?:豆香|整豆)'],['grnd','(?:乾香|粉香)'],['pot','壺香'],['wet','濕香']]){const mm=A.match(new RegExp(re+'\\s*(?:是|大概|約)?\\s*(\\d+(?:\\.\\d+)?)?\\s*([^，,、；;0-9]*)'));if(mm){if(mm[1]&&+mm[1]<=5)j.arom[k]=+mm[1];const w=(mm[2]||'').replace(/^分/,'').trim();if(w){j.aromN=j.aromN||{};j.aromN[k]=w}}}}
   const V=(txt.match(/【判定與下次】([^【]*)/)||[])[1]||'';
   {const c=[];if(/鼻塞|感冒|過敏/.test(V))c.push('nose');if(/異味|氣味|味道很重|煙|油煙|香水/.test(V))c.push('smell');if(/剛吃|吃完|刷牙|漱口|口腔/.test(V))c.push('mouth');if(/喝太多|味覺疲勞|好幾杯/.test(V))c.push('fatigue');if(/累|疲倦|沒睡/.test(V))c.push('tired');if(/匆忙|趕時間|沒專心/.test(V))c.push('rush');if(!c.length&&/狀態正常|狀況正常|正常/.test(V))c.push('ok');if(c.length)j.cond=c}
   if(V){j.met=/未達成|沒有達成|失敗/.test(V)?'no':/部分/.test(V)?'part':/達成|成功/.test(V)?'yes':undefined;const nx=V.split(/下次|下一杯/);if(nx.length>1)j.next=nx.slice(1).join('').replace(/^[，,：:\s]+/,'').trim();j.note=nx[0].trim()}
@@ -1250,8 +1250,8 @@ async function tourAI(id){const b=S.beans.find(x=>x.id===id);if(!b||!sampleFn)re
 const VSTEPS=[
  {k:'param',t:'參數與結果',say:'這杯只改了什麼？流乾時間、TDS、液重。和上一杯一樣的參數不用講。',ex:'「這杯只改刻度，從 30 調到 29，其他一樣。流乾 2 分 29 秒，TDS 1.29，液重 175 克。」',
   chk:[['變數',/改|換|調|一樣|相同/],['時間',/流乾|分.{0,3}秒|\d:\d\d|秒/],['TDS',/tds|濃度/i],['液重',/液重|咖啡液|克/]]},
- {k:'aroma',t:'香氣',say:'豆香、濕香、壺香各幾分，加一個形容詞。用跨豆比較的尺度：你喝過最香的一支當 4–5。',ex:'「豆香 3 甜桃，濕香 2 草本，壺香 2.5 焦糖。」',
-  chk:[['豆香',/豆香|乾香|粉香/],['濕香',/濕香|悶蒸|聞香/],['壺香',/壺香|液香/]]},
+ {k:'aroma',t:'香氣',say:'豆香、乾香、濕香、壺香各幾分，加一個形容詞。用跨豆比較的尺度：你喝過最香的一支當 4–5。',ex:'「豆香 3 甜桃，乾香 3.5 莓果，濕香 2 草本，壺香 2.5 焦糖。」',
+  chk:[['豆香',/豆香|整豆/],['乾香',/乾香|粉香/],['濕香',/濕香|悶蒸|聞香/],['壺香',/壺香|液香/]]},
  {k:'hot',t:'高溫',temp:1,rg:'約 60–70°C，剛沖好稍等一下'},{k:'warm',t:'中溫',temp:1,rg:'約 45–55°C，溫溫的不燙口'},{k:'room',t:'常溫',temp:1,rg:'約 25–35°C，接近室溫'},
  {k:'verdict',t:'判定與下次',say:'這杯有沒有達成目標？下次只改一個變數，改什麼？最後說今天狀態：正常，或鼻塞、有異味、剛吃東西、喝太多杯。',ex:'「部分達成，濃郁度有增加但後段苦。下次回到 30 格，第三段改繞圈。」',
   chk:[['判定',/達成|未達成|部分|成功|失敗/],['下次',/下次|下一杯|接下來/],['狀態',/正常|鼻塞|感冒|味道|氣味|異味|吃|刷牙|疲勞|累|匆忙/]]}];
@@ -1303,7 +1303,7 @@ async function parseNote(){
   msg('解析中…');
   const sk='fa(前嗅覺),ra(後嗅覺),acid(酸),sweet(甜),bitter(苦),body(厚度),astr(澀),fin_acid(後韻酸),huigan(後韻甘),fin_bitter(後韻苦),fin_astr(後韻澀),overall(該溫度整體分)';
   const prompt=`把下面這段手沖咖啡筆記（可能是語音轉文字，數字可能是中文念法，例如「三點五」就是 3.5）整理成一個 JSON 物件，只回傳 JSON，不要其他文字。筆記沒寫的欄位填 null，不要猜。
-欄位：cond(品飲狀態陣列，可多選：ok 正常、nose 鼻塞感冒、smell 環境有氣味、mouth 口腔干擾如剛吃東西刷牙、fatigue 味覺疲勞喝太多杯、tired 疲倦、rush 匆忙；沒提到就省略), arom({bean:豆香/乾香/粉香分數,pot:壺香分數,wet:濕香分數}，0-5，沒提到就省略), aromN({bean,pot,wet} 各自的形容詞原文，沒提到就省略), bean(豆子名稱字串), grinder, grind(刻度數字，例如 29clix 填 29), dripper(濾杯), paper(濾紙), method(手法或注水比例，例如 60-40 繞繞中中), temp(水溫數字), dose(粉重 g), water(總注水量 g，沒寫但有分段時填各段總和), time(總時間或流乾時間，換成秒), pours(分段注水原文，一段一行), tds, ey(萃取率 %), bev(咖啡液重 g), target(這杯的測試目的), dry(壺香或乾香的描述), score(整杯總分 0-5，沒寫填 null), note(整體總結原文), next(下次調整方向原文，保留換行), met(是否達成目標：達成→"yes"、部分達成→"part"、未達成→"no"，沒提到填 null),
+欄位：cond(品飲狀態陣列，可多選：ok 正常、nose 鼻塞感冒、smell 環境有氣味、mouth 口腔干擾如剛吃東西刷牙、fatigue 味覺疲勞喝太多杯、tired 疲倦、rush 匆忙；沒提到就省略), arom({bean:豆香（整豆）分數,grnd:乾香（研磨後的粉）分數,pot:壺香分數,wet:濕香分數}，0-5，沒提到就省略), aromN({bean,grnd,wet,pot} 各自的形容詞原文，沒提到就省略), bean(豆子名稱字串), grinder, grind(刻度數字，例如 29clix 填 29), dripper(濾杯), paper(濾紙), method(手法或注水比例，例如 60-40 繞繞中中), temp(水溫數字), dose(粉重 g), water(總注水量 g，沒寫但有分段時填各段總和), time(總時間或流乾時間，換成秒), pours(分段注水原文，一段一行), tds, ey(萃取率 %), bev(咖啡液重 g), target(這杯的測試目的), dry(壺香或乾香的描述), score(整杯總分 0-5，沒寫填 null), note(整體總結原文), next(下次調整方向原文，保留換行), met(是否達成目標：達成→"yes"、部分達成→"part"、未達成→"no"，沒提到填 null),
 temps: {hot:{...}, warm:{...}, room:{...}} 分別是高溫、中溫、常溫，每個是 {s:{${sk}}, q:{q_flavor(香氣風味品質),q_acid(酸質),q_sweet(甜感品質),q_mouth(口感品質),q_bal(平衡),q_clar(清晰度：風味層次分不分得清),q_clean(乾淨度：有沒有雜味、土味、澀感等瑕疵),q_fin(餘韻品質)}, f:[風味], n:"該溫度的文字敘述原文"}，s 內分數是 0-5 的數字（可有 0.5）；q 是品質，用 −1 到 2：差 −1、偏差 −0.5、普通 0、好 0.5、很好 1、優異 1.5、傑出 2。沒寫的鍵省略。
 f 只能從這份清單選，格式是「大類」或「大類/細項」：${JSON.stringify(WHEEL)}
 rel: {acid, sweet, bitter, body} 筆記有明寫跟前一杯或另一個設定比較時，填 1(增加)、-1(減少)、0(相同)，沒寫省略。
