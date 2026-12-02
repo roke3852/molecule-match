@@ -187,6 +187,16 @@
 .lpour{margin:8px 0 4px}.lpour .bc-k{display:block;margin-bottom:4px}.lpour .psvg{width:100%;height:auto;display:block}
 .fillrow{display:flex;justify-content:flex-end;margin:6px 0 2px}
 .mapzr{display:flex;justify-content:flex-end;margin:-2px 0 4px}.mapz{font-size:11.5px;padding:3px 9px}.lmap .gz,.lmap .gt{opacity:.55}.gzs{font-size:9px!important;opacity:.6}
+
+/* 豆子比較 */
+.amode{margin:4px 0 10px}.bcpick{display:flex;flex-wrap:wrap;gap:6px}.bcp{border:1px solid var(--line);background:transparent;color:var(--muted);font-size:12.5px;padding:5px 10px;border-radius:6px;display:inline-flex;align-items:center;gap:6px}
+.bcp.on{color:var(--ink);border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}.bcp i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.bcopt{gap:8px;margin:10px 0 4px;flex-wrap:wrap}.seg.sm button{font-size:12px;padding:6px 9px}
+.bclg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;margin-bottom:4px}.bclg span{display:flex;align-items:center;gap:6px}.bclg i{width:14px;height:4px;border-radius:2px}
+.bcr{width:100%;height:auto;max-width:360px;display:block;margin:0 auto}
+.bcq .ssr{grid-template-columns:58px 1fr 96px}.bcqv{display:flex!important;gap:6px;justify-content:flex-end;font-size:11.5px}.bcqv em{font-style:normal}
+.bcw{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bcwh{font-size:12.5px;font-weight:700;text-align:center;margin-bottom:2px}.bcw .rwheel{max-width:100%}
+.bctb{overflow-x:auto;flex-shrink:0;display:block}.bctb .cmptb td:not(:first-child){color:var(--ink)}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -1004,14 +1014,50 @@ function setScfg(path,val){const c=JSON.parse(JSON.stringify(scoreCfg()));const[
   const g={id:'cfg-score',type:'setting',name:'評分設定',wT:c.wT,wA:c.wA,aromaFull:c.aromaFull,finishFull:c.finishFull,bodyIdeal:c.bodyIdeal};
   const i=S.gear.findIndex(x=>x.id==='cfg-score');if(i<0)S.gear.push(g);else S.gear[i]={...S.gear[i],...g};render();
   clearTimeout(SCFGT);SCFGT=setTimeout(()=>store.save('gear',g).catch(()=>{}),600)}
+/* ---------- 豆子比較 ---------- */
+const BCC=['#e8b04a','#5fa8d3','#d9708f','#7fbf7f'];
+const bnShort=b=>{const n=String(b.name||'');return n.length>16?(b.station||b.region||n).slice(0,12):n};
+function bcRep(b,mode,T){const bs=brewsOf(b.id),sc=bs.filter(x=>rk(x)!=null).sort((a,c)=>rk(c)-rk(a));const best=sc[0]||bs[bs.length-1];
+  const sVal=(x,k)=>{const g=tempVals(x,T,'s');return g?g(k):null},qVal=(x,k)=>{const q=effQ(x,T);return has(q[k])?+q[k]:(x.q&&has(x.q[k])?+x.q[k]:null)};
+  const pool=mode==='avg'?bs:[best].filter(Boolean),avg=(f,k)=>{const v=pool.map(x=>f(x,k)).filter(v=>v!=null);return v.length?Math.round(v.reduce((a,c)=>a+c,0)/v.length*10)/10:null};
+  const s={},q={};RAX.forEach(([k])=>s[k]=avg(sVal,k));QI.forEach(([k])=>q[k]=avg(qVal,k));
+  const fc={};pool.forEach(x=>allFlavors(x).forEach(w=>{const nm=w.split('/').pop();fc[nm]=(fc[nm]||0)+1}));
+  const scores=pool.map(rk).filter(v=>v!=null);
+  return {b,best,n:bs.length,s,q,fl:Object.keys(fc).sort((a,c)=>fc[c]-fc[a]),score:scores.length?Math.round(scores.reduce((a,c)=>a+c,0)/scores.length):null}}
+function bcRadar(R){const W=320,H=290,cx=W/2,cy=H/2+4,Rr=Math.min(W,H)/2-40,n=RAX.length,ang=i=>-Math.PI/2+i*2*Math.PI/n,P=(i,v)=>[cx+Math.cos(ang(i))*Rr*v/5,cy+Math.sin(ang(i))*Rr*v/5],ink='#8a8f8c';
+  let s=`<svg viewBox="0 0 ${W} ${H}" class="radar bcr">`;for(let r=1;r<=5;r++)s+=`<polygon points="${RAX.map((_,i)=>P(i,r).join(',')).join(' ')}" fill="none" stroke="${ink}" stroke-opacity="${r===5?.45:.15}"/>`;
+  RAX.forEach(([k,l],i)=>{const[x,y]=P(i,5),[lx,ly]=P(i,6.1);s+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${ink}" stroke-opacity=".15"/><text x="${lx}" y="${ly+5}" text-anchor="middle" font-size="13" font-weight="700" fill="${k==='astr'||k==='bitter'?'#9a7a5e':ink}">${l}</text>`});
+  R.forEach((r,j)=>{if(RAX.every(([k])=>r.s[k]==null))return;const pts=RAX.map(([k],i)=>P(i,r.s[k]??0));s+=`<polygon points="${pts.map(p=>p.join(',')).join(' ')}" fill="${BCC[j]}" fill-opacity=".1" stroke="${BCC[j]}" stroke-width="2.2" stroke-linejoin="round"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2.5" fill="${BCC[j]}"/>`).join('')});
+  return s+'</svg>'}
+function vBeanCmp(withBrews){S.bcSel=(S.bcSel||[]).filter(id=>withBrews.some(b=>b.id===id));if(S.bcSel.length<2)S.bcSel=[...new Set([...S.bcSel,...withBrews.map(b=>b.id)])].slice(0,2);
+  const mode=S.bcMode||'best',T=S.bcT||'hot',sel=S.bcSel.map(id=>beanById(id)).filter(Boolean),R=sel.map(b=>bcRep(b,mode,T));
+  let h=`<div class="sub" style="margin:4px 0 6px">勾 2–4 支豆子（最多 4 支）：</div><div class="bcpick">${withBrews.map(b=>{const i=S.bcSel.indexOf(b.id);return `<button type="button" class="bcp ${i>=0?'on':''}" data-act="bcPick" data-id="${esc(b.id)}" ${i>=0?`style="--c:${BCC[i]}"`:''}>${i>=0?'<i></i>':''}${esc(bnShort(b))}</button>`}).join('')}</div>
+    <div class="row bcopt"><div class="seg sm">${[['best','各自最高分那杯'],['avg','全部杯平均']].map(([v,l])=>`<button type="button" class="${mode===v?'on':''}" data-act="bcMode" data-v="${v}">${l}</button>`).join('')}</div><div class="seg sm">${TEMPS.map(([t,l])=>`<button type="button" class="${T===t?'on':''}" data-act="bcT" data-v="${t}">${l}</button>`).join('')}</div></div>`;
+  if(R.length<2)return h+'<div class="card sub">再勾一支豆子就能比較。</div>';
+  const lg=`<div class="bclg">${R.map((r,j)=>`<span><i style="background:${BCC[j]}"></i>${esc(bnShort(r.b))}</span>`).join('')}</div>`;
+  h+=`<h2>感官輪廓</h2><div class="card">${lg}${bcRadar(R)}<div class="sub" style="font-size:11.5px">${mode==='best'?'每支豆用自己總評最高的那一杯':'每支豆所有杯子的平均'}・${TEMPS.find(t=>t[0]===T)[1]}・越往外越強；苦、澀是缺點</div></div>`;
+  /* 品質 */
+  const qrows=QI.filter(([k])=>R.some(r=>r.q[k]!=null));
+  if(qrows.length){const P=v=>(v+1)/3*100;h+=`<h2>品質</h2><div class="card">${lg}<div class="sscale bcq">${qrows.map(([k])=>`<div class="ssr q"><span class="ssl">${QLBF[k]||QL[k]}</span><div class="sst qt"><i class="ln"></i>${[-1,0,1,2].map(v=>`<i class="tk" style="left:${P(v)}%"></i>`).join('')}<i class="z" style="left:${P(0)}%"></i>${R.map((r,j)=>r.q[k]==null?'':`<b class="dot" style="left:${P(r.q[k])}%;top:calc(50% + ${(j-(R.length-1)/2)*5}px);background:${BCC[j]}"></b>`).join('')}</div><span class="ssv bcqv">${R.map((r,j)=>`<em style="color:${BCC[j]}">${r.q[k]==null?'·':qWord(Math.round(r.q[k]*2)/2)}</em>`).join('')}</span></div>`).join('')}</div><div class="sub" style="font-size:11.5px">中線＝普通，往右越好。</div></div>`}
+  /* 風味輪 */
+  h+=`<h2>風味</h2><div class="card"><div class="bcw">${R.map((r,j)=>`<div><div class="bcwh" style="color:${BCC[j]}">${esc(bnShort(r.b))}</div>${r.fl.filter(w=>wCat(w)).length?resultWheel(r.fl.filter(w=>wCat(w))):'<div class="sub">沒有風味紀錄</div>'}</div>`).join('')}</div>`;
+  const sets=R.map(r=>new Set(r.fl)),common=[...sets[0]].filter(w=>sets.every(S2=>S2.has(w)));const chip=w=>{const c=wCat(w);return `<span class="fw ${c?'fwc':''}" ${wc(c)}>${esc(w)}</span>`};
+  h+=`<div class="cmpf" style="margin-top:10px"><div><small>大家都有</small><div class="fwords">${common.map(chip).join('')||'<span class="sub">—</span>'}</div></div>${R.map((r,j)=>{const u=r.fl.filter(w=>sets.every((S2,i)=>i===j||!S2.has(w)));return `<div><small style="color:${BCC[j]}">只有 ${esc(bnShort(r.b))}</small><div class="fwords">${u.map(chip).join('')||'<span class="sub">—</span>'}</div></div>`}).join('')}</div></div>`;
+  /* 背景 */
+  const rows=[['產區',r=>[r.b.origin,r.b.region].filter(Boolean).join(' ')],['處理法',r=>r.b.process],['品種',r=>r.b.variety],['烘焙度',r=>has(r.b.agtron)?`Agtron ${r.b.agtron}${has(r.b.agtronG)?'／粉 '+r.b.agtronG:''}`:(r.b.roastLevel||'')],['杯數',r=>r.n+' 杯'],[mode==='best'?'最高總評':'平均總評',r=>r.score??'—'],['代表杯參數',r=>r.best?paramLine(r.best):'']];
+  h+=`<h2>豆子與參數</h2><div class="card bctb"><table class="cmptb"><tr><th></th>${R.map((r,j)=>`<th style="color:${BCC[j]}">${esc(bnShort(r.b))}</th>`).join('')}</tr>${rows.map(([l,f])=>`<tr><td>${l}</td>${R.map(r=>`<td>${esc(String(f(r)||'—'))}</td>`).join('')}</tr>`).join('')}</table>
+    <div class="row" style="margin-top:8px;gap:6px">${R.filter(r=>r.best).map((r,j)=>`<button class="btn sm" data-act="detail" data-id="${esc(r.best.id)}">看 ${esc(bnShort(r.b))} 代表杯</button>`).join('')}</div></div>`;
+  return h}
 function vAnalysis(){
   const withBrews=beans().filter(b=>brews().some(x=>x.beanId===b.id));
   if(!withBrews.length)return demoBanner()+(isDemo()?'':tourHub())+'<div class="card sub">有了沖煮紀錄後，這裡會出現甜蜜點圖、養豆曲線與參數影響。</div>';
+  const amode=`<div class="seg amode">${[['one','單支豆分析'],['cmp','豆子比較']].map(([v,l])=>`<button type="button" class="${(S.aMode||'one')===v?'on':''}" data-act="aMode" data-v="${v}">${l}</button>`).join('')}</div>`;
+  if(S.aMode==='cmp')return demoBanner()+amode+(withBrews.length<2?'<div class="card sub">至少要有兩支豆子有沖煮紀錄才能比較。</div>':vBeanCmp(withBrews));
   if(!withBrews.some(b=>b.id===S.aBean))S.aBean=brews()[0]&&withBrews.some(b=>b.id===brews()[0].beanId)?brews()[0].beanId:withBrews[0].id;
   const bean=beanById(S.aBean),bs=brewsOf(S.aBean),scored=bs.filter(b=>has(b.score));
   const best=bs.filter(b=>rk(b)!=null).sort((a,b)=>rk(b)-rk(a)||b.ts-a.ts)[0];
   const judged=bs.filter(b=>b.met),metRate=judged.length?Math.round(judged.filter(b=>b.met==='yes').length/judged.length*100):null;
-  let h=demoBanner()+tourHub()+`<label class="f">分析哪一支豆子<select id="aBean" data-sel="aBean">${withBrews.map(b=>`<option value="${esc(b.id)}" ${b.id===S.aBean?'selected':''}>${esc(b.name)}</option>`).join('')}</select></label>
+  let h=demoBanner()+amode+tourHub()+`<label class="f">分析哪一支豆子<select id="aBean" data-sel="aBean">${withBrews.map(b=>`<option value="${esc(b.id)}" ${b.id===S.aBean?'selected':''}>${esc(b.name)}</option>`).join('')}</select></label>
   <div class="tiles"><div class="tile"><b>${bs.length}</b><span>杯數</span></div><div class="tile"><b>${best?rk(best):'—'}</b><span>最高總評</span></div><div class="tile"><b>${metRate==null?'—':metRate+'%'}</b><span>目標達成率</span></div></div>
   <h2>排行榜</h2>${rankHtml(bs)}${scoreCfgHtml()}<h2>實驗對照</h2>${runsHtml(bs)}`;
   if(best)h+=`<h2>目前的甜蜜點</h2><div class="card"><div class="between"><div><div class="title mono">${esc(paramLine(best))}</div><div class="sub">${esc([best.grinder,best.dripper,best.method].filter(Boolean).join(' · '))}</div></div><div class="score">${rk(best)}<small>總評</small></div></div>
@@ -2885,6 +2931,10 @@ document.addEventListener('click',async ev=>{
   else if(a==='logBean'){S.logBean=id;S.logSel=null;S.logF=null;render();$('#main').scrollTop=0}
   else if(a==='logBack'){S.logBean=null;render();$('#main').scrollTop=0}
   else if(a==='logPick'){S.logSel=id;render()}
+  else if(a==='aMode'){S.aMode=el.dataset.v;render()}
+  else if(a==='bcPick'){S.bcSel=S.bcSel||[];const i=S.bcSel.indexOf(id);if(i>=0){if(S.bcSel.length>2)S.bcSel.splice(i,1);else toast('至少比較兩支')}else if(S.bcSel.length<4)S.bcSel.push(id);else toast('最多比較 4 支');render()}
+  else if(a==='bcMode'){S.bcMode=el.dataset.v;render()}
+  else if(a==='bcT'){S.bcT=el.dataset.v;render()}
   else if(a==='mapZoom'){S.mapZoom=S.mapZoom||{};S.mapZoom[el.dataset.k]=S.mapZoom[el.dataset.k]===false;render()}
   else if(a==='goalPick'){S.goalPick=id;render()}
   else if(a==='goalCancel'){S.goalPick=null;render()}
