@@ -225,6 +225,9 @@
 #sheetIn .sgsec .srow>span,#sheetIn .sgsec .arow>span{font-weight:700;color:var(--ink)}
 #sheetIn .sgsec .fillrow{margin:0 0 2px}
 #sheetIn .sgsec>.hlp{margin-top:10px}
+#sheetIn .sgsec .srow.q.solo{border-radius:14px!important;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)!important;margin:8px 0 0!important;padding:10px 10px 10px 12px!important}
+#sheetIn .sgsec .srow:not(.q):has(+.srow.q.solo),#sheetIn .sgsec .srow.q:has(+.srow.q.solo){border-radius:14px!important;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)!important}
+#sheetIn .qsl{display:block;font-size:10.5px;font-weight:500;color:var(--muted);margin-top:2px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -552,6 +555,7 @@ const COND=[['ok','正常'],['nose','鼻塞／感冒'],['smell','環境有氣味
 const CONDL=Object.fromEntries(COND);
 const disturbed=b=>(b.cond||[]).some(c=>c!=='ok');
 const condTxt=b=>(b.cond||[]).filter(c=>c!=='ok').map(c=>CONDL[c].replace(/（.*）/,'')).join('、');
+const QSOLO={q_mouth:'整體口感',q_flavor:'整體風味',q_fin:'整體餘韻'};
 const QATF={嗅覺:{ra:['q_flavor']},味覺:{acid:['q_acid'],sweet:['q_sweet']},觸覺:{astr:['q_mouth']},後韻:{fin_astr:['q_fin']},整體:{overall:['q_bal','q_clar','q_clean']}};
 const QLBF={q_flavor:'香氣質',q_acid:'酸質',q_sweet:'甜質',q_mouth:'口感質',q_fin:'餘韻質',q_bal:'平衡',q_clar:'清晰度',q_clean:'乾淨度'};
 const QL=Object.fromEntries(QI.map(x=>[x[0],x[1]])),QV=[-1,-0.5,0,0.5,1,1.5,2];
@@ -1388,7 +1392,7 @@ function drawForm(){setTimeout(wovDraw,0);
   const sensory=F.mode==='full'?`
       <details class="hlp"><summary>ⓘ 怎麼填</summary><div>直接在刻度上<b>點一下或左右拖</b>，每格 0.5；按 × 清除。沒喝到的溫度直接跳過。</div><div>白字是<b>強度</b>：0 無、3 中、5 強。換到中溫、常溫時，空心點是沿用高溫的分數，旁邊的小點是其他溫度填過的位置。</div><div>綠色「質」是<b>品質</b>：−1 差、0 普通、0.5 好、1 很好、1.5 優異、2 傑出（換算總評：普通 60、好 70、很好 80、優異 90、傑出 100）。</div><div>打了分數後下面會出現風味分類，左右滑動挑一類再點風味。</div></details>
 
-      ${SC.map(g=>`<div class="sgsec"><div class="sgrp"><span class="gi">${ico(GICO[g[0]])}</span>${g[0]}${peekBtn()}<span class="gseg">${TEMPS.map(([t,l])=>`<button type="button" class="${t} ${F._slot===t?'on':''}" data-act="slot" data-v="${t}">${l}<small>${TRANGE[t].replace('約 ','').replace('°C','°')}</small>${tDone(t)?'<i class="tdn"></i>':''}</button>`).join('')}</span></div>`+fillRow(g[0])+g[1].map(([k,l])=>`<div class="srow ${has(slot().s[k])||slot().d?.[k]?'boxed':''}"><span>${l}</span><div class="arc">${sRow(k)}${has(slot().s[k])||slot().d?.[k]?`${k!=='overall'?wheelPick(k,slot().d?.[k],'wpickS'):''}`:''}</div></div>`+((QATF[g[0]]||{})[k]||[]).map(q=>`<div class="srow q"><span>${QLBF[q]}</span>${qRow(q,slot().q[q],true)}</div>`).join('')).join('')+'</div>').join('')}
+      ${SC.map(g=>`<div class="sgsec"><div class="sgrp"><span class="gi">${ico(GICO[g[0]])}</span>${g[0]}${peekBtn()}<span class="gseg">${TEMPS.map(([t,l])=>`<button type="button" class="${t} ${F._slot===t?'on':''}" data-act="slot" data-v="${t}">${l}<small>${TRANGE[t].replace('約 ','').replace('°C','°')}</small>${tDone(t)?'<i class="tdn"></i>':''}</button>`).join('')}</span></div>`+fillRow(g[0])+g[1].map(([k,l])=>`<div class="srow ${has(slot().s[k])||slot().d?.[k]?'boxed':''}"><span>${l}</span><div class="arc">${sRow(k)}${has(slot().s[k])||slot().d?.[k]?`${k!=='overall'?wheelPick(k,slot().d?.[k],'wpickS'):''}`:''}</div></div>`+((QATF[g[0]]||{})[k]||[]).map(q=>`<div class="srow q ${QSOLO[q]?'solo':''}"><span>${QLBF[q]}${QSOLO[q]?`<small class="qsl">${QSOLO[q]}</small>`:''}</span>${qRow(q,slot().q[q],true)}</div>`).join('')).join('')+'</div>').join('')}
       `:
     `<div class="grp">品質（−1 差、0 普通、0.5 好、1 很好、1.5 優異、2 傑出）<small class="sub" style="display:block;font-weight:400">換算總評：普通 60、好 70、很好 80、優異 90、傑出 100</small></div>${QI.map(([k,l])=>`<div class="srow q"><span>${l}</span>${qRow(k,(F.q||{})[k],false)}</div>`).join('')}`+(base?`<div class="sub">跟上一杯（${when(base.ts)}）比</div>${REL.map(([k,l])=>`<div class="srow"><span>${l}</span><div class="seg txt">${[[-1,'↓ 少'],[0,'＝'],[1,'↑ 多']].map(o=>`<button type="button" data-act="rel" data-k="${k}" data-v="${o[0]}" class="${F.rel[k]===o[0]?'on':''}">${o[1]}</button>`).join('')}</div></div>`).join('')}`:'<div class="sub">這是這支豆子的第一杯，之後的紀錄會拿它當比較基準。</div>');
   openSheet(`<div class="sheet-head"><b>${F._edit?'編輯紀錄':'記一杯'}</b><button class="btn sm" data-act="close">取消</button></div><div class="sheet-body">
