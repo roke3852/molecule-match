@@ -204,6 +204,11 @@
 .bcopt .seg.sm:first-child button{white-space:nowrap}.bcopt{flex-direction:column;align-items:stretch}
 .bcpick{flex-shrink:0;min-height:max-content}.bcopt{flex-shrink:0}.bcopt .seg{width:100%;display:flex}.bcopt .seg button{flex:1}.bcp{flex-shrink:0}
 .lpanb{display:flex;gap:8px;margin:8px 0}.lpanb .btn{flex:1}
+.bcp{flex:0 0 auto!important;flex-direction:row!important;align-items:center;padding:6px 10px 6px 8px!important;border-radius:10px!important;gap:8px!important;max-width:200px}
+.bcp .bcbag b{top:-6px;right:-8px;width:16px;height:16px;font-size:10px}.bct{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.bcp .bcn{font-size:13px;font-weight:600;max-width:150px;text-align:left;-webkit-line-clamp:1;white-space:nowrap;text-overflow:ellipsis;display:block}.bct small{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.bcpick{gap:8px!important}
+.bcpick{flex-wrap:wrap!important;overflow:visible!important}.bcp .bcbag b{right:auto;left:-8px;top:-8px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -1023,7 +1028,10 @@ function setScfg(path,val){const c=JSON.parse(JSON.stringify(scoreCfg()));const[
   clearTimeout(SCFGT);SCFGT=setTimeout(()=>store.save('gear',g).catch(()=>{}),600)}
 /* ---------- 豆子比較 ---------- */
 const BCC=['#e8b04a','#5fa8d3','#d9708f','#7fbf7f'];
-const bnShort=b=>{const n=String(b.name||'');return n.length>16?(b.station||b.region||n).slice(0,12):n};
+const bnPlace=b=>{const r=String(b.region||'').trim().split(/\s+/).filter(Boolean);return r.length>1?r[r.length-1]:(b.station||r[0]||String(b.name||'').slice(0,8))};
+const bnProc=b=>{const p=String(b.process||'');return p.length<=4?p:(/厭氧/.test(p)?'厭氧':/共發酵/.test(p)?'共發酵':/蜜/.test(p)?'蜜處理':/日曬/.test(p)?'日曬':/水洗/.test(p)?'水洗':p.slice(0,4))};
+const bnShort=b=>[bnPlace(b)+(/gesha|藝伎/i.test(b.variety||'')&&!/藝伎|gesha/i.test(bnPlace(b))?' 藝伎':''),bnProc(b)].filter(Boolean).join(' ');
+const bnRoaster=b=>String(b.roaster||'').split(/[\s（(／]/)[0];
 function bcRep(b,mode,T){const bs=brewsOf(b.id),sc=bs.filter(x=>rk(x)!=null).sort((a,c)=>rk(c)-rk(a));const best=sc[0]||bs[bs.length-1];
   const Ts=T==='all'?TEMPS.map(t=>t[0]):[T],mean=a=>{a=a.filter(v=>v!=null);return a.length?a.reduce((p,c)=>p+c,0)/a.length:null};const sVal=(x,k)=>mean(Ts.map(t=>{const g=tempVals(x,t,'s');return g?g(k):null})),qVal=(x,k)=>{const r=mean(Ts.map(t=>{if(!tempVals(x,t,'q')&&!tempVals(x,t,'s')&&t!=='hot')return null;const q=effQ(x,t);return has(q[k])?+q[k]:null}));return r!=null?r:(x.q&&has(x.q[k])?+x.q[k]:null)};
   const pool=mode==='avg'?bs:[best].filter(Boolean),avg=(f,k)=>{const v=pool.map(x=>f(x,k)).filter(v=>v!=null);return v.length?Math.round(v.reduce((a,c)=>a+c,0)/v.length*10)/10:null};
@@ -1038,7 +1046,7 @@ function bcRadar(R){const W=320,H=290,cx=W/2,cy=H/2+4,Rr=Math.min(W,H)/2-40,n=RA
   return s+'</svg>'}
 function vBeanCmp(withBrews){S.bcSel=(S.bcSel||[]).filter(id=>withBrews.some(b=>b.id===id));if(S.bcSel.length<2)S.bcSel=[...new Set([...S.bcSel,...withBrews.map(b=>b.id)])].slice(0,2);
   const mode=S.bcMode||'best',T=S.bcT||'hot',sel=S.bcSel.map(id=>beanById(id)).filter(Boolean),R=sel.map(b=>bcRep(b,mode,T));
-  let h=`<div class="sub" style="margin:4px 0 6px">勾 2–4 支豆子（最多 4 支）：</div><div class="bcpick">${withBrews.map(b=>{const i=S.bcSel.indexOf(b.id);return `<button type="button" class="bcp ${i>=0?'on':''}" data-act="bcPick" data-id="${esc(b.id)}" ${i>=0?`style="--c:${BCC[i]}"`:''}><span class="bcbag">${bagSvg(b,52)}${i>=0?`<b>${i+1}</b>`:''}</span><span class="bcn">${esc(bnShort(b))}</span></button>`}).join('')}</div>
+  let h=`<div class="sub" style="margin:4px 0 6px">勾 2–4 支豆子（最多 4 支）：</div><div class="bcpick">${withBrews.map(b=>{const i=S.bcSel.indexOf(b.id);return `<button type="button" class="bcp ${i>=0?'on':''}" data-act="bcPick" data-id="${esc(b.id)}" ${i>=0?`style="--c:${BCC[i]}"`:''}><span class="bcbag">${bagSvg(b,28)}${i>=0?`<b>${i+1}</b>`:''}</span><span class="bct"><span class="bcn">${esc(bnShort(b))}</span><small>${esc(bnRoaster(b))}</small></span></button>`}).join('')}</div>
     <div class="row bcopt"><div class="seg sm">${[['best','各自最高分那杯'],['avg','全部杯平均']].map(([v,l])=>`<button type="button" class="${mode===v?'on':''}" data-act="bcMode" data-v="${v}">${l}</button>`).join('')}</div><div class="seg sm">${TEMPS.concat([['all','三溫平均']]).map(([t,l])=>`<button type="button" class="${T===t?'on':''}" data-act="bcT" data-v="${t}">${l}</button>`).join('')}</div></div>`;
   if(R.length<2)return h+'<div class="card sub">再勾一支豆子就能比較。</div>';
   const lg=`<div class="bclg">${R.map((r,j)=>`<span><i style="background:${BCC[j]}"></i>${esc(bnShort(r.b))}</span>`).join('')}</div>`;
