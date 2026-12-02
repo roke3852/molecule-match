@@ -197,6 +197,12 @@
 .bcq .ssr{grid-template-columns:58px 1fr 96px}.bcqv{display:flex!important;gap:6px;justify-content:flex-end;font-size:11.5px}.bcqv em{font-style:normal}
 .bcw{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bcwh{font-size:12.5px;font-weight:700;text-align:center;margin-bottom:2px}.bcw .rwheel{max-width:100%}
 .bctb{overflow-x:auto;flex-shrink:0;display:block}.bctb .cmptb td:not(:first-child){color:var(--ink)}
+.bcpick{flex-wrap:nowrap!important;overflow-x:auto;gap:10px!important;padding:4px 2px 8px;scrollbar-width:none}.bcpick::-webkit-scrollbar{display:none}
+.bcp{flex:0 0 84px;flex-direction:column;padding:8px 4px 6px!important;border-radius:12px!important;gap:4px!important}.bcp .bcbag{position:relative;display:block;opacity:.55;transition:opacity .15s}.bcp.on .bcbag{opacity:1}
+.bcp .bcbag b{position:absolute;top:-4px;right:-8px;width:18px;height:18px;border-radius:50%;background:var(--c);color:#1a1510;font-size:11px;display:grid;place-items:center;font-weight:800}
+.bcp .bcn{font-size:11px;line-height:1.3;max-width:76px;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.bcp.on{border-width:2px}
+.bcopt .seg.sm:first-child button{white-space:nowrap}.bcopt{flex-direction:column;align-items:stretch}
+.bcpick{flex-shrink:0;min-height:max-content}.bcopt{flex-shrink:0}.bcopt .seg{width:100%;display:flex}.bcopt .seg button{flex:1}.bcp{flex-shrink:0}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -1018,7 +1024,7 @@ function setScfg(path,val){const c=JSON.parse(JSON.stringify(scoreCfg()));const[
 const BCC=['#e8b04a','#5fa8d3','#d9708f','#7fbf7f'];
 const bnShort=b=>{const n=String(b.name||'');return n.length>16?(b.station||b.region||n).slice(0,12):n};
 function bcRep(b,mode,T){const bs=brewsOf(b.id),sc=bs.filter(x=>rk(x)!=null).sort((a,c)=>rk(c)-rk(a));const best=sc[0]||bs[bs.length-1];
-  const sVal=(x,k)=>{const g=tempVals(x,T,'s');return g?g(k):null},qVal=(x,k)=>{const q=effQ(x,T);return has(q[k])?+q[k]:(x.q&&has(x.q[k])?+x.q[k]:null)};
+  const Ts=T==='all'?TEMPS.map(t=>t[0]):[T],mean=a=>{a=a.filter(v=>v!=null);return a.length?a.reduce((p,c)=>p+c,0)/a.length:null};const sVal=(x,k)=>mean(Ts.map(t=>{const g=tempVals(x,t,'s');return g?g(k):null})),qVal=(x,k)=>{const r=mean(Ts.map(t=>{if(!tempVals(x,t,'q')&&!tempVals(x,t,'s')&&t!=='hot')return null;const q=effQ(x,t);return has(q[k])?+q[k]:null}));return r!=null?r:(x.q&&has(x.q[k])?+x.q[k]:null)};
   const pool=mode==='avg'?bs:[best].filter(Boolean),avg=(f,k)=>{const v=pool.map(x=>f(x,k)).filter(v=>v!=null);return v.length?Math.round(v.reduce((a,c)=>a+c,0)/v.length*10)/10:null};
   const s={},q={};RAX.forEach(([k])=>s[k]=avg(sVal,k));QI.forEach(([k])=>q[k]=avg(qVal,k));
   const fc={};pool.forEach(x=>allFlavors(x).forEach(w=>{const nm=w.split('/').pop();fc[nm]=(fc[nm]||0)+1}));
@@ -1031,11 +1037,11 @@ function bcRadar(R){const W=320,H=290,cx=W/2,cy=H/2+4,Rr=Math.min(W,H)/2-40,n=RA
   return s+'</svg>'}
 function vBeanCmp(withBrews){S.bcSel=(S.bcSel||[]).filter(id=>withBrews.some(b=>b.id===id));if(S.bcSel.length<2)S.bcSel=[...new Set([...S.bcSel,...withBrews.map(b=>b.id)])].slice(0,2);
   const mode=S.bcMode||'best',T=S.bcT||'hot',sel=S.bcSel.map(id=>beanById(id)).filter(Boolean),R=sel.map(b=>bcRep(b,mode,T));
-  let h=`<div class="sub" style="margin:4px 0 6px">勾 2–4 支豆子（最多 4 支）：</div><div class="bcpick">${withBrews.map(b=>{const i=S.bcSel.indexOf(b.id);return `<button type="button" class="bcp ${i>=0?'on':''}" data-act="bcPick" data-id="${esc(b.id)}" ${i>=0?`style="--c:${BCC[i]}"`:''}>${i>=0?'<i></i>':''}${esc(bnShort(b))}</button>`}).join('')}</div>
-    <div class="row bcopt"><div class="seg sm">${[['best','各自最高分那杯'],['avg','全部杯平均']].map(([v,l])=>`<button type="button" class="${mode===v?'on':''}" data-act="bcMode" data-v="${v}">${l}</button>`).join('')}</div><div class="seg sm">${TEMPS.map(([t,l])=>`<button type="button" class="${T===t?'on':''}" data-act="bcT" data-v="${t}">${l}</button>`).join('')}</div></div>`;
+  let h=`<div class="sub" style="margin:4px 0 6px">勾 2–4 支豆子（最多 4 支）：</div><div class="bcpick">${withBrews.map(b=>{const i=S.bcSel.indexOf(b.id);return `<button type="button" class="bcp ${i>=0?'on':''}" data-act="bcPick" data-id="${esc(b.id)}" ${i>=0?`style="--c:${BCC[i]}"`:''}><span class="bcbag">${bagSvg(b,52)}${i>=0?`<b>${i+1}</b>`:''}</span><span class="bcn">${esc(bnShort(b))}</span></button>`}).join('')}</div>
+    <div class="row bcopt"><div class="seg sm">${[['best','各自最高分那杯'],['avg','全部杯平均']].map(([v,l])=>`<button type="button" class="${mode===v?'on':''}" data-act="bcMode" data-v="${v}">${l}</button>`).join('')}</div><div class="seg sm">${TEMPS.concat([['all','三溫平均']]).map(([t,l])=>`<button type="button" class="${T===t?'on':''}" data-act="bcT" data-v="${t}">${l}</button>`).join('')}</div></div>`;
   if(R.length<2)return h+'<div class="card sub">再勾一支豆子就能比較。</div>';
   const lg=`<div class="bclg">${R.map((r,j)=>`<span><i style="background:${BCC[j]}"></i>${esc(bnShort(r.b))}</span>`).join('')}</div>`;
-  h+=`<h2>感官輪廓</h2><div class="card">${lg}${bcRadar(R)}<div class="sub" style="font-size:11.5px">${mode==='best'?'每支豆用自己總評最高的那一杯':'每支豆所有杯子的平均'}・${TEMPS.find(t=>t[0]===T)[1]}・越往外越強；苦、澀是缺點</div></div>`;
+  h+=`<h2>感官輪廓</h2><div class="card">${lg}${bcRadar(R)}<div class="sub" style="font-size:11.5px">${mode==='best'?'每支豆用自己總評最高的那一杯':'每支豆所有杯子的平均'}・${T==='all'?'高中常溫平均':TEMPS.find(t=>t[0]===T)[1]}・越往外越強；苦、澀是缺點</div></div>`;
   /* 品質 */
   const qrows=QI.filter(([k])=>R.some(r=>r.q[k]!=null));
   if(qrows.length){const P=v=>(v+1)/3*100;h+=`<h2>品質</h2><div class="card">${lg}<div class="sscale bcq">${qrows.map(([k])=>`<div class="ssr q"><span class="ssl">${QLBF[k]||QL[k]}</span><div class="sst qt"><i class="ln"></i>${[-1,0,1,2].map(v=>`<i class="tk" style="left:${P(v)}%"></i>`).join('')}<i class="z" style="left:${P(0)}%"></i>${R.map((r,j)=>r.q[k]==null?'':`<b class="dot" style="left:${P(r.q[k])}%;top:calc(50% + ${(j-(R.length-1)/2)*5}px);background:${BCC[j]}"></b>`).join('')}</div><span class="ssv bcqv">${R.map((r,j)=>`<em style="color:${BCC[j]}">${r.q[k]==null?'·':qWord(Math.round(r.q[k]*2)/2)}</em>`).join('')}</span></div>`).join('')}</div><div class="sub" style="font-size:11.5px">中線＝普通，往右越好。</div></div>`}
