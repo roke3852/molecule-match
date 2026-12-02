@@ -233,6 +233,9 @@
 .ihp{width:100%;max-width:460px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 18px 18px;box-shadow:0 12px 40px rgba(0,0,0,.45);animation:ihu .18s ease-out;margin-bottom:env(safe-area-inset-bottom)}@keyframes ihu{from{transform:translateY(16px);opacity:0}}
 .ihh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.ihh b{font-size:17px;color:var(--ink);letter-spacing:.04em}.ihh button{all:unset;cursor:pointer;color:var(--muted);font-size:15px;padding:4px 6px}
 .ihw{margin:0 0 12px;font-size:14.5px;line-height:1.6;color:var(--ink)}.ihs{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);padding-top:10px;margin-top:10px}.ihs small{font-size:11px;letter-spacing:.12em;color:var(--accent);font-weight:700}.ihs p{margin:4px 0 0;font-size:13.5px;line-height:1.65;color:color-mix(in srgb,var(--ink) 85%,var(--muted))}
+.ins .ins-sc{display:flex;gap:10px;margin:2px 0 12px}.ins .ins-sc>div{flex:1;background:color-mix(in srgb,var(--ink) 4%,transparent);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:14px;padding:12px 8px;text-align:center}.ins .ins-sc b{display:block;font-size:24px;font-family:var(--mono);font-weight:600;color:var(--ink)}.ins .ins-sc small{font-size:11px;color:var(--muted)}.ins .ins-sc .up b{color:var(--accent)}.ins .ins-sc .dn b{color:var(--muted)}
+.ins .ins-b{background:color-mix(in srgb,var(--ink) 3%,transparent);border:1px solid color-mix(in srgb,var(--line) 60%,transparent);border-radius:14px;padding:12px;margin:0 0 10px}.ins .ins-b>small{display:block;font-size:11px;letter-spacing:.1em;color:var(--accent);font-weight:700;margin-bottom:6px}
+.ins .ins-r{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.ins .ins-r>span{font-size:12.5px;padding:3px 9px;border-radius:7px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}.ins .ins-t.up{background:color-mix(in srgb,var(--accent) 18%,transparent)!important}.ins .ins-t.dn{color:var(--muted)!important}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -1218,6 +1221,7 @@ const VSTACK=[];function route(){const v=location.hash.slice(1);const nv=['log',
 
 /* ---------- sheets ---------- */
 let F=null,BF=null;
+const prefInsight=()=>{try{return localStorage.getItem('bn-noins')!=='1'}catch(e){return true}};
 const openSheet=h=>{$('#sheetIn').innerHTML=h;$('#sheet').classList.add('on')};
 const closeSheet=()=>{$('#sheet').classList.remove('on');F=null;BF=null;GF=null;DB=null;if(REC){try{REC.stop()}catch(e){}REC=null}VW=null;TOUR=null;try{speechSynthesis.cancel()}catch(e){}};
 const AROM=[['bean','豆香'],['grnd','乾香'],['wet','濕香'],['pot','壺香']];
@@ -2020,6 +2024,40 @@ function draftResume(){const d=draftGet();if(!d)return false;F=d.F;F.temps=F.tem
   if(d.VW){VW={i:d.VW.i||0,txt:d.VW.txt||{},prev:{...F}};drawVoice()}else drawForm();return true}
 function draftLabel(d){const b=beanById(d.F.beanId);return `${b?shortBean(b):'未選豆子'}・${new Date(d.at).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}${d.F._edit?'（編輯中）':''}`}
 setInterval(draftSave,2000);document.addEventListener('visibilitychange',()=>{if(document.hidden)draftSave()});
+/* 存完之後的洞察卡 */
+function insightHtml(b){const bean=beanById(b.beanId),L=brewsOf(b.beanId),n=L.findIndex(x=>x.id===b.id)+1;if(!n)return '';
+  const prev=(b.baseId&&b.baseId!==b.id&&brewById(b.baseId))||L[n-2]||null,v=rk(b),out=[];
+  const sg=(x,d=0)=>(x>0?'+':x<0?'−':'±')+Math.abs(x).toFixed(d);
+  /* 分數與排名 */
+  const R=L.map(x=>({x,v:rk(x)})).filter(o=>o.v!=null).sort((a,c)=>c.v-a.v),pos=R.findIndex(o=>o.x.id===b.id)+1,pv=prev?rk(prev):null;
+  let top=`<div class="ins-sc"><div><b>${v??'—'}</b><small>總評</small></div>`;
+  if(pv!=null&&v!=null)top+=`<div class="${v>pv?'up':v<pv?'dn':''}"><b>${sg(v-pv)}</b><small>比上一杯</small></div>`;
+  if(pos&&R.length>1)top+=`<div class="${pos===1?'up':''}"><b>${pos===1?'新高':'第 '+pos}</b><small>${R.length} 杯中</small></div>`;
+  top+='</div>';
+  /* 改了什麼 → 變了什麼 */
+  if(prev){const d=diff(prev,b).filter(x=>x.p.k!=='time');
+    const res=[];if(has(prev.time)&&has(b.time)&&Math.abs(b.time-prev.time)>=3)res.push(`時間 ${fmtTime(prev.time)}→<b>${fmtTime(b.time)}</b>`);if(has(prev.tds)&&has(b.tds)&&Math.abs(b.tds-prev.tds)>=.01)res.push(`TDS ${prev.tds}→<b>${b.tds}</b>`);if(has(prev.ey)&&has(b.ey)&&Math.abs(b.ey-prev.ey)>=.1)res.push(`萃取率 ${prev.ey}→<b>${b.ey}%</b>`);
+    const hp=prev.temps?.hot||{},hb=b.temps?.hot||{},sd=[];
+    for(const k in SCL){const a=hp.s?.[k],c=hb.s?.[k];if(has(a)&&has(c)&&Math.abs(c-a)>=1)sd.push({l:SCL[k],d:c-a})}
+    for(const k in QLBF){const a=hp.q?.[k],c=hb.q?.[k];if(has(a)&&has(c)&&Math.abs(c-a)>=.5)sd.push({l:QLBF[k],d:(c-a)*2,q:1,raw:c-a})}
+    sd.sort((a,c)=>Math.abs(c.d)-Math.abs(a.d));
+    const sens=sd.slice(0,4).map(x=>`<span class="ins-t ${x.d>0?(/苦|澀/.test(x.l)&&!x.q?'dn':'up'):(/苦|澀/.test(x.l)&&!x.q?'up':'dn')}">${esc(x.l)} ${x.q?sg(x.raw,1):sg(x.d/1,1).replace('.0','')}</span>`).join('');
+    out.push(`<div class="ins-b"><small>和${b.baseId===prev.id?'基準杯':'上一杯'}（${esc(when(prev.ts))}）比</small>${d.length?`<div class="row">${chgHtml(d)}</div>`:'<div class="sub">參數完全一樣，這杯可以看重現性。</div>'}
+      ${res.length||sens?`<div class="ins-r">${res.map(x=>`<span>${x}</span>`).join('')}${sens}</div>`:''}
+      <div class="sub">${d.length===1?`只改了「${esc(d[0].p.l)}」，上面的變化可以直接歸給它。`:d.length>1?`同時改了 ${d.length} 項，沒辦法確定是哪一項造成的；下次一次改一項會更好判斷。`:has(prev.tds)&&has(b.tds)?`同參數的 TDS 差 ${Math.abs(b.tds-prev.tds).toFixed(2)}${Math.abs(b.tds-prev.tds)<=.03?'，重現性很好':'，差距偏大，可能是注水或研磨不穩'}。`:''}</div></div>`)}
+  /* 對照研磨線與下一步 */
+  const TF=tdsFactors(L);
+  if(TF&&has(b.tds)&&has(b.grind)&&isFinite(+b.grind)&&TF.F.some(x=>x.b.id===b.id)){const pr=TF.f(+b.grind),dv=b.tds-pr;
+    let t=`照這支豆的研磨線，${b.grind} 格預期 TDS ${pr.toFixed(2)}，這杯 ${b.tds}`+(Math.abs(dv)<=.035?'，符合預期。':dv>0?`，高了 ${dv.toFixed(2)}${(()=>{const z=TF.F.find(x=>x.b.id===b.id);return z.d.length?'（這杯'+z.d.map(k=>TF.lab[k](z.f[k])).join('、')+'，可能是它的影響）':''})()||'，可能是注水或悶蒸比平常充分'}。`:`，低了 ${(-dv).toFixed(2)}${(()=>{const z=TF.F.find(x=>x.b.id===b.id);return z.d.length?'（這杯'+z.d.map(k=>TF.lab[k](z.f[k])).join('、')+'，可能是它的影響）':''})()||'，可能是注水偏快或通道效應'}。`);
+    const best=R.slice(0,3).map(o=>o.x).filter(x=>has(x.tds));
+    if(best.length>=2&&TF.L.k){const tg=best.reduce((a,x)=>a+ +x.tds,0)/best.length,gap=tg-b.tds,st=gStep(b),mv=Math.round((gap/TF.L.k)/st)*st;
+      if(Math.abs(gap)>.035&&Math.abs(mv)>=st)t+=` 你最好喝的幾杯 TDS 約 ${tg.toFixed(2)}，下次可以試著磨${mv>0?'粗':'細'} ${+Math.abs(mv).toFixed(1)} 格（約 ${(+b.grind+mv).toFixed(st<1?1:0)}）。`;
+      else if(Math.abs(gap)<=.035)t+=` 濃度已經在你最好喝的幾杯附近（約 ${tg.toFixed(2)}），可以專心調手法或水溫。`}
+    out.push(`<div class="ins-b"><small>研磨線</small><div class="sub" style="color:var(--ink)">${t}</div></div>`)}
+  else if(!TF&&L.length<4)out.push(`<div class="ins-b"><div class="sub">這支豆有 TDS 的紀錄累積到 4 杯、研磨有變化，就能開始算研磨線，給你下一杯的研磨建議。</div></div>`);
+  return `<div class="sheet-head"><b>這杯的重點<small class="sub" style="font-weight:400;margin-left:8px">${esc(bean?bnShort(bean):'')} · 第 ${n} 杯</small></b><button class="btn sm" data-act="close">完成</button></div>
+  <div class="sheet-body ins">${top}${out.join('')}</div>
+  <div class="sheet-foot">${prev?`<button class="btn" data-act="cmp" data-a="${esc(prev.id)}" data-b="${esc(b.id)}">和上一杯詳細比較</button>`:''}<button class="btn pri" data-act="close">好</button></div>`}
 async function saveBrew(){
   const b={...F};if(!(b.cal>=CAL.v))b.cal=CAL.v;
   if(b.aromN){for(const k in b.aromN)if(!String(b.aromN[k]||'').trim())delete b.aromN[k];if(!Object.keys(b.aromN).length)delete b.aromN;else b.dry=AROM.filter(([k])=>b.aromN[k]).map(([k,l])=>l+' '+b.aromN[k].trim()).join('、')}
@@ -2028,7 +2066,7 @@ async function saveBrew(){
   ['_edit','_slot','_cat','_photoMsg','_paste','_pasteText','_parseMsg','eyManual','_wopen','_ref'].forEach(k=>delete b[k]);
   blBeforeSave(b);
   const np=await savePresetFromForm();if(np){b.preKey='p:'+np.pid;b.preName=np.name}
-  draftClear();try{await store.save('brews',b);draftClear();closeSheet();render();toast('已儲存');if(S.view!=='log'&&S.view!=='recipe')location.hash='log'}catch(e){toast(e&&e.code==='quota_exceeded'?'儲存空間已滿，請先刪除舊紀錄':'儲存失敗，請再試一次')}
+  draftClear();try{await store.save('brews',b);draftClear();closeSheet();render();toast('已儲存');try{const ih=insightHtml(brewById(b.id)||b);if(ih&&prefInsight())setTimeout(()=>openSheet(ih),250)}catch(e){}if(S.view!=='log'&&S.view!=='recipe')location.hash='log'}catch(e){toast(e&&e.code==='quota_exceeded'?'儲存空間已滿，請先刪除舊紀錄':'儲存失敗，請再試一次')}
 }
 async function readPhoto(file){
   const msg=m=>{F._photoMsg=m;const e=$('#photoMsg');if(e)e.textContent=m};
