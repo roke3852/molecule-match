@@ -186,6 +186,7 @@
 .cvlg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)}.cvlg span{display:flex;align-items:center;gap:6px}
 .lpour{margin:8px 0 4px}.lpour .bc-k{display:block;margin-bottom:4px}.lpour .psvg{width:100%;height:auto;display:block}
 .fillrow{display:flex;justify-content:flex-end;margin:6px 0 2px}
+.mapzr{display:flex;justify-content:flex-end;margin:-2px 0 4px}.mapz{font-size:11.5px;padding:3px 9px}.lmap .gz,.lmap .gt{opacity:.55}.gzs{font-size:9px!important;opacity:.6}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -757,13 +758,19 @@ function logBean(k,all){const F0=S.logF||{};const opts=f=>[...new Set(all.map(x=
   const chips=(f,lab,O)=>O.length>1?`<div class="lfr"><span class="sub">${lab}</span><div class="chips">${[['','全部']].concat(O.map(o=>[o,o])).map(([v,l])=>`<button class="chip ${(lf[f]||'')===v?'on':''}" data-act="logF" data-f="${f}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div></div>`:'';
   const P=L.filter(hasCup),miss=L.length-P.length;
   let chart='';const bean=k.startsWith('blend:')?null:beanById(k),goal=bean&&bean.goal&&has(bean.goal.ey)?bean.goal:null;
-  if(P.length||bean){const {s:s0,X,Y,x0,w}=cupGrid('這支豆的金杯圖');let s=s0;
+  let zr=null;S.mapZoom=S.mapZoom||{};const zOn=S.mapZoom[k]!==false;if(P.length){const ex=P.map(x=>+x.ey).concat(goal?[goal.ey-GOALW[0],goal.ey+GOALW[0]]:[]),ty=P.map(x=>+x.tds).concat(goal?[goal.tds-GOALW[1],goal.tds+GOALW[1]]:[]);
+    let a=Math.min(...ex)-1.2,b=Math.max(...ex)+1.2,c=Math.min(...ty)-.08,d=Math.max(...ty)+.1;if(b-a<4){const m=(a+b)/2;a=m-2;b=m+2}if(d-c<.3){const m=(c+d)/2;c=m-.15;d=m+.15}a=Math.max(GCX[0],a);b=Math.min(GCX[1],b);c=Math.max(GCY[0],c);d=Math.min(GCY[1],d);
+    if((b-a)<(GCX[1]-GCX[0])*.75||(d-c)<(GCY[1]-GCY[0])*.75)zr={x:[a,b],y:[c,d]}}
+  const zoomBtn=zr?`<button type="button" class="btn sm mapz" data-act="mapZoom" data-k="${esc(k)}">${zOn?'看全圖':'🔍 放大這幾杯'}</button>`:'';
+  if(P.length||bean){const {s:s0,X,Y,x0,w}=cupGrid('這支豆的金杯圖',zOn?zr:null);let s=s0;
     if(goal){const gx=X(goal.ey-GOALW[0]),gy=Y(goal.tds+GOALW[1]),gw=X(goal.ey+GOALW[0])-gx,gh=Y(goal.tds-GOALW[1])-gy;s+=`<rect x="${gx.toFixed(1)}" y="${gy.toFixed(1)}" width="${gw.toFixed(1)}" height="${gh.toFixed(1)}" fill="rgba(94,201,140,.18)" stroke="#5ec98c" stroke-width="2" stroke-dasharray="5 3"/><text x="${(gx+gw/2).toFixed(1)}" y="${(gy-4).toFixed(1)}" text-anchor="middle" class="tk" style="fill:#5ec98c;font-weight:800">🎯 我的目標</text>`}
     if(!P.length)s+=`<text x="${x0+w/2}" y="40" text-anchor="middle" class="tk">這支豆還沒有量 TDS 的杯子</text>`;const cl=(v,a)=>Math.max(a[0],Math.min(a[1],v)),seen={},XY=new Map(P.map(x=>{const k=x.ey+'|'+x.tds,n=seen[k]=(seen[k]||0)+1,a=(n-1)*2.1;return [x,[X(cl(+x.ey,GCX))+(n>1?Math.cos(a)*9:0),Y(cl(+x.tds,GCY))+(n>1?Math.sin(a)*9:0)]]})),xy=x=>XY.get(x);
+    const TRUE=new Map(P.map(x=>[x,[X(cl(+x.ey,GCX)),Y(cl(+x.tds,GCY))]]));for(let it=0;it<40;it++){let mv=0;for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const A=XY.get(P[i]),B=XY.get(P[j]);let dx=B[0]-A[0],dy=B[1]-A[1],d=Math.hypot(dx,dy);if(d>=18)continue;if(d<.01){dx=1;dy=-.4;d=Math.hypot(dx,dy)}const push=(18-d)/2+.2;A[0]-=dx/d*push;A[1]-=dy/d*push;B[0]+=dx/d*push;B[1]+=dy/d*push;mv=1}if(!mv)break}
+    P.forEach(x=>{const[tx,ty]=TRUE.get(x),[cx,cy]=XY.get(x);if(Math.hypot(tx-cx,ty-cy)>3)s+=`<line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${cy.toFixed(1)}" stroke="var(--muted)" stroke-width=".8" opacity=".7"/><circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="1.8" fill="var(--ink)" opacity=".8"/>`});
     if(P.length>1)s+=`<polyline points="${P.map(x=>xy(x).map(v=>v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 3" opacity=".55"/>`;
     P.filter(x=>x!==sel).concat(P.includes(sel)?[sel]:[]).forEach(x=>{const[cx,cy]=xy(x),on=x===sel,r=rk(x),c=on?'#e8b04a':r==null?'var(--muted)':r>=65?'#5fae7a':r<50?'#c0605a':'var(--accent)';
       s+=`<g class="ld" data-act="logPick" data-id="${esc(x.id)}"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="13" fill="transparent"/><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${on?9:7.5}" fill="${c}" stroke="${on?'var(--ink)':'var(--surface)'}" stroke-width="${on?2:1}"/><text x="${cx.toFixed(1)}" y="${(cy+3.2).toFixed(1)}" text-anchor="middle" class="ldn">${num.get(x.id)}</text></g>`;
-      if(on){const right=cx<x0+w*.6;s+=`<text x="${(right?cx+13:cx-13).toFixed(1)}" y="${(cy+4).toFixed(1)}" class="tk lbl" text-anchor="${right?'start':'end'}">第 ${num.get(x.id)} 杯</text>`}});
+      if(on){const others=P.filter(o=>o!==x).map(xy),free=(dx,dy)=>others.every(([ox,oy])=>Math.hypot(ox-(cx+dx),oy-(cy+dy))>22);const opts=[[28,0,'start',13],[-28,0,'end',-13],[0,-20,'middle',0],[0,22,'middle',0]],o=opts.find(([dx,dy])=>free(dx,dy))||opts[cx<x0+w*.6?0:1];s+=`<text x="${(cx+(o[3]||o[0]*0)).toFixed(1)}" y="${(cy+4+(o[1]?o[1]:0)).toFixed(1)}" class="tk lbl" text-anchor="${o[2]}">第 ${num.get(x.id)} 杯</text>`}});
     if(S.goalPick===k)s+=`<rect class="gpick" x="${x0}" y="8" width="${w}" height="218" fill="rgba(94,201,140,.06)" stroke="#5ec98c" stroke-width="1.5"/>`;
     chart=s+'</svg>'}
   else chart='<div class="sub" style="padding:18px 4px;text-align:center">這些杯都還沒填 TDS／萃取率，填了就會變成金杯圖上的點。</div>';
@@ -774,7 +781,7 @@ function logBean(k,all){const F0=S.logF||{};const opts=f=>[...new Set(all.map(x=
   return `<div class="row" style="justify-content:space-between;align-items:center;margin-top:2px"><button class="btn sm" data-act="logBack">‹ 全部豆子</button><span class="sub">${all.length} 杯${L.length!==all.length?`（篩出 ${L.length}）`:''}</span></div>
     <div class="title" style="margin:2px 0">${esc(logName(k,all[0]))}</div>
     ${chips('dripper','濾杯',fd)}${chips('grinder','磨豆機',fg)}
-    <div class="card lmapc">${chart}<div class="sub" style="font-size:11.5px;margin-top:4px">點圓點或下面的杯數看那杯參數・往右滑回全部豆子・數字＝第幾杯・虛線＝沖煮順序・<span style="color:#5fae7a">●</span> 總評 65 以上 <span style="color:#c0605a">●</span> 50 以下・金框＝金杯${miss?`・另有 ${miss} 杯沒量 TDS（虛框數字）`:''}</div></div>
+    <div class="card lmapc">${typeof zoomBtn!=='undefined'&&zoomBtn?`<div class="mapzr">${zoomBtn}</div>`:''}${chart}<div class="sub" style="font-size:11.5px;margin-top:4px">點圓點或下面的杯數看那杯參數・往右滑回全部豆子・數字＝第幾杯・虛線＝沖煮順序・<span style="color:#5fae7a">●</span> 總評 65 以上 <span style="color:#c0605a">●</span> 50 以下・金框＝金杯${miss?`・另有 ${miss} 杯沒量 TDS（虛框數字）`:''}</div></div>
     ${gbox}${sel&&hasCup(sel)?nextAdvice(sel,all,bean,num.get(sel.id)):''}${nums}${sel?logSelCard(sel,num.get(sel.id),all):''}`}
 /* 下一杯怎麼沖：從選的這杯出發，算出進金杯框、進我的目標框要怎麼調（研磨格數、水溫、粉水比）
    研磨敏感度優先用這支豆自己的紀錄（同濾杯、只差研磨的兩杯）推算，沒有就用 C40 一般值 */
@@ -2313,16 +2320,18 @@ const GCX=[13,27],GCY=[0.8,1.8];
 const GNAME=[['濃・萃取不足','濃','濃・過度萃取'],['萃取不足','金杯','過度萃取'],['淡・萃取不足','淡','淡・過度萃取']];
 const GTASTE=[['酸、鹹、刺','厚重','苦、厚重'],['酸、薄、青','平衡','苦、澀'],['水、酸','水、淡','水、苦澀']];
 const zoneOf=(ey,tds)=>GNAME[tds>1.45?0:tds<1.15?2:1][ey<18?0:ey>22?2:1];
-function cupGrid(lbl){const W=340,H=262,x0=36,y0=8,w=W-x0-8,h=H-y0-36;
-  const cl=(v,a)=>Math.max(a[0],Math.min(a[1],v)),X=v=>x0+(cl(v,GCX)-GCX[0])/(GCX[1]-GCX[0])*w,Y=v=>y0+h-(cl(v,GCY)-GCY[0])/(GCY[1]-GCY[0])*h;
+function cupGrid(lbl,rng){const W=340,H=262,x0=36,y0=8,w=W-x0-8,h=H-y0-36,RX=rng?rng.x:GCX,RY=rng?rng.y:GCY;
+  const cl=(v,a)=>Math.max(a[0],Math.min(a[1],v)),X=v=>x0+(cl(v,RX)-RX[0])/(RX[1]-RX[0])*w,Y=v=>y0+h-(cl(v,RY)-RY[0])/(RY[1]-RY[0])*h;
   const xs=[GCX[0],18,22,GCX[1]],ys=[GCY[1],1.45,1.15,GCY[0]];
   let s=`<svg class="lmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="${lbl||'金杯圖'}">`;
-  for(let i=0;i<3;i++)for(let j=0;j<3;j++){const gx=X(xs[j]),gy=Y(ys[i]),gw=X(xs[j+1])-gx,gh=Y(ys[i+1])-gy,c=i===1&&j===1;
-    s+=`<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="${c?'#e8b04a':j===0?'#7fb6e0':'#e8805a'}" opacity="${c?.2:j===1?.04:.08}" stroke="var(--line)" stroke-width=".6"/>`
-     +`<text x="${gx+gw/2}" y="${gy+gh/2-2}" class="gz${c?' gc':''}" text-anchor="middle">${GNAME[i][j]}</text><text x="${gx+gw/2}" y="${gy+gh/2+9}" class="gt" text-anchor="middle">${GTASTE[i][j]}</text>`}
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++){const gx=X(xs[j]),gy=Y(ys[i]),gw=X(xs[j+1])-gx,gh=Y(ys[i+1])-gy,c=i===1&&j===1;if(gw<1||gh<1)continue;
+    s+=`<rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="${c?'#e8b04a':j===0?'#7fb6e0':'#e8805a'}" opacity="${c?.2:j===1?.04:.08}" stroke="var(--line)" stroke-width=".6"/>`;
+    if(gw>70&&gh>34){const tx=rng?gx+6:gx+gw/2,ty=rng?gy+12:gy+gh/2-2,an=rng?'start':'middle';s+=`<text x="${tx}" y="${ty}" class="gz${c?' gc':''}${rng?' gzs':''}" text-anchor="${an}">${GNAME[i][j]}</text>`+(rng?'':`<text x="${gx+gw/2}" y="${gy+gh/2+9}" class="gt" text-anchor="middle">${GTASTE[i][j]}</text>`)}}
   s+=`<rect x="${X(18)}" y="${Y(1.45)}" width="${X(22)-X(18)}" height="${Y(1.15)-Y(1.45)}" fill="none" stroke="#e8b04a" stroke-width="1.6"/>`;
-  [13,15,18,20,22,25,27].forEach(e=>s+=`<text x="${X(e)}" y="${y0+h+11}" class="tk" text-anchor="middle">${e}%</text>`);
-  [0.8,1.0,1.15,1.3,1.45,1.6,1.8].forEach(t=>s+=`<text x="${x0-3}" y="${Y(t)+3}" class="tk" text-anchor="end">${t.toFixed(t===1.15||t===1.45?2:1)}</text>`);
+  const xt=rng?(()=>{const a=[],st=RX[1]-RX[0]>6?2:1;for(let e=Math.ceil(RX[0]);e<=RX[1];e+=st)a.push(e);return a})():[13,15,18,20,22,25,27];
+  const yt=rng?(()=>{const a=[],sp=RY[1]-RY[0],st=sp>.6?.1:.05;for(let t=Math.ceil(RY[0]/st-1e-9)*st;t<=RY[1]+1e-9;t+=st)a.push(Math.round(t*100)/100);return a})():[0.8,1.0,1.15,1.3,1.45,1.6,1.8];
+  xt.forEach(e=>s+=`<text x="${X(e)}" y="${y0+h+11}" class="tk" text-anchor="middle">${e}%</text>`);
+  yt.forEach(t=>s+=`<text x="${x0-3}" y="${Y(t)+3}" class="tk" text-anchor="end">${rng?t.toFixed(2):t.toFixed(t===1.15||t===1.45?2:1)}</text>`);
   s+=`<text x="${x0+w}" y="${y0+h+27}" class="tk" text-anchor="end">萃取率 EY →</text><text x="2" y="${y0+h+27}" class="tk">↑ 濃度 TDS %</text>`;
   return {s,X,Y,x0,y0,w,h}}
 function libMap(L){const {s:s0,X,Y,x0,w}=cupGrid();let s=s0;
@@ -2876,6 +2885,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='logBean'){S.logBean=id;S.logSel=null;S.logF=null;render();$('#main').scrollTop=0}
   else if(a==='logBack'){S.logBean=null;render();$('#main').scrollTop=0}
   else if(a==='logPick'){S.logSel=id;render()}
+  else if(a==='mapZoom'){S.mapZoom=S.mapZoom||{};S.mapZoom[el.dataset.k]=S.mapZoom[el.dataset.k]===false;render()}
   else if(a==='goalPick'){S.goalPick=id;render()}
   else if(a==='goalCancel'){S.goalPick=null;render()}
   else if(a==='goalClear'){if(confirmTap(el,'gc'+id))setGoal(id,null)}
