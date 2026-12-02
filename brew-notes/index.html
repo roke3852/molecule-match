@@ -236,6 +236,9 @@
 .ins .ins-sc{display:flex;gap:10px;margin:2px 0 12px}.ins .ins-sc>div{flex:1;background:color-mix(in srgb,var(--ink) 4%,transparent);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:14px;padding:12px 8px;text-align:center}.ins .ins-sc b{display:block;font-size:24px;font-family:var(--mono);font-weight:600;color:var(--ink)}.ins .ins-sc small{font-size:11px;color:var(--muted)}.ins .ins-sc .up b{color:var(--accent)}.ins .ins-sc .dn b{color:var(--muted)}
 .ins .ins-b{background:color-mix(in srgb,var(--ink) 3%,transparent);border:1px solid color-mix(in srgb,var(--line) 60%,transparent);border-radius:14px;padding:12px;margin:0 0 10px}.ins .ins-b>small{display:block;font-size:11px;letter-spacing:.1em;color:var(--accent);font-weight:700;margin-bottom:6px}
 .ins .ins-r{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.ins .ins-r>span{font-size:12.5px;padding:3px 9px;border-radius:7px;background:color-mix(in srgb,var(--ink) 6%,transparent);color:var(--ink)}.ins .ins-t.up{background:color-mix(in srgb,var(--accent) 18%,transparent)!important}.ins .ins-t.dn{color:var(--muted)!important}
+.tbest .tb-r{display:flex;gap:8px;margin:6px 0 10px}.tb-c{flex:1;position:relative;text-align:center;padding:12px 4px 10px;border-radius:14px;background:color-mix(in srgb,var(--ink) 4%,transparent);border:1px solid color-mix(in srgb,var(--line) 70%,transparent)}.tb-c small{display:block;font-size:12px;color:var(--muted)}.tb-c b{display:block;font-size:26px;font-family:var(--mono);font-weight:600;color:var(--ink);margin:2px 0}.tb-c span{font-size:10.5px;color:var(--muted)}.tb-c.off{opacity:.45}.tb-c.best{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}.tb-c.best b{color:var(--accent)}.tb-c em{position:absolute;top:-9px;left:50%;transform:translateX(-50%);font-style:normal;font-size:10.5px;font-weight:700;background:var(--accent);color:var(--surface);padding:1px 8px;border-radius:9px;white-space:nowrap}
+.tb-w{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:6px 0;font-size:12.5px}.tb-w>b{margin-right:4px;font-size:13px}.tb-w span{padding:2px 8px;border-radius:7px}.tb-w .up{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--ink)}.tb-w .dn{background:color-mix(in srgb,var(--muted) 14%,transparent);color:var(--muted)}.tb-w .nil{color:var(--muted)}.tb-n{font-size:11px;margin-top:6px}
+.geq{display:block;font-size:10.5px;color:var(--accent);margin-top:1px;white-space:nowrap}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -553,7 +556,11 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 
 /* ---------- vocabulary ---------- */
 const PARAMS=[{k:'grinder',l:'磨豆機'},{k:'grind',l:'刻度'},{k:'dripper',l:'濾杯'},{k:'paper',l:'濾紙'},{k:'kettle',l:'注水壺'},{k:'h2o',l:'用水'},{k:'method',l:'手法'},{k:'temp',l:'水溫',u:'°C'},{k:'dose',l:'粉重',u:'g'},{k:'water',l:'注水',u:'g'},{k:'cut',l:'斷水',u:'g'},{k:'bypass',l:'Bypass',u:'g'},{k:'pours',l:'注水段'},{k:'time',l:'時間'}];
-const fmtP=(p,v)=>!has(v)?'—':p.k==='time'?fmtTime(v):p.k==='pours'?String(v).split('\n').join(' / '):v+(p.u||'');
+const fmtP0=(p,v)=>!has(v)?'—':p.k==='time'?fmtTime(v):p.k==='pours'?String(v).split('\n').join(' / '):v+(p.u||'');
+/* 其他磨豆機換算成 C40 格數（粒徑模型同手沖咖啡實驗室：C40 每格約 27.25 μm；ZP6 0.0≈240 μm、每小格約 9 μm） */
+const GEQ=[[/zp6/i,{um:9,z:240,m:10}],[/k-?ultra/i,{um:7.6,z:0,m:10}],[/k6|kingrinder/i,{um:8.5,z:0,m:1}],[/encore/i,{um:23.75,z:250,m:1}],[/red ?clix|rc\b/i,{um:13.625,z:0,m:1}]];
+function c40Eq(b){if(!b||!has(b.grind)||!isFinite(+b.grind))return null;const n=String(b.grinder||'');if(!n||(/c40|comandante/i.test(n)&&!/red ?clix/i.test(n)))return null;const g=GEQ.find(([r])=>r.test(n));if(!g)return null;const G=g[1];return Math.round((G.z+(+b.grind)*G.m*G.um)/27.25*2)/2}
+const fmtP=(p,v,b)=>{const t=fmtP0(p,v);if(p.k!=='grind'||!b)return t;const e=c40Eq(b);return e!=null?t+'（≈ C40 '+e+' 格）':t};
 const SC=[['嗅覺',[['fa','前嗅覺'],['ra','後嗅覺']]],['味覺',[['acid','酸'],['sweet','甜'],['bitter','苦']]],['觸覺',[['body','厚度'],['astr','澀感']]],['後韻',[['fin_acid','酸'],['huigan','甘'],['fin_bitter','苦'],['fin_astr','澀']]],['整體',[['overall','整體']]]];
 const SCL=Object.fromEntries(SC.flatMap(g=>g[1]));
 /* 品質（杯測式）：−1 差、0 普通、1 很好、2 傑出；換算總評 0 普通＝60、0.5 好＝70、1 很好＝80、1.5 優異＝90、2 傑出＝100、−1 差＝40 */
@@ -919,7 +926,7 @@ function cmpView(aId,bId){const A=brewById(aId),B=brewById(bId);if(!A||!B)return
     ${im.length>8?`<details><summary class="sub">還有 ${im.length-8} 項</summary>${im.slice(8).map(x=>`<div class="cmpi ${x.pts<0?'dn':'up'}"><span class="ct ${x.t}">${x.tl}</span><span class="cl">${x.l}</span><span class="cv">${qw(x.va)} → <b>${qw(x.vb)}</b></span><span class="cp">${x.pts>0?'+':''}${x.pts.toFixed(1)}</span></div>`).join('')}</details>`:''}
     ${(()=>{const sgn=dv<0?-1:1,G={};im.filter(x=>x.pts*sgn>0).forEach(x=>{const g=G[x.l]=G[x.l]||{l:x.l,p:0,t:[]};g.p+=x.pts;g.t.push(x.tl)});const top=Object.values(G).sort((a,b)=>Math.abs(b.p)-Math.abs(a.p)).slice(0,2);return dv&&top.length?`<div class="cmpsum">主要是${top.map(g=>`<b>${g.l}</b>（${g.t.length===3?'三個溫度都是':g.t.join('、')}，約 ${g.p>0?'+':''}${g.p.toFixed(1)} 分）`).join('、')}${dv<0?'變差，拉低了總評':'變好，拉高了總評'}。</div>`:''})()}</div>`}
   /* 參數 */
-  const rows=PARAMS.filter(p=>p.k!=='pours'&&(has(A[p.k])||has(B[p.k]))).map(p=>({l:p.l,a:fmtP(p,A[p.k]),b:fmtP(p,B[p.k]),ch:!same(A[p.k],B[p.k])}));
+  const rows=PARAMS.filter(p=>p.k!=='pours'&&(has(A[p.k])||has(B[p.k]))).map(p=>({l:p.l,a:fmtP(p,A[p.k],A),b:fmtP(p,B[p.k],B),ch:!same(A[p.k],B[p.k])}));
   [['萃取率','ey','%'],['TDS','tds',''],['液重','bev','g'],['養豆天數','restDay',' 天']].forEach(([l,k,u])=>{if(has(A[k])||has(B[k]))rows.push({l,a:has(A[k])?A[k]+u:'—',b:has(B[k])?B[k]+u:'—',ch:!same(A[k],B[k])})});
   h+=`<div class="cmps"><div class="cmpsh">參數</div><table class="cmptb"><tr><th></th><th>${LA}</th><th>${LB}</th></tr>${rows.map(r=>`<tr class="${r.ch?'ch':''}"><td>${r.l}</td><td>${esc(r.a)}</td><td>${esc(r.b)}</td></tr>`).join('')}</table><div class="sub" style="font-size:11px">金色列＝兩杯不一樣的地方。</div>${(has(A.pours)||has(B.pours))?`<div class="cmppw"><div class="cmpsh" style="margin-top:14px">注水曲線</div>${cmpPourSvg(A,B,LA,LB)}</div>`:''}</div>`;
   /* 感官 */
@@ -1188,7 +1195,7 @@ function vAnalysis(){
   if(bs.length>1){
     if(!bs.some(b=>b.id===S.cmpA))S.cmpA=bs[bs.length-2].id;if(!bs.some(b=>b.id===S.cmpB))S.cmpB=bs[bs.length-1].id;
     const A=brewById(S.cmpA),B=brewById(S.cmpB),opt=sel=>bs.slice().reverse().map(b=>`<option value="${esc(b.id)}" ${b.id===sel?'selected':''}>${when(b.ts)} · ${b.score??'—'}分 · 刻度${esc(b.grind??'—')}</option>`).join('');
-    const rows=PARAMS.map(p=>[p.l,fmtP(p,A[p.k]),fmtP(p,B[p.k])]).concat([['養豆天',A.restDay??'—',B.restDay??'—'],['TDS',A.tds??'—',B.tds??'—'],['萃取率',has(A.ey)?A.ey+'%':'—',has(B.ey)?B.ey+'%':'—'],['總分',A.score??'—',B.score??'—'],['達成',MET[A.met]||'—',MET[B.met]||'—'],['風味',allFlavors(A).map(x=>x.split('/').pop()).join('、')||'—',allFlavors(B).map(x=>x.split('/').pop()).join('、')||'—']]);
+    const rows=PARAMS.map(p=>[p.l,fmtP(p,A[p.k],A),fmtP(p,B[p.k],B)]).concat([['養豆天',A.restDay??'—',B.restDay??'—'],['TDS',A.tds??'—',B.tds??'—'],['萃取率',has(A.ey)?A.ey+'%':'—',has(B.ey)?B.ey+'%':'—'],['總分',A.score??'—',B.score??'—'],['達成',MET[A.met]||'—',MET[B.met]||'—'],['風味',allFlavors(A).map(x=>x.split('/').pop()).join('、')||'—',allFlavors(B).map(x=>x.split('/').pop()).join('、')||'—']]);
     h+=`<h2>兩杯比較</h2><div class="card"><div class="grid2"><label class="f">A<select id="cmpA" data-sel="cmpA">${opt(S.cmpA)}</select></label><label class="f">B<select id="cmpB" data-sel="cmpB">${opt(S.cmpB)}</select></label></div>
     <table class="cmp"><tr><th></th><th>A</th><th>B</th></tr>${rows.map(r=>`<tr class="${String(r[1])!==String(r[2])?'d':''}"><th>${r[0]}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</table><div class="sub">紅字是兩杯不同的地方。</div></div>`;
   }
@@ -1291,7 +1298,7 @@ async function brewCanvas(b){
   const t=brewTotal(b),r=rk(b);if(r!=null){x.fillStyle=r>=65?C.acc:'#e8e2d8';x.beginPath();x.roundRect(W-M-150,y,150,120,18);x.fill();x.fillStyle=r>=65?'#fff':C.ink;x.textAlign='center';x.font=`800 60px ${F}`;x.fillText(String(r),W-M-75,y+72);x.font=`400 20px ${F}`;x.fillText(t&&t.q?'總評':'推算',W-M-75,y+104);x.textAlign='left'}
   y=Math.max(y+140,my)+10;
   const H=(title)=>{y+=24;x.fillStyle=C.acc;x.fillRect(M,y,8,34);x.fillStyle=C.ink;x.font=`800 32px ${F}`;x.fillText(title,M+22,y+29);y+=60};
-  H('參數');const kv=PARAMS.filter(p=>p.k!=='pours').map(p=>[p.l,fmtP(p,b[p.k])]).concat([['TDS',b.tds],['萃取率',has(b.ey)?b.ey+'%':null]]).filter(r=>has(r[1])&&r[1]!=='—'&&r[1]!=='');
+  H('參數');const kv=PARAMS.filter(p=>p.k!=='pours').map(p=>[p.l,fmtP(p,b[p.k],b)]).concat([['TDS',b.tds],['萃取率',has(b.ey)?b.ey+'%':null]]).filter(r=>has(r[1])&&r[1]!=='—'&&r[1]!=='');
   const cw=(W-M*2)/2;kv.forEach(([k,v],i)=>{const cx=M+(i%2)*cw;if(i%2===0&&i)y+=0;x.font=`400 22px ${F}`;x.fillStyle=C.mut;x.fillText(k,cx,y);x.fillStyle=C.ink;x.font=`600 24px ${F}`;const ls=wrapText(x,String(v),cw-140);x.fillText(ls[0],cx+120,y);if(i%2===1||i===kv.length-1)y+=40});
   if(b.pours){y+=6;x.font=`400 22px ${MONO}`;x.fillStyle=C.mut;String(b.pours).split('\n').forEach(l=>wrapText(x,l,W-M*2).forEach(z=>{x.fillText(z,M,y);y+=32}))}
   if(b.target||b.met){H('測試目的');x.font=`400 25px ${F}`;x.fillStyle=C.ink;wrapText(x,(b.target||'')+(b.met?`（${MET[b.met]}）`:''),W-M*2).forEach(l=>{x.fillText(l,M,y);y+=36})}
@@ -1307,6 +1314,8 @@ async function brewCanvas(b){
   H('金杯圖');{const cs=cupSvgPdf(b);if(cs){const im=await svgImg(cs);if(im){x.drawImage(im,M,y,680,524);const z=zoneOf(+b.ey,+b.tds);x.font=`800 30px ${F}`;x.fillStyle=z==='金杯'?'#c8902a':C.acc;x.fillText(z,M+720,y+60);x.font=`500 24px ${MONO}`;x.fillStyle=C.ink;x.fillText(`萃取率 ${b.ey}%`,M+720,y+110);x.fillText(`TDS ${b.tds}`,M+720,y+148);x.font=`400 22px ${F}`;x.fillStyle=C.mut;
       const r=+b.tds>1.45?0:+b.tds<1.15?2:1,c=+b.ey<18?0:+b.ey>22?2:1;wrapText(x,'預期口感：'+GTASTE[r][c],W-M-(M+720)).forEach((l,i)=>x.fillText(l,M+720,y+196+i*32));y+=540}}
     else{x.font=`400 24px ${F}`;x.fillStyle=C.mut;x.fillText('這杯沒有 TDS 和萃取率（或液重），沒辦法畫金杯圖。',M,y);y+=40}}
+  /* 哪個溫度最好喝 */
+  if(tempRank(b)){H('哪個溫度最好喝');y=tempBestCanvas(x,b,M,W,y+4,F,C)}
   /* 感官刻度 */
   if(scaleRows(b).rows.length){H('感官刻度');y=scaleCanvas(x,b,M,W,y+10,F,C)}
   /* 香氣 */
@@ -1327,8 +1336,35 @@ function sensScale(b){const{T,rows}=scaleRows(b);if(!rows.length)return'';let la
       ${r.vals.map(o=>{if(o.v==null)return'';const k=o.v+'',n=cnt[k]=(cnt[k]||0)+1,same=r.vals.filter(z=>z.v!=null&&z.v+''===k).length,off=same>1?(n-1-(same-1)/2)*8:0;return `<b class="dot ${o.t} ${o.inh?'inh':''}" style="left:${P(o.v)}%;top:calc(50% + ${off}px);z-index:${3-TI(o.t)}" title="${TEMPS[TI(o.t)][1]} ${o.v}"></b>`}).join('')}</div>
       <span class="ssv">${TEMPS.map(([t])=>{const o=r.vals.find(z=>z.t===t);return `<em class="${t} ${o&&o.inh?'inh':''}">${o&&o.v!=null?fm(o.v,q):''}</em>`}).join('')}</span></div>`});
   const ax=`<div class="ssr ax"><span class="ssl"></span><div class="ssa">${[0,1,2,3,4,5].map(v=>`<span style="left:${v*20}%">${v}</span>`).join('')}</div><span class="ssv">${TEMPS.map(([t,l])=>`<em class="${t}">${l[0]}</em>`).join('')}</span></div>`;
-  return `<fieldset class="sscale"><legend>感官刻度</legend><div class="sslg">${T.map(([t,l])=>`<span><b class="dot ${t}"></b>${l}</span>`).join('')}<span><b class="dot hot inh"></b>沿用高溫</span><span class="rgk"><i></i>溫度間變化</span></div>
+  return tempBestHtml(b)+`<fieldset class="sscale"><legend>感官刻度</legend><div class="sslg">${T.map(([t,l])=>`<span><b class="dot ${t}"></b>${l}</span>`).join('')}<span><b class="dot hot inh"></b>沿用高溫</span><span class="rgk"><i></i>溫度間變化</span></div>
     <details class="sshint"><summary>怎麼看</summary>白字是強度 0–5，越右越強；苦、澀的線是棕色，越右缺點越明顯。綠字是品質 −1～+2，直立的中線是「普通」，往右綠色是好、往左棕色是差。灰色膠囊是三個溫度之間的落差，越長代表放涼後變化越大。</details>${ax}${h}</fieldset>`}
+/* 哪個溫度最好喝 */
+function tempRank(b){const est=brewTotal(b),NEG=/bitter|astr/;
+  const R=TEMPS.map(([t,l])=>{const T=b.temps?.[t]||{},s=T.s||{},q=T.q||{},hq=Object.values(q).some(has),hs=Object.keys(s).some(k=>has(s[k]));if(!hq&&!hs)return null;
+    const qs=hq?qScore(q):est&&est.est&&est.per?est.per[t]:null;return{t,l,s,q,qs,ov:has(s.overall)?+s.overall:null}}).filter(Boolean);
+  if(R.length<2)return null;const byOv=R.filter(r=>r.ov!=null).length>=2;
+  const key=r=>byOv?(r.ov??-1)*1000+(r.qs??0):(r.qs??-1);const S=[...R].sort((a,c)=>key(c)-key(a)),w=S[0],bs=S.filter(r=>key(r)===key(w)),tie=bs.length===S.length;
+  const why=o=>{const it=[];for(const k in SCL){if(k==='overall')continue;const a=w.s[k],c=o.s[k];if(has(a)&&has(c)&&a!==c){const d=a-c,good=NEG.test(k)?-d:d;it.push({l:SCL[k]+(/^fin_|huigan/.test(k)?'（後韻）':''),d:r1(d),good,neg:NEG.test(k)})}}
+    for(const k in QLBF){const a=w.q[k],c=o.q[k];if(has(a)&&has(c)&&a!==c){const d=r1(a-c);it.push({l:QLBF[k],d,good:d*1.5})}}
+    return it.sort((x,y)=>y.good-x.good)};
+  return{R,w,bs,tie,byOv,cmp:S.filter(o=>!bs.includes(o)).map(o=>({o,it:why(o)}))}}
+const trSg=v=>(v>0?'+':'−')+Math.abs(v),trT=x=>x.l+' '+trSg(x.d)+(x.neg?(x.d<0?'・較少':'・較多'):'');
+function tempBestHtml(b){const T=tempRank(b);if(!T)return '';const{R,w,bs,tie,byOv,cmp}=T,wl=bs.map(r=>r.l).join('、');
+  const cards=TEMPS.map(([t,l])=>{const r=R.find(x=>x.t===t);if(!r)return `<div class="tb-c off"><small>${l}</small><b>—</b><span>沒記錄</span></div>`;
+    const best=!tie&&bs.includes(r);return `<div class="tb-c ${t} ${best?'best':''}">${best?`<em>${bs.length>1?'並列':''}最好喝</em>`:''}<small>${l}</small><b>${byOv?(r.ov??'—'):(r.qs??'—')}</b><span>${byOv?`整體${r.qs!=null?` · 品質 ${r.qs}`:''}`:'品質分數'}</span></div>`}).join('');
+  const lines=tie?`<div class="sub">三個溫度${byOv?'整體分數':'品質分數'}一樣，看不出哪個明顯比較好喝。</div>`:cmp.map(({o,it})=>{const up=it.filter(x=>x.good>0).slice(0,3),dn=it.filter(x=>x.good<0).slice(-2).reverse();
+      return `<div class="tb-w"><b>${wl}比${o.l}</b>${up.length?up.map(x=>`<span class="up">${esc(trT(x))}</span>`).join(''):'<span class="nil">各項差不多</span>'}${dn.map(x=>`<span class="dn">${esc(trT(x))}</span>`).join('')}</div>`}).join('');
+  return `<fieldset class="tbest"><legend>哪個溫度最好喝</legend><div class="tb-r">${cards}</div>${lines}<div class="sub tb-n">以${byOv?'「整體」分數排名，同分再看品質分數':'各溫度的品質分數排名（填了「整體」就改用整體）'}；金色＝這個溫度比較好的地方，灰色＝比較差的地方。</div></fieldset>`}
+function tempBestCanvas(x,b,M,W,y,F,C){const T=tempRank(b);if(!T)return y;const{R,w,bs,tie,cmp,byOv}=T,wl=bs.map(r=>r.l).join('、'),cw=(W-M*2-40)/3;
+  TEMPS.forEach(([t,l],i)=>{const r=R.find(z=>z.t===t),cx=M+i*(cw+20),best=r&&!tie&&bs.includes(r);x.fillStyle=best?'#f4ead8':'#f1ede6';x.beginPath();x.roundRect(cx,y,cw,150,18);x.fill();if(best){x.strokeStyle=C.acc;x.lineWidth=3;x.stroke()}
+    x.textAlign='center';x.fillStyle=C.mut;x.font=`600 24px ${F}`;x.fillText(l+(best?' · 最好喝':''),cx+cw/2,y+40);x.fillStyle=best?C.acc:C.ink;x.font=`800 54px ${F}`;x.fillText(r?String(byOv?(r.ov??'—'):(r.qs??'—')):'—',cx+cw/2,y+100);
+    x.fillStyle=C.mut;x.font=`400 20px ${F}`;x.fillText(r?(byOv?'整體'+(r.qs!=null?' · 品質 '+r.qs:''):'品質分數'):'沒記錄',cx+cw/2,y+134);x.textAlign='left'});
+  y+=180;x.font=`400 24px ${F}`;
+  if(tie){x.fillStyle=C.mut;x.fillText('三個溫度分數一樣，看不出哪個明顯比較好喝。',M,y);return y+40}
+  cmp.forEach(({o,it})=>{const up=it.filter(z=>z.good>0).slice(0,3),dn=it.filter(z=>z.good<0).slice(-2).reverse();x.fillStyle=C.ink;x.font=`700 24px ${F}`;const h=wl+'比'+o.l+'：';x.fillText(h,M,y);let cx=M+x.measureText(h).width;x.font=`500 24px ${F}`;
+    (up.length?up:[{l:'各項差不多',d:0,good:0}]).forEach(z=>{const s=z.d?trT(z)+'　':z.l+'　';x.fillStyle=z.d?C.good:C.mut;x.fillText(s,cx,y);cx+=x.measureText(s).width});
+    dn.forEach(z=>{const s=trT(z)+'　';x.fillStyle=C.mut;x.fillText(s,cx,y);cx+=x.measureText(s).width});y+=40});
+  return y+6}
 function scaleCanvas(x,b,M,W,y,F,C){const{T,rows}=scaleRows(b);if(!rows.length)return y;const L=M+150,R=W-M-210,TW=R-L,col={hot:'#d9534f',warm:'#e09a2b',room:'#3f8fc9'},VX=[R+40,R+100,R+160];
   const dot=(cx,cy,c,inh)=>{x.beginPath();x.arc(cx,cy,9,0,7);x.fillStyle=C.bg;x.fill();x.beginPath();x.arc(cx,cy,inh?5.5:7,0,7);if(inh){x.strokeStyle=c;x.lineWidth=3;x.stroke()}else{x.fillStyle=c;x.fill()}};
   x.font=`500 19px ${F}`;let lx=M;T.forEach(([t,l])=>{dot(lx+8,y-6,col[t]);x.fillStyle=C.mut;x.fillText(l,lx+22,y);lx+=100});dot(lx+8,y-6,col.hot,1);x.fillStyle=C.mut;x.fillText('沿用高溫',lx+22,y);y+=34;
@@ -1349,7 +1385,7 @@ function detail(id){
   const temps=curveSvg2(b)+flavorVizHtml(b)+sensScale(b)+`<details class="heatd"><summary>看數字表</summary>${sensGrid(b)}</details>`;
   openSheet(`<div class="sheet-head"><b>${when(b.ts)}</b><span class="row" style="margin:0;flex-wrap:nowrap"><button class="btn sm" data-act="brewPdf" data-id="${esc(b.id)}">📄 PDF</button><button class="btn sm" data-act="close">關閉</button></span></div><div class="sheet-body">
     <div class="between"><div><div class="title">${b.blend?'混豆：'+esc(b.blend.name):esc(bean?bean.name:'已刪除的豆子')}</div>${b.blend?`<div class="sub">${esc(b.blend.parts.map(p=>(p.beanId&&beanById(p.beanId)?beanById(p.beanId).name:p.name)+' '+p.pct+'%'+(has(p.g)?'（'+p.g+' g）':'')).join('＋'))}</div>`:''}<div class="sub">${has(b.restDay)?`養豆第 ${b.restDay} 天`:''}</div></div>${totBox(b)}</div>
-    <fieldset><legend>參數</legend>${b.recName?`<div class="sub" style="margin-bottom:4px">配方：${esc(b.recName)}${b.preName?'（'+esc(b.preName)+'）':''}</div>`:''}<dl class="kv mono">${PARAMS.map(p=>`<dt>${p.l}</dt><dd>${esc(fmtP(p,b[p.k]))}</dd>`).join('')}<dt>TDS</dt><dd>${b.tds??'—'}</dd><dt>萃取率</dt><dd>${has(b.ey)?b.ey+'%':'—'}</dd></dl></fieldset>
+    <fieldset><legend>參數</legend>${b.recName?`<div class="sub" style="margin-bottom:4px">配方：${esc(b.recName)}${b.preName?'（'+esc(b.preName)+'）':''}</div>`:''}<dl class="kv mono">${PARAMS.map(p=>`<dt>${p.l}</dt><dd>${esc(fmtP(p,b[p.k],b))}</dd>`).join('')}<dt>TDS</dt><dd>${b.tds??'—'}</dd><dt>萃取率</dt><dd>${has(b.ey)?b.ey+'%':'—'}</dd></dl></fieldset>
     ${brewCup(b)}
     ${disturbed(b)?`<fieldset class="condf"><legend>品飲狀態</legend><div>⚠ ${esc(condTxt(b))}${b.condN?'：'+esc(b.condN):''}</div><div class="sub">這杯的感受可能受干擾，分數僅供參考。用相同參數再沖一次，比較準。</div><div class="row" style="margin-top:6px"><button class="btn sm pri" data-act="retest" data-id="${esc(b.id)}">相同參數重測</button></div></fieldset>`:(b.cond||[]).includes('ok')?'<div class="sub" style="margin:4px 0">品飲狀態：正常</div>':''}
     ${b.target||b.met?`<fieldset><legend>測試目的</legend><div>${esc(b.target||'')}</div>${b.met?`<div><span class="pill ${b.met==='yes'?'good':b.met==='part'?'warn':'muted'}">${MET[b.met]}</span></div>`:''}</fieldset>`:''}
@@ -1562,7 +1598,7 @@ function waterBar(){if(!has(F.water)||!F.water)return '';const by=+F.bypass||0,t
 function pvizUpd(){const a=$('#prat');if(a)a.textContent=ratioTxt();const b=$('#pwbar');if(b)b.innerHTML=waterBar();const c=$('#ppour');if(c)c.innerHTML=fPourSvg()}
 function paramsHtml(inp,ta){const tile=(k,ic,l,t='str',ex='')=>`<label class="pt"><i>${ico(ic)}</i><span><small>${l}</small><input data-f="${k}" data-t="${t}" ${t==='num'?'type="number" step="any" inputmode="decimal" class="mono"':'type="text"'} value="${esc(F[k]??'')}" ${ex}></span></label>`;
   return `<div class="pgear">
-    <div class="pt pt-g"><i>${ico('grinder')}</i><span><small>磨豆機</small><input data-f="grinder" data-t="str" type="text" list="dl-grinder" value="${esc(F.grinder||'')}"></span><span class="pgr"><small>刻度</small><input data-f="grind" data-t="num" type="number" step="any" inputmode="decimal" class="mono" value="${esc(F.grind??'')}"></span></div>
+    <div class="pt pt-g"><i>${ico('grinder')}</i><span><small>磨豆機</small><input data-f="grinder" data-t="str" type="text" list="dl-grinder" value="${esc(F.grinder||'')}"></span><span class="pgr"><small>刻度</small><input data-f="grind" data-t="num" type="number" step="any" inputmode="decimal" class="mono" value="${esc(F.grind??'')}">${c40Eq(F)!=null?`<small class="geq">≈ C40 ${c40Eq(F)} 格</small>`:''}</span></div>
     ${tile('dripper','dripper','濾杯','str','list="dl-dripper"')}${tile('paper','paper','濾紙','str','list="dl-paper"')}${tile('kettle','kettle','注水壺','str','list="dl-kettle"')}${tile('h2o','drop','用水','str','list="dl-water"')}</div>
     ${tile('method','spiral','沖煮手法','str','list="dl-method" placeholder="例如 60-40 繞繞中中"').replace('class="pt"','class="pt pt-w"')}
     <div class="prat"><label class="pn"><small>${ico('bean','sm')}粉重</small><span><input data-f="dose" data-t="num" type="number" step="any" inputmode="decimal" value="${esc(F.dose??'')}" placeholder="—"><em>g</em></span></label>
