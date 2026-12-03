@@ -267,6 +267,11 @@
 .fdx ul{margin:8px 0 0;padding-left:18px;font-size:12.5px;color:color-mix(in srgb,var(--ink) 85%,var(--muted));line-height:1.6}.fdxhint{margin-top:8px;font-size:12.5px;line-height:1.6;color:var(--ink);border-top:1px dashed color-mix(in srgb,var(--line) 80%,transparent);padding-top:8px}.fdxhint b{color:var(--accent)}
 .fwseg{margin:12px 0 4px}.fwseg button small{font-size:10px;opacity:.6;margin-left:3px}.fwchg{margin-top:10px;border-top:1px dashed color-mix(in srgb,var(--line) 80%,transparent);padding-top:8px;font-size:12.5px;line-height:1.7}.fwchg small{display:block;font-size:11px;color:var(--muted);letter-spacing:.08em;margin-bottom:2px}.fwchg b{margin-right:8px;font-weight:600}.fwchg .fwn{color:var(--accent);margin-right:8px}.fwchg .fwg{color:var(--muted)}
 .fw3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}.fw3b{border:1px solid color-mix(in srgb,var(--line) 60%,transparent);border-radius:14px;padding:8px 6px;background:color-mix(in srgb,var(--ink) 2.5%,transparent)}.fw3h{font-size:14px;font-weight:700;text-align:center;margin-bottom:4px}.fw3h small{font-size:11px;color:var(--muted);font-weight:400;margin-left:6px}.fw3b .ftw{max-width:300px;margin:0 auto}
+.bagpic{object-fit:cover;border-radius:8px;display:block;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.bpic{display:flex;gap:12px;align-items:center}.bpic img{width:84px;height:100px;object-fit:cover;border-radius:10px;flex:none}.bpic0{width:84px;height:100px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:10px;flex:none}.bpic .btn{margin:0 6px 6px 0}
+.rlv{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.rlv button{all:unset;cursor:pointer;font-size:13px;padding:5px 11px;border-radius:9px;border:1px solid var(--line);color:var(--ink)}.rlv button.on{background:var(--accent);color:var(--surface);border-color:var(--accent);font-weight:700}
+#rsLive{margin-top:6px}.rscale{display:block}
+.rtag{display:inline-flex;align-items:center;gap:4px}.rdot{width:11px;height:11px;border-radius:50%;display:inline-block;border:1px solid rgba(255,255,255,.25)}.rdot.g{border-radius:3px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -556,7 +561,7 @@ html,body{touch-action:manipulation}input,textarea,select{font-size:16px!importa
 </div>
 <div class="sheet" id="sheet"><div class="sheet-in" id="sheetIn"></div></div>
 <div id="toast" role="status"></div>
-<input type="file" id="photo" accept="image/*" hidden>
+<input type="file" id="photo" accept="image/*" hidden><input type="file" id="beanPic" accept="image/*" hidden>
 <input type="file" id="beanPhoto" accept="image/*" multiple hidden>
 <script>
 "use strict";
@@ -1075,7 +1080,7 @@ function vBeans(){
   return demoBanner()+`<div class="between" style="align-items:center"><h2 style="margin:0">我的豆子</h2><button class="btn sm pri" data-act="newBean">＋ 新增豆子</button></div>`+
   (bs.length?bs.map((b,ix)=>{const st=beanStatus(b),d=restDay(b),rem=remaining(b),n=brews().filter(x=>x.beanId===b.id).length,adv=beanAdvice(b);
     return `<div class="card ${ix===0&&adv.rank>=60?'rec1':''}">${ix===0&&adv.rank>=60?'<div class="rec-badge">★ 推薦先喝</div>':''}<div class="between" style="align-items:flex-start;gap:10px"><div data-act="beanDetail" data-id="${esc(b.id)}" style="cursor:pointer;flex:0 0 auto">${bagSvg(b,46)}</div><div data-act="beanDetail" data-id="${esc(b.id)}" style="cursor:pointer;flex:1;min-width:0"><div class="title">${esc(b.name)} ›</div>${sameKind(b).length>1?`<span class="tag mono">批次 ${md(b.roast)} 烘</span>`:''}<div class="sub">${esc([b.origin,b.region,b.station,b.variety,b.process,b.roaster].filter(Boolean).join(' · '))}</div></div>${d!=null?`<div class="score">${d}<small>養豆天</small></div>`:''}</div>
-    <div class="row"><span class="pill ${st.c}">${st.t}</span>${has(b.agtron)?`<span class="tag mono">Agtron ${esc(b.agtron)}${has(b.agtronG)?'／粉 '+esc(b.agtronG):''}</span>`:''}${rem!=null?`<span class="tag mono" ${rem<45?'style="color:var(--warn)"':''}>剩 ${rem}g${rem<45?'，快用完':''}</span>`:''}<span class="tag">${n} 杯</span></div>
+    <div class="row"><span class="pill ${st.c}">${st.t}</span>${has(b.agtron)||has(b.agtronG)||b.roastLevel?`<span class="tag rtag">${roastChip(b)}</span>`:''}${rem!=null?`<span class="tag mono" ${rem<45?'style="color:var(--warn)"':''}>剩 ${rem}g${rem<45?'，快用完':''}</span>`:''}<span class="tag">${n} 杯</span></div>
     <div class="adv">${esc(adv.t)}</div>${d!=null?curveSvg(b,{h:64}):''}${b.notes?`<div class="sub">標示風味：${esc(b.notes)}</div>`:''}<div class="sub mono">烘焙日 ${esc(b.roast||'—')} · 適飲窗口 第 ${b.winStart??7}–${b.winEnd??30} 天</div>
     ${sniffLine(b)}<div class="row"><button class="btn sm" data-act="sniff" data-id="${esc(b.id)}">👃 聞香</button><button class="btn sm" data-act="freeze" data-id="${esc(b.id)}">${b.frozenSince?'解凍，繼續計時':'冷凍，暫停計時'}</button><button class="btn sm" data-act="editBean" data-id="${esc(b.id)}">編輯</button><button class="btn sm" data-act="new" data-bean="${esc(b.id)}">用這支記一杯</button><button class="btn sm pri" data-act="beanDetail" data-id="${esc(b.id)}">分析</button><button class="btn sm" data-act="archive" data-id="${esc(b.id)}">喝完了，收進收藏庫</button></div></div>`}).join(''):'<div class="card sub">還沒有豆子。</div>')+
   (arc.length?`<details class="card"><summary><b>收藏庫</b> <span class="sub">${arc.length} 支喝完的豆子</span></summary>${arc.slice().sort((a,c)=>(c.archivedAt||0)-(a.archivedAt||0)).map(b=>{const n=brewsOf(b.id),best=n.filter(x=>rk(x)!=null).sort((x,y)=>rk(y)-rk(x))[0];return `<div class="between" style="padding:8px 0;border-bottom:1px solid var(--line)"><div data-act="beanDetail" data-id="${esc(b.id)}" style="cursor:pointer;min-width:0"><div style="font-weight:600">${esc(b.name)}</div><div class="sub">${esc(b.roaster||'')}${b.roast?' · '+md(b.roast)+' 烘':''} · ${n.length} 杯${best?' · 最高總評 '+rk(best):''}${b.archivedAt?' · '+iso(b.archivedAt)+' 喝完':''}</div></div><button class="btn sm" data-act="unarchive" data-id="${esc(b.id)}">取回</button></div>`}).join('')}</details>`:'')+
@@ -2297,6 +2302,20 @@ async function readBeanPhoto(files){
   }catch(e){msg(e&&e.code==='rate_limited'?'讀取太頻繁，稍後再試':'讀取失敗，請手動輸入')}
 }
 /* bean form */
+/* 烘焙度：整豆與粉的 Agtron + 文字描述 */
+const RLV=[['極淺焙',85,100],['淺焙',75,85],['中淺焙',65,75],['中焙',55,65],['中深焙',45,55],['深焙',25,45]];
+const agLvl=v=>{if(!has(v))return '';v=+v;const r=RLV.find(([,lo,hi])=>v>=lo&&v<hi+(hi===100?1:0));return r?r[0]:v>=100?'極淺焙':'深焙'};
+function roastChip(b){const a=has(b.agtron)?+b.agtron:null,g=has(b.agtronG)?+b.agtronG:null,lv=b.roastLevel||agLvl(a??g),c=v=>{const t=Math.max(0,Math.min(1,(100-v)/75));const C=[[217,185,138],[168,116,63],[106,64,34],[42,23,12]],i=Math.min(2,Math.floor(t*3)),f=t*3-i,m=(x,y)=>Math.round(x+(y-x)*f);return `rgb(${m(C[i][0],C[i+1][0])},${m(C[i][1],C[i+1][1])},${m(C[i][2],C[i+1][2])})`};
+  return `${a!=null?`<i class="rdot" style="background:${c(a)}" title="整豆"></i>`:''}${g!=null?`<i class="rdot g" style="background:${c(g)}" title="粉"></i>`:''}${esc(lv||'')}${a!=null||g!=null?`<span class="mono"> ${a??'—'}${g!=null?'／粉 '+g:''}</span>`:''}`}
+function roastScale(a,g,opt={}){a=has(a)?+a:null;g=has(g)?+g:null;const W=opt.w||320,H=opt.h||(opt.mini?26:62),lo=25,hi=100,X=v=>12+(hi-Math.max(lo,Math.min(hi,v)))/(hi-lo)*(W-24),id='rs'+Math.random().toString(36).slice(2,7);
+  const stops=[[100,'#d9b98a'],[85,'#c49a62'],[75,'#a8743f'],[65,'#8a5a2e'],[55,'#6a4022'],[45,'#4e2c18'],[25,'#2a170c']];
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" class="rscale" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" x2="1">${stops.map(([v,c])=>`<stop offset="${((hi-v)/(hi-lo)).toFixed(3)}" stop-color="${c}"/>`).join('')}</linearGradient></defs><rect x="12" y="${opt.mini?9:22}" width="${W-24}" height="${opt.mini?8:12}" rx="${opt.mini?4:6}" fill="url(#${id})"/>`;
+  if(!opt.mini)RLV.forEach(([l,lo2,hi2])=>{const cx=(X(lo2)+X(Math.min(hi2,100)))/2;s+=`<text x="${cx}" y="${H-4}" text-anchor="middle" font-size="9.5" fill="var(--muted)">${l.replace('焙','')}</text>`;s+=`<line x1="${X(lo2)}" x2="${X(lo2)}" y1="20" y2="36" stroke="var(--surface)" stroke-width="1" opacity=".6"/>`});
+  const near=a!=null&&g!=null&&Math.abs(X(a)-X(g))<70,mk=(v,lab,col,side)=>{if(v==null)return '';const cx=X(v),y=opt.mini?13:28,anc=near?(side<0?'end':'start'):'middle',tx=near?cx+side*4:cx;return `<g><circle cx="${cx}" cy="${y}" r="${opt.mini?5:7}" fill="${col}" stroke="var(--surface)" stroke-width="2"/>${opt.mini?'':`<text x="${tx}" y="13" text-anchor="${anc}" font-size="10.5" font-weight="700" fill="var(--ink)">${lab} ${v}</text>`}</g>`};
+  s+=mk(a,'整豆','#e8dcc8',(g!=null&&g>a)?1:-1)+mk(g,'粉','#7fc3a4',(a!=null&&g>a)?-1:1);return s+'</svg>'}
+function roastNote(a,g){if(!has(a)&&!has(g))return '';const L=[];if(has(a))L.push(`整豆 ${a}（${agLvl(a)}）`);if(has(g))L.push(`粉 ${g}（${agLvl(g)}）`);let d='';if(has(a)&&has(g)){const x=+g-+a;d=x>=12?`粉比整豆淺 ${r1(x)}：表面深、內部淺，豆心發展偏少，可以磨細一點、水溫高一點。`:x>=5?`粉比整豆淺 ${r1(x)}：內外差距正常。`:x>=-2?`粉和整豆差 ${r1(x)}：內外烘得很均勻。`:`粉比整豆深 ${r1(-x)}：少見，可能是量測誤差，建議再測一次。`}return L.join('・')+(d?`<br>${d}`:'')}
+async function readBeanPic(f){try{const url=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+  const M=420,k=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);BF.pic=c.toDataURL('image/jpeg',.72);drawBean()}catch(e){toast('讀不到這張照片')}}
 function startBean(id){
   const b=id?S.beans.find(x=>x.id===id):null;
   BF=b?{...b}:{id:newId(),name:'',notes:'',origin:'',region:'',station:'',variety:'',process:'',roaster:'',roast:iso(Date.now()),agtron:null,winStart:7,winEnd:30,weight:null,frozenDays:0,frozenSince:null};BF._edit=!!b;drawBean();
@@ -2306,10 +2325,12 @@ function drawBean(){
   const inp=(k,l,t='text',x='')=>`<label class="f">${l}<input id="b-${k}" data-b="${k}" type="${t}" value="${esc(BF[k]??'')}" ${t==='number'?'step="any" inputmode="decimal" class="mono"':''} ${x}></label>`;
   openSheet(`<div class="sheet-head"><b>${b?'編輯豆子':'新增豆子'}</b><button class="btn sm" data-act="close">取消</button></div><div class="sheet-body">
     ${S.canPhoto?`<fieldset><legend>從截圖帶入</legend><div class="row"><button type="button" class="btn sm" data-act="beanPhoto">選擇豆袋照片或 App 截圖（可多張）</button><span class="sub" id="beanMsg">${esc(BF._msg||'')}</span></div></fieldset>`:''}
-    <fieldset><legend>基本資料</legend>${inp('name','名稱','text','placeholder="例如 衣索比亞 果丁丁 水洗"')}<div class="grid2">${inp('origin','產國')}${inp('region','產區')}${inp('station','處理廠／莊園')}${inp('variety','品種')}${inp('process','處理法')}${inp('roaster','烘焙商')}${inp('agtron','整豆烘焙度（Agtron）','number')}${inp('agtronG','粉的烘焙度（研磨後 Agtron）','number')}</div>${inp('notes','烘焙商標示的風味（選填）')}</fieldset>
+    <fieldset><legend>基本資料</legend>${inp('name','名稱','text','placeholder="例如 衣索比亞 果丁丁 水洗"')}<div class="grid2">${inp('origin','產國')}${inp('region','產區')}${inp('station','處理廠／莊園')}${inp('variety','品種')}${inp('process','處理法')}${inp('roaster','烘焙商')}</div>${inp('notes','烘焙商標示的風味（選填）')}</fieldset>
+    <fieldset><legend>豆袋照片</legend><div class="bpic">${BF.pic?`<img src="${BF.pic}" alt="豆袋照片">`:`<div class="bpic0">${bagSvg({...BF,pic:null},40)}</div>`}<div><button type="button" class="btn sm" data-act="beanPic">${BF.pic?'換一張':'拍照／選照片'}</button>${BF.pic?`<button type="button" class="btn sm" data-act="beanPicDel">移除</button>`:''}<div class="sub">會顯示在豆子卡片上（自動縮小，不佔空間）。</div></div></div></fieldset>
+    <fieldset><legend>烘焙度</legend><div class="sub">先選描述；有 Agtron／Difluid Omni 量到的數字再填，整豆跟研磨後的粉分開記。</div><div class="rlv">${RLV.map(([l])=>`<button type="button" class="${BF.roastLevel===l?'on':''}" data-act="rlv" data-v="${l}">${l}</button>`).join('')}</div><div class="grid2">${inp('agtron','整豆 Agtron','number','placeholder="例：69"')}${inp('agtronG','粉 Agtron（研磨後）','number','placeholder="例：78.5"')}</div><div id="rsLive">${roastScale(BF.agtron,BF.agtronG)}<div class="sub">${roastNote(BF.agtron,BF.agtronG)}</div></div></fieldset>
     <fieldset><legend>養豆</legend><div class="grid2">${inp('roast','烘焙日','date')}${inp('weight','整包重量 g','number')}${inp('winStart','適飲期從第幾天','number')}${inp('winEnd','到第幾天','number')}</div>
       <div class="sub">每次記一杯會自動帶入養豆天數，並從重量扣掉粉重。冷凍期間不計入天數。</div></fieldset>
-    <fieldset><legend>介紹（選填）</legend><div class="grid2">${inp('altitude','海拔')}${inp('roastLevel','標示烘焙度')}${inp('pack','包裝（例：單向閥豆袋、密封鐵罐）')}${inp('agtronNote','色值備註')}</div><label class="f">豆子介紹<textarea data-b="intro" rows="5">${esc(BF.intro||'')}</textarea></label></fieldset>
+    <fieldset><legend>介紹（選填）</legend><div class="grid2">${inp('altitude','海拔')}${inp('roastLevel','烘焙度描述（可自己寫）')}${inp('pack','包裝（例：單向閥豆袋、密封鐵罐）')}${inp('agtronNote','色值備註')}</div><label class="f">豆子介紹<textarea data-b="intro" rows="5">${esc(BF.intro||'')}</textarea></label></fieldset>
   </div><div class="sheet-foot">${b?`<button class="btn danger" data-act="delBean" data-id="${esc(b.id)}">刪除</button>`:''}<button class="btn pri" data-act="saveBean">儲存</button></div>`);
 }
 async function saveBean(){
@@ -2483,7 +2504,7 @@ function sprite(ic,si,sz){const rows=SPR.GS[ic];if(!rows)return'';const L=SPR.SK
   let h='';rows.forEach((r,y)=>{let x=0;while(x<r.length){const ch=r[x];let e=x+1;while(e<r.length&&r[e]===ch)e++;const c=pal[ch];if(c)h+=`<rect x="${x}" y="${y}" width="${e-x}" height="1" fill="${c}"/>`;x=e}});
   const dk=v&&parseInt(v[1].slice(1),16),dark=dk!=null&&((dk>>16)*.3+((dk>>8)&255)*.59+(dk&255)*.11)<85;
   return `<svg class="px${dark?' dk':''}" viewBox="0 ${rows.length-16} 16 16" width="${sz}" height="${sz}" shape-rendering="crispEdges" aria-hidden="true">${h}</svg>`}
-function bagSvg(b,sz){const tr=beanTraits(b),rc={vlight:'#c99a5e',light:'#b07a42',mlight:'#8a5a2e',medium:'#6a4022',dark:'#4a2a16'}[tr.roast],pc={washed:'#5a8fb8',natural:'#c0503a',honey:'#d9a03a',ferment:'#8a5ab8',unknown:'#7d868f'}[tr.proc];
+function bagSvg(b,sz){if(b&&b.pic)return `<img src="${b.pic}" alt="" class="bagpic" style="width:${sz}px;height:${Math.round(sz*1.2)}px">`;const tr=beanTraits(b),rc={vlight:'#c99a5e',light:'#b07a42',mlight:'#8a5a2e',medium:'#6a4022',dark:'#4a2a16'}[tr.roast],pc={washed:'#5a8fb8',natural:'#c0503a',honey:'#d9a03a',ferment:'#8a5ab8',unknown:'#7d868f'}[tr.proc];
     return `<svg viewBox="0 0 60 72" width="${sz}" height="${sz*1.2}" aria-hidden="true"><path d="M10 8h40l4 58c0 3-2 5-5 5H11c-3 0-5-2-5-5z" fill="#2d2622"/><path d="M10 8h40v6H10z" fill="#3d3530"/><rect x="12" y="22" width="36" height="26" rx="3" fill="${pc}"/><ellipse cx="30" cy="35" rx="8" ry="10" fill="${rc}" stroke="#fff" stroke-width="1.5" transform="rotate(25 30 35)"/><path d="M27 27c5 4 1 12 6 16" stroke="#fff" stroke-width="1.5" fill="none"/><rect x="12" y="54" width="36" height="6" rx="2" fill="${rc}"/></svg>`}
 function methodSvg(m,sz){const n=+m.imm?'浸':(m.n||'?');return `<svg viewBox="0 0 40 40" width="${sz}" height="${sz}" aria-hidden="true"><rect x="3" y="3" width="34" height="34" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/><text x="20" y="${+m.imm?26:24}" text-anchor="middle" font-size="${+m.imm?16:14}" font-weight="800" fill="var(--accent)">${n}</text>${+m.imm?'':'<text x="20" y="33" text-anchor="middle" font-size="7" fill="var(--accent)">段</text>'}</svg>`}
 function itemArt(type,x,sz){if(type==='bean')return bagSvg(x,sz);if(type==='method')return methodSvg(x,sz);return sprite(iconOf(x),skinIdx(x),sz)}
@@ -3344,6 +3365,9 @@ document.addEventListener('click',async ev=>{
   else if(a==='unslot'){delete SEL[v];keepSel();S.ai=null;render()}
   else if(a==='clearDesk'){SEL={};keepSel();S.ai=null;render()}
   else if(a==='beanPhoto')$('#beanPhoto').click();
+  else if(a==='beanPic')$('#beanPic').click();
+  else if(a==='beanPicDel'){delete BF.pic;drawBean()}
+  else if(a==='rlv'){BF.roastLevel=BF.roastLevel===el.dataset.v?'':el.dataset.v;document.querySelectorAll('[data-act="rlv"]').forEach(x=>x.classList.toggle('on',x.dataset.v===BF.roastLevel));const r=document.getElementById('b-roastLevel');if(r)r.value=BF.roastLevel}
   else if(a==='editBean'){if(!demoBlock())startBean(id)}
   else if(a==='delBean'){if(confirmTap(el,'bean'+id)){await store.del('beans',id);closeSheet();toast('已刪除')}}
   else if(a==='saveBean')saveBean();
@@ -3415,7 +3439,7 @@ document.addEventListener('input',ev=>{
   if(t.dataset.sdn&&F){const sl=slot();sl.d={...(sl.d||{}),[t.dataset.sdn]:t.value};if(!t.value.trim())delete sl.d[t.dataset.sdn];return}
   if(t.dataset.arn&&F){F.aromN={...(F.aromN||{}),[t.dataset.arn]:t.value};return}
   if(t.dataset.vtxt&&VW){VW.txt[t.dataset.vtxt]=t.value;const st=VSTEPS[VW.i],ck=vChecks(st,t.value);document.querySelectorAll('.vcard~.chips .chip').forEach((c,i)=>{c.classList.toggle('on',ck[i][1]);c.textContent=(ck[i][1]?'✓ ':'')+ck[i][0]});return}
-  if(t.dataset.b&&BF){BF[t.dataset.b]=t.value;return}
+  if(t.dataset.b&&BF){BF[t.dataset.b]=t.value;if(t.dataset.b==='agtron'||t.dataset.b==='agtronG'){const e=document.getElementById('rsLive');if(e)e.innerHTML=roastScale(num(BF.agtron),num(BF.agtronG))+`<div class="sub">${roastNote(num(BF.agtron),num(BF.agtronG))}</div>`}if(t.dataset.b==='roastLevel')document.querySelectorAll('[data-act="rlv"]').forEach(x=>x.classList.toggle('on',x.dataset.v===t.value));return}
   if(t.dataset.scfg){setScfg(t.dataset.scfg,t.value);return}
   if(t.dataset.libq!==undefined){LIBQ=t.value;const p=t.selectionStart;render();const n=document.querySelector('[data-libq]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(e){}}return}
   if(t.dataset.pf&&PF){const k=t.dataset.pf,ty=t.dataset.t;PF[k]=ty==='num'?num(t.value):ty==='time'?parseTime(t.value):t.value;return}
@@ -3439,6 +3463,7 @@ document.addEventListener('change',ev=>{
   if(t.dataset.presel&&F&&F.recId){applyRec(F.recId,t.value);drawForm();return}
   if(t.dataset.savepre!==undefined&&F){F._savePre=t.checked;drawForm();return}
   if(t.dataset.sel){S[t.dataset.sel]=t.value;if(t.dataset.sel==='aBean'){S.cmpA=S.cmpB=null}render();return}
+  if(t.id==='beanPic'){const f=t.files&&t.files[0];t.value='';if(f)readBeanPic(f);return}
   if(t.id==='beanPhoto'){const fs=[...(t.files||[])].slice(0,4);t.value='';if(fs.length)readBeanPhoto(fs);return}
   if(t.id==='photo'){const f=t.files&&t.files[0];t.value='';if(f)readPhoto(f);return}
   if(F&&(t.dataset.f==='beanId'||t.dataset.f==='ts')){
