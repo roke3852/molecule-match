@@ -644,7 +644,8 @@ function localStore(){
   if(!G)$('#sync').textContent='僅存在這台裝置';
   /* 收件匣：Claude 幫忙整理的豆子／紀錄放在 inbox.json，開啟時只補進還沒有、也沒被刪掉的項目 */
   fetch('inbox.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;
-    const add={};let n=0;for(const c of ['beans','brews','gear']){add[c]=(d[c]||[]).filter(x=>{if(!x||!x.id||dels.includes(x.id))return false;const o=S[c].find(y=>y.id===x.id);return !o||(x.u||0)>(o.u||0)});add[c]=add[c].map(x=>{const o=S[c].find(y=>y.id===x.id);return o?{...o,...x}:x});n+=add[c].length}
+    const add={};let n=0;for(const c of ['beans','brews','gear']){add[c]=(d[c]||[]).filter(x=>{if(!x||!x.id||dels.includes(x.id))return false;const o=S[c].find(y=>y.id===x.id);return !o||(x.u||0)>(o.u||0)});add[c]=add[c].map(x=>{const o=S[c].find(y=>y.id===x.id);if(!o)return x;const m={...o,...x};if(c==='beans')for(const k of ['frozenSince','frozenDays','weight','archived','archivedAt','pic','cond','sniffs'])if(o[k]!=null)m[k]=o[k];return m});n+=add[c].length}
+    for(const bp of (d.beanPatches||[])){const o=S.beans.find(y=>y.id===bp.id);if(!o||dels.includes(bp.id)||o[bp.ifMissing||Object.keys(bp.set)[0]]!=null)continue;const i=add.beans.findIndex(y=>y.id===bp.id);if(i>=0)Object.assign(add.beans[i],bp.set);else add.beans.push({...o,...bp.set,u:Date.now()});n++}
     for(const pt of (d.patches||[])){const w=pt.where||{};S.brews.forEach(b=>{if(w.beanId&&b.beanId!==w.beanId)return;const ts=+b.ts||Date.parse(b.ts);if(w.ts&&!(ts>=w.ts[0]&&ts<=w.ts[1]))return;if(Object.keys(pt.set||{}).every(k=>b[k]!=null))return;if(add.brews.some(x=>x.id===b.id))return;add.brews.push({...b,...pt.set,u:Date.now()});n++})}
     if(!n)return;merge(add);if(G)G.changed();toast(`已更新 ${n} 筆資料`)}).catch(()=>{});
   return{save:async(c,o)=>{up(S[c],{...clean(o),id:o.id,u:Date.now()});put()},del:async(c,id)=>{S[c]=S[c].filter(x=>x.id!==id);dels.push(id);put()}};
