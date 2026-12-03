@@ -265,6 +265,7 @@
 .tps{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tps span{font-size:12px;padding:2px 8px;border-radius:7px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
 .fdx{border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:14px;padding:12px;margin:10px 0;background:color-mix(in srgb,var(--ink) 3%,transparent)}.fdxh{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-bottom:8px}.fdxt{display:flex;flex-wrap:wrap;gap:6px}.fdxt span{font-size:14px;font-weight:700;padding:4px 12px;border-radius:9px}.fdxt .bad{background:color-mix(in srgb,#d0786a 20%,transparent);color:#e39a8d}.fdxt .good{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
 .fdx ul{margin:8px 0 0;padding-left:18px;font-size:12.5px;color:color-mix(in srgb,var(--ink) 85%,var(--muted));line-height:1.6}.fdxhint{margin-top:8px;font-size:12.5px;line-height:1.6;color:var(--ink);border-top:1px dashed color-mix(in srgb,var(--line) 80%,transparent);padding-top:8px}.fdxhint b{color:var(--accent)}
+.fwseg{margin:12px 0 4px}.fwseg button small{font-size:10px;opacity:.6;margin-left:3px}.fwchg{margin-top:10px;border-top:1px dashed color-mix(in srgb,var(--line) 80%,transparent);padding-top:8px;font-size:12.5px;line-height:1.7}.fwchg small{display:block;font-size:11px;color:var(--muted);letter-spacing:.08em;margin-bottom:2px}.fwchg b{margin-right:8px;font-weight:600}.fwchg .fwn{color:var(--accent);margin-right:8px}.fwchg .fwg{color:var(--muted)}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -1341,8 +1342,19 @@ function flavorWords(b){const W=[];const add=(w,cat)=>{String(w||'').split(/[、
   if(b.aromN)for(const[k,l]of AROM)add(b.aromN[k],'香');
   for(const[t]of TEMPS){const x=b.temps?.[t];if(!x)continue;for(const[k,v]of Object.entries(x.d||{}))add(v,['fa','ra'].includes(k)?'香':['bitter','astr','fin_bitter','fin_astr'].includes(k)?'缺':'味');(x.f||[]).forEach(f=>add(f,'味'))}
   (b.flavors||[]).forEach(f=>add(f,'味'));return W}
+function flavorWordsT(b,t){const W=[];const add=w=>String(w||'').split(/[、,，\/\s]+/).map(x=>x.trim()).filter(x=>x&&x.length<=12).forEach(x=>{if(!W.includes(x))W.push(x)});const x=b.temps?.[t];if(!x)return W;for(const[k,v]of Object.entries(x.d||{}))add(v);(x.f||[]).forEach(f=>{f=String(f).trim();const lf=f.split('/').pop();if(f&&!W.some(y=>y.split('/').pop()===lf))W.push(f)});return W}
+function flavorTabs(b,fw){const one=L=>{const inW=L.filter(w=>wCat(w.split('/').pop())||WHEEL[w.split('/')[0]]),fr=L.filter(w=>!(wCat(w.split('/').pop())||WHEEL[w.split('/')[0]]));return `${inW.length?`<div class="ftw">${resultWheel(inW)}</div>`:''}${fr.length?`<div class="fwnote"><small>其他描述</small>${fr.map(x=>`<span>${esc(x)}</span>`).join('、')}</div>`:''}`||'<div class="sub">這個溫度沒有記風味。</div>'};
+  const T=TEMPS.map(([t,l])=>({t,l,w:flavorWordsT(b,t)})).filter(z=>z.w.length);
+  const pre=[];const add=w=>String(w||'').split(/[、,，\/\s]+/).map(x=>x.trim()).filter(x=>x&&x.length<=12).forEach(x=>{if(!pre.includes(x))pre.push(x)});if(b.aromN)for(const[k]of AROM)add(b.aromN[k]);(b.flavors||[]).forEach(add);
+  if(T.length<2)return one(fw.map(x=>x.w));
+  const all=[];[...T.flatMap(z=>z.w),...pre].forEach(w=>{const lf=w.split('/').pop();if(!all.some(y=>y.split('/').pop()===lf))all.push(w)});const def=T[0].t,lf=w=>w.split('/').pop();
+  const chg=T.slice(1).map((z,i)=>{const pv=T[i].w.map(lf),cw=z.w.map(lf),nw=cw.filter(w=>!pv.includes(w)),gone=pv.filter(w=>!cw.includes(w));return nw.length||gone.length?`<div><b>${T[i].l}→${z.l}</b>${nw.length?`<span class="fwn">＋${nw.map(esc).join('、')}</span>`:''}${gone.length?`<span class="fwg">－${gone.map(esc).join('、')}</span>`:''}</div>`:''}).join('');
+  const tabs=[...T.map(z=>[z.t,z.l,z.w.length]),...(pre.length?[['pre','乾濕香',pre.length]]:[]),['all','全部',all.length]];
+  return `<div class="seg fwseg">${tabs.map(([t,l,n])=>`<button type="button" class="${t===def?'on':''}" data-act="fwT" data-v="${t}">${l}<small>${n}</small></button>`).join('')}</div>
+    ${T.map(z=>`<div data-fwp="${z.t}" ${z.t===def?'':'hidden'}>${one(z.w)}</div>`).join('')}${pre.length?`<div data-fwp="pre" hidden>${one(pre)}</div>`:''}<div data-fwp="all" hidden>${one(all)}</div>
+    ${chg?`<div class="fwchg"><small>降溫時的風味變化</small>${chg}</div>`:''}`}
 function flavorVizHtml(b){const r=radarSvg(b,{ink:'currentColor'}),qb=qualBarsHtml(b),fw=flavorWords(b);if(!r&&!qb&&!fw.length)return'';
-  return `<fieldset class="fviz"><legend>風味輪廓</legend>${r?`<div class="radarw">${r}</div><div class="sub" style="text-align:center;margin-top:-4px">越往外越強；苦、澀在下方，凸出來代表缺點明顯</div>`:''}${fw.length?(()=>{const inW=fw.filter(x=>wCat(x.w)),fr=fw.filter(x=>!wCat(x.w));return `${inW.length?`<div class="ftw">${resultWheel(inW.map(x=>x.w))}</div>`:''}${fr.length?`<div class="fwnote"><small>其他描述</small>${fr.map(x=>`<span>${esc(x.w)}</span>`).join('、')}</div>`:''}`})():''}${qb?`<div class="grp" style="margin-top:10px">品質（三溫平均）</div>${qb}`:''}</fieldset>`}
+  return `<fieldset class="fviz"><legend>風味輪廓</legend>${r?`<div class="radarw">${r}</div><div class="sub" style="text-align:center;margin-top:-4px">越往外越強；苦、澀在下方，凸出來代表缺點明顯</div>`:''}${fw.length?flavorTabs(b,fw):''}${qb?`<div class="grp" style="margin-top:10px">品質（三溫平均）</div>${qb}`:''}</fieldset>`}
 /* ---------- 完整紀錄 PDF ---------- */
 function svgImg(svg){return new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
 function cupSvgPdf(b){if(!has(b.ey)||!has(b.tds))return null;const m=brewCup(b).match(/<svg[\s\S]*?<\/svg>/);if(!m)return null;
@@ -3260,6 +3272,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='logPick'){S.logSel=id;render()}
   else if(a==='logPanel'){S.logPanel=S.logPanel===el.dataset.v?null:el.dataset.v;render()}
   else if(a==='cmpTP'){cmpTempPop(el.dataset.v)}
+  else if(a==='fwT'){const fs=el.closest('fieldset')||document;fs.querySelectorAll('[data-fwp]').forEach(d=>d.hidden=d.dataset.fwp!==el.dataset.v);fs.querySelectorAll('[data-act="fwT"]').forEach(x=>x.classList.toggle('on',x===el))}
   else if(a==='cmpOnly'){S.cmpOnly=!S.cmpOnly;cmpView(S.cmpA,S.cmpB)}
   else if(a==='ihelp'){ihelpShow(el.dataset.k)}
   else if(a==='aMode'){S.aMode=el.dataset.v;render()}
