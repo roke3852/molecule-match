@@ -273,6 +273,7 @@
 #rsLive{margin-top:6px}.rscale{display:block}
 .rtag{display:inline-flex;align-items:center;gap:4px}.rdot{width:11px;height:11px;border-radius:50%;display:inline-block;border:1px solid rgba(255,255,255,.25)}.rdot.g{border-radius:3px}
 .rtag{cursor:pointer;font:inherit;color:inherit;border:0}.rtag .rgo{font-style:normal;color:var(--muted);margin-left:2px}.rpop{max-height:86vh;overflow:auto}.rpop .omni{border:0;padding:0;margin:12px 0 0}.rpop .omni legend{font-size:12px;color:var(--muted);padding:0}.rpsc{margin-top:4px}
+.tadv{margin:8px 0 4px;border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:12px;padding:9px 12px}.tadh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tadh b{font-size:14px;color:var(--accent)}.tadh small{color:var(--muted);font-size:11.5px}.tadh .btn{margin-left:auto}.tadok{margin-left:auto;font-size:11.5px;color:var(--accent)}.tadv ul{margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.6;color:color-mix(in srgb,var(--ink) 85%,var(--muted))}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -1641,6 +1642,19 @@ function ovSuggest(t){const T=F.temps?.[t]||{},s={...(T.s||{})},q=T.q||{};delete
   if(Object.values(q).some(has)){const qs=qScore(q);if(qs!=null)a=2.5+(qs-60)/16}
   const sk=Object.keys(s).filter(k=>has(s[k]));if(sk.length>=3){try{const e=brewTotal({temps:{[t]:{s}}});if(e&&e.per&&e.per[t]!=null)b=e.per[t]/20}catch(e){}}
   if(a==null&&b==null)return null;const v=a!=null&&b!=null?a*.65+b*.35:a??b;return Math.max(0,Math.min(5,Math.round(v*2)/2))}
+/* 沖煮提示：依烘焙度與處理法建議水溫 */
+function tempAdvice(b){if(!b)return null;const tr=beanTraits(b),a=num(b.agtron),g=num(b.agtronG),v=g!=null?g:a,R=[];let d=0;
+  const all=brews().filter(x=>has(x.temp)).map(x=>+x.temp).sort((x,y)=>x-y),base=all.length>=3?all[Math.floor(all.length/2)]:92;
+  let lv=v!=null?agLvl(v):(b.roastLevel||'');lv=lv.replace(/（.*$/,'');
+  const rd=/極淺/.test(lv)?2:/中深/.test(lv)?-4:/深/.test(lv)?-6:/中淺/.test(lv)?0:/中/.test(lv)?-2:/淺/.test(lv)?1:null;
+  if(rd!=null){d+=rd;R.push(`〔${rd>0?'+':rd<0?'−':'±'}${Math.abs(rd)}°〕${lv}${v!=null?`（${g!=null?'粉':'整豆'} ${v}）`:''}：${rd>0?'豆子密、難萃，水溫要高一點':rd<0?'溶解快、容易苦，水溫要低一點':'照平常的溫度即可'}`)}
+  const pd={washed:[0,'水洗：杯子乾淨、酸質明亮，用平常溫度把花香和酸拉出來'],natural:[-1,'日曬：果甜多、容易出酒感或發酵味，水溫略低一點'],honey:[-.5,'蜜處理：甜感厚，略低一點避免黏膩'],ferment:[-2,'厭氧／共發酵：香氣強、溶解快，高溫容易出現酒精或藥味，水溫明顯降低'],unknown:[0,'']}[tr.proc];
+  if(pd[1]){d+=pd[0];R.push(`〔${pd[0]>0?'+':pd[0]<0?'−':'±'}${Math.abs(pd[0])}°〕`+pd[1])}
+  if(a!=null&&g!=null){const x=g-a;if(x>=12){d+=1;R.push(`〔+1°〕粉比整豆淺 ${r1(x)}：豆心偏淺、發展少，多加 1°C 幫助萃取`)}else if(x<=3)R.push(`內外烘焙很均勻（差 ${r1(x)}）`)}
+  if(b.omni&&b.omni.sdG!=null&&b.omni.sdG>=20)R.push(`粉的 SD ${b.omni.sdG} 偏大，顏色不均，注水溫和、別過度攪拌`);
+  const t=Math.max(84,Math.min(98,Math.round(base+d)));return{t,base,d:Math.round(d*2)/2,R,lv}}
+function tempAdviceHtml(){const b=F&&F.beanId?beanById(F.beanId):null,A=tempAdvice(b);if(!A||!A.R.length)return '';
+  return `<div class="tadv"><div class="tadh"><b>這支建議 ${A.t}°C</b><small>${A.d>0?`比你平常 ${A.base}°C 高 ${A.d}°`:A.d<0?`比你平常 ${A.base}°C 低 ${-A.d}°`:`跟你平常 ${A.base}°C 一樣`}</small>${F.temp!==A.t?`<button type="button" class="btn sm" data-act="tadvSet" data-v="${A.t}">套用</button>`:'<span class="tadok">✓ 已套用</span>'}</div><ul>${A.R.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>`}
 function sldGet(kind,k){if(kind==='score')return F.score;if(kind==='temp')return F.temp;const o=SLDOBJ(kind);return o?o[k]:null}
 function sldSet(kind,k,v){if(kind==='temp'){if(v==null)delete F.temp;else F.temp=v;return}if(kind==='score'){if(v==null)delete F.score;else F.score=v;return}const o=SLDOBJ(kind);if(v==null)delete o[k];else o[k]=v}
 function sld(kind,k,neg){if(kind==='temp')return tempSld();const pk=F&&F._peek,nowV=sldGet(kind,k),q=kind==='q'||kind==='qf',lo=q?-1:0,hi=q?2:5,P=v=>(v-lo)/(hi-lo)*100,cur=pk?peekV(kind,k):nowV,full=F.mode==='full'&&(kind==='s'||kind==='q'),me=full?F._slot:'';
@@ -1779,7 +1793,7 @@ function paramsHtml(inp,ta){const tile=(k,ic,l,t='str',ex='')=>`<label class="pt
       <div class="prr"><b id="prat">${ratioTxt()}</b><small>粉水比</small></div>
       <label class="pn"><small>${ico('drop','sm')}注水量</small><span><input data-f="water" data-t="num" type="number" step="any" inputmode="decimal" value="${esc(F.water??'')}" placeholder="—"><em>g</em></span></label></div>
     <div id="pwbar">${waterBar()}</div>
-    <div class="ptemp"><span class="pti">${ico('therm')}<small>水溫</small></span>${sld('temp','temp')}</div>
+    <div class="ptemp"><span class="pti">${ico('therm')}<small>水溫</small></span>${sld('temp','temp')}</div>${tempAdviceHtml()}
     <div class="grid3 pmini">${tile('time','timer','總時間','time','inputmode="numeric" placeholder="230＝2:30"').replace(`value="${esc(F.time??'')}"`,`value="${esc(has(F.time)?fmtTime(F.time):'')}"`)}${tile('cut','cut','斷水 g','num','placeholder="選填"')}${tile('bypass','plus','Bypass g','num','placeholder="選填"')}</div>
     <div class="sub" style="margin-top:2px">斷水＝濾杯移開時的液重；Bypass＝沖完另外加的水。</div>
     ${ta('pours','分段注水（一段一行，例如「0:40 120」或「60ml 4ml/s 40s」）',3,'0:00 40 悶蒸\n0:40 120\n1:10 200')}<div id="ppour">${fPourSvg()}</div><button type="button" class="btn sm bt-open" data-act="btForm">⏱ 照這個注水計時</button>`}
@@ -3309,6 +3323,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='cmpTP'){cmpTempPop(el.dataset.v)}
   else if(a==='fwT__'){const fs=el.closest('fieldset')||document;fs.querySelectorAll('[data-fwp]').forEach(d=>d.hidden=d.dataset.fwp!==el.dataset.v);fs.querySelectorAll('[data-act="fwT"]').forEach(x=>x.classList.toggle('on',x===el))}
   else if(a==='roastPop'){roastPop(el.dataset.id)}
+  else if(a==='tadvSet'){F.temp=+el.dataset.v;drawForm();toast('水溫設為 '+el.dataset.v+'°C')}
   else if(a==='cmpOnly'){S.cmpOnly=!S.cmpOnly;cmpView(S.cmpA,S.cmpB)}
   else if(a==='ihelp'){ihelpShow(el.dataset.k)}
   else if(a==='aMode'){S.aMode=el.dataset.v;render()}
