@@ -140,6 +140,8 @@ footer .sig{font-family:"Noto Serif TC",serif;font-style:italic;font-size:15px;c
 .maptools button{border:none;background:#fff;border-radius:10px;width:40px;height:40px;font-size:18px;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer}
 .mapnote{position:absolute;left:10px;right:60px;top:10px;z-index:500;background:rgba(255,250,244,.95);border-radius:10px;padding:7px 10px;font-size:12.5px;color:#6b3f22;display:none}
 .me-dot{width:16px;height:16px;border-radius:50%;background:#2f7ae5;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,122,229,.25)}
+.evb{display:inline-block;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px;margin-bottom:8px;background:#fde7c8;color:#9a4a12}
+.evb.now{background:var(--main);color:#fff}.evb.past{background:#e9e2da;color:#8a7d72}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;transition:.2s;z-index:3100;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%)}
 </style>
@@ -190,7 +192,7 @@ const CATS=[
   {id:"snack",n:"小吃",e:"🍢"},
   {id:"noodle",n:"麵食",e:"🍜"},
   {id:"rice",n:"飯食・便當",e:"🍱"},
-  {id:"restaurant",n:"餐廳",e:"🍽️"},
+  {id:"restaurant",n:"餐廳・外帶",e:"🍽️"},
   {id:"hotpot",n:"火鍋・燒烤",e:"🍲"},
   {id:"dessert",n:"甜點・冰品",e:"🍧"},
   {id:"drink",n:"飲料・咖啡",e:"🧋"},
@@ -206,6 +208,15 @@ const PAL={breakfast:["#c46a2b","#e7a85a"],snack:["#a8432c","#e07a4a"],noodle:["
    欄位：id, name, en, cat, meal[], area, addr, mrt, price, tagline, tags[], intro[], must[{n,d}], info[[k,v]],
          rec（Roke 的推薦理由）, tips[], warn, map（Google 地圖連結）, src[[標題,網址]] */
 const SEED = [
+/* ── 巡迴・快閃（限定日期） ── */
+{id:"daren-1204",name:"大仁哥蔗香脆皮桶仔雞",en:"巡迴快閃",cat:"restaurant",meal:["meal"],emoji:"🍗",area:"永利路・永利廣場",ll:[25.00511,121.51954],
+ event:{from:"2026-12-04",to:"2026-12-04",label:"12/4（五）限定"},
+ tagline:"甘蔗燻烤的脆皮桶仔雞巡迴到永和，只來 12/4（五）一天，要先在網路上預訂。",tags:["桶仔雞","巡迴快閃","要預訂","外帶"],
+ must:[{n:"蔗香脆皮桶仔雞"}],
+ info:[["日期","2026/12/4（五），只有這天"],["地址","新北市永和區永利路 47 號（永利廣場）"],["訂購","店家臉書貼文裡的下單連結"]],
+ tips:["要先預訂，沒訂可能買不到。","取貨時間貼文沒寫，下單時確認。"],
+ src:[["大仁哥臉書貼文（Roke 提供）","https://www.facebook.com/share/p/1CWdtrXiC8/"]]},
+
 /* ── 早餐（拉亞、甲尚寶已經吃到爛，不列） ── */
 {id:"zaoan",name:"早安蔥油餅",cat:"breakfast",meal:["morning"],emoji:"🫓",area:"永安市場站・四號公園對面",ll:[25.00395,121.51428],
  tagline:"永安市場站旁的排隊蔥油餅，走薄而大的路線，乾爽不油膩；韭菜盒皮薄餡多。",tags:["排隊","蔥油餅","韭菜盒","只開早上"],
@@ -325,6 +336,9 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||"null"); if(s) state=Object.as
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){toast("儲存空間不足，照片可能太大")}}
 function allShops(){return SEED.concat(state.custom)}
 function u(id){return state.user[id]||(state.user[id]={done:false,fav:false,stars:0,date:"",note:"",photo:""})}
+const TODAY=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const evState=s=>!s.event?"":(TODAY()>s.event.to?"past":TODAY()>=s.event.from?"now":"soon");
+const evBadge=s=>{const st=evState(s);return st?`<span class="evb ${st}">${st==="past"?"已結束・":st==="now"?"就是今天・":"📅 "}${esc(s.event.label)}</span>`:""};
 const catOf=id=>CATS.find(c=>c.id===id)||{n:"其他",e:"🍴"};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let F={cat:"all",meal:"all",st:"all",q:""};
@@ -358,7 +372,8 @@ function render(){
   chips();
   const shops=allShops(); const done=shops.filter(s=>u(s.id).done).length;
   sAll.textContent=shops.length; sDone.textContent=done; sWant.textContent=shops.length-done;
-  const vis=shops.filter(match);
+  const rank=s=>({now:0,soon:1,"":2,past:3})[evState(s)];
+  const vis=shops.filter(match).map((s,i)=>[s,i]).sort((a,b)=>rank(a[0])-rank(b[0])||a[1]-b[1]).map(x=>x[0]);
   if(view==="map"){ if(mSel&&!vis.some(s=>s.id===mSel)) mSel=""; renderMap(vis); return; }
   if(!shops.length){list.innerHTML=`<div class="empty"><span class="big">🥢</span>清單還是空的<br>等 Roke 的推薦名單進來，或先按「＋ 新增店家」</div>`;return;}
   list.innerHTML=vis.length?vis.map(s=>{
@@ -372,7 +387,7 @@ function render(){
       </div>
       <div class="cbody">
         ${s.tagline?`<p class="tagline">${esc(s.tagline)}</p>`:""}
-        <div class="tags">${(s.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
+        ${evBadge(s)}<div class="tags">${(s.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
         <div class="meta">${s.area?`<span>📍 ${esc(s.area)}</span>`:""}${s.mrt?`<span>🚇 ${esc(s.mrt)}</span>`:""}${s.price?`<span>💰 ${esc(s.price)}</span>`:""}${(s.meal||[]).length?`<span>🕒 ${s.meal.map(m=>MEALS.find(x=>x.id===m)?.n).filter(Boolean).join("・")}</span>`:""}</div>
       </div></div>`}).join(""):`<div class="empty"><span class="big">🍽️</span>沒有符合條件的店</div>`;
 }
@@ -476,6 +491,7 @@ function open(id){
   <div class="shead"><button class="close" data-close>×</button>
     <h2>${esc(s.name)}</h2><div class="en">${c.e} ${esc(c.n)}${s.en?'　'+esc(s.en):''}${s.area?'　'+esc(s.area):''}</div></div>
   ${x.photo?`<div class="photo"><img src="${x.photo}" alt=""></div>`:""}
+  ${s.event?`<div class="sec">${evBadge(s)}${s.src?.[0]?`<a class="btn pri" style="display:block;margin-top:8px" href="${esc(s.src[0][1])}" target="_blank" rel="noopener">🛒 到臉書貼文下單</a>`:""}</div>`:""}
   ${s.rec?`<div class="sec"><h3>ROKE 推薦</h3><div class="rec">${esc(s.rec)}</div></div>`:""}
   ${s.intro?.length?`<div class="sec"><h3>店家介紹</h3>${s.intro.map(p=>`<p>${esc(p)}</p>`).join("")}</div>`:(s.tagline&&s.custom?`<div class="sec"><h3>介紹</h3><p>${esc(s.tagline)}</p></div>`:"")}
   ${s.must?.length?`<div class="sec"><h3>必點</h3><div class="must">${s.must.map(m=>`<div class="mi"><b>${esc(m.n)}</b>${m.d?`<span>${esc(m.d)}</span>`:""}</div>`).join("")}</div></div>`:""}
