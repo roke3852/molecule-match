@@ -272,6 +272,7 @@
 .rlv{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.rlv button{all:unset;cursor:pointer;font-size:13px;padding:5px 11px;border-radius:9px;border:1px solid var(--line);color:var(--ink)}.rlv button.on{background:var(--accent);color:var(--surface);border-color:var(--accent);font-weight:700}
 #rsLive{margin-top:6px}.rscale{display:block}
 .rtag{display:inline-flex;align-items:center;gap:4px}.rdot{width:11px;height:11px;border-radius:50%;display:inline-block;border:1px solid rgba(255,255,255,.25)}.rdot.g{border-radius:3px}
+.rtag{cursor:pointer;font:inherit;color:inherit;border:0}.rtag .rgo{font-style:normal;color:var(--muted);margin-left:2px}.rpop{max-height:86vh;overflow:auto}.rpop .omni{border:0;padding:0;margin:12px 0 0}.rpop .omni legend{font-size:12px;color:var(--muted);padding:0}.rpsc{margin-top:4px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -1080,7 +1081,7 @@ function vBeans(){
   return demoBanner()+`<div class="between" style="align-items:center"><h2 style="margin:0">我的豆子</h2><button class="btn sm pri" data-act="newBean">＋ 新增豆子</button></div>`+
   (bs.length?bs.map((b,ix)=>{const st=beanStatus(b),d=restDay(b),rem=remaining(b),n=brews().filter(x=>x.beanId===b.id).length,adv=beanAdvice(b);
     return `<div class="card ${ix===0&&adv.rank>=60?'rec1':''}">${ix===0&&adv.rank>=60?'<div class="rec-badge">★ 推薦先喝</div>':''}<div class="between" style="align-items:flex-start;gap:10px"><div data-act="beanDetail" data-id="${esc(b.id)}" style="cursor:pointer;flex:0 0 auto">${bagSvg(b,46)}</div><div data-act="beanDetail" data-id="${esc(b.id)}" style="cursor:pointer;flex:1;min-width:0"><div class="title">${esc(b.name)} ›</div>${sameKind(b).length>1?`<span class="tag mono">批次 ${md(b.roast)} 烘</span>`:''}<div class="sub">${esc([b.origin,b.region,b.station,b.variety,b.process,b.roaster].filter(Boolean).join(' · '))}</div></div>${d!=null?`<div class="score">${d}<small>養豆天</small></div>`:''}</div>
-    <div class="row"><span class="pill ${st.c}">${st.t}</span>${has(b.agtron)||has(b.agtronG)||b.roastLevel?`<span class="tag rtag">${roastChip(b)}</span>`:''}${rem!=null?`<span class="tag mono" ${rem<45?'style="color:var(--warn)"':''}>剩 ${rem}g${rem<45?'，快用完':''}</span>`:''}<span class="tag">${n} 杯</span></div>
+    <div class="row"><span class="pill ${st.c}">${st.t}</span>${has(b.agtron)||has(b.agtronG)||b.roastLevel?`<button type="button" class="tag rtag" data-act="roastPop" data-id="${esc(b.id)}">${roastChip(b)}<i class="rgo">›</i></button>`:''}${rem!=null?`<span class="tag mono" ${rem<45?'style="color:var(--warn)"':''}>剩 ${rem}g${rem<45?'，快用完':''}</span>`:''}<span class="tag">${n} 杯</span></div>
     <div class="adv">${esc(adv.t)}</div>${d!=null?curveSvg(b,{h:64}):''}${b.notes?`<div class="sub">標示風味：${esc(b.notes)}</div>`:''}<div class="sub mono">烘焙日 ${esc(b.roast||'—')} · 適飲窗口 第 ${b.winStart??7}–${b.winEnd??30} 天</div>
     ${sniffLine(b)}<div class="row"><button class="btn sm" data-act="sniff" data-id="${esc(b.id)}">👃 聞香</button><button class="btn sm" data-act="freeze" data-id="${esc(b.id)}">${b.frozenSince?'解凍，繼續計時':'冷凍，暫停計時'}</button><button class="btn sm" data-act="editBean" data-id="${esc(b.id)}">編輯</button><button class="btn sm" data-act="new" data-bean="${esc(b.id)}">用這支記一杯</button><button class="btn sm pri" data-act="beanDetail" data-id="${esc(b.id)}">分析</button><button class="btn sm" data-act="archive" data-id="${esc(b.id)}">喝完了，收進收藏庫</button></div></div>`}).join(''):'<div class="card sub">還沒有豆子。</div>')+
   (arc.length?`<details class="card"><summary><b>收藏庫</b> <span class="sub">${arc.length} 支喝完的豆子</span></summary>${arc.slice().sort((a,c)=>(c.archivedAt||0)-(a.archivedAt||0)).map(b=>{const n=brewsOf(b.id),best=n.filter(x=>rk(x)!=null).sort((x,y)=>rk(y)-rk(x))[0];return `<div class="between" style="padding:8px 0;border-bottom:1px solid var(--line)"><div data-act="beanDetail" data-id="${esc(b.id)}" style="cursor:pointer;min-width:0"><div style="font-weight:600">${esc(b.name)}</div><div class="sub">${esc(b.roaster||'')}${b.roast?' · '+md(b.roast)+' 烘':''} · ${n.length} 杯${best?' · 最高總評 '+rk(best):''}${b.archivedAt?' · '+iso(b.archivedAt)+' 喝完':''}</div></div><button class="btn sm" data-act="unarchive" data-id="${esc(b.id)}">取回</button></div>`}).join('')}</details>`:'')+
@@ -3053,6 +3054,10 @@ function omniHtml(b){const o=b.omni;if(!o||!o.bean)return '';const mx=Math.max(.
     <div class="omk"><div><small>整豆</small><b>${esc(b.agtron??'—')}</b><span>${esc(o.lvB||'')}${o.sdB!=null?' ・SD '+o.sdB:''}</span></div><div><small>咖啡粉</small><b>${esc(b.agtronG??'—')}</b><span>${esc(o.lvG||'')}${o.sdG!=null?' ・SD '+o.sdG:''}</span></div></div>
     <div class="omk3">${o.delta!=null?`<div><small>烘焙差值</small><b>${o.delta>0?'+':''}${o.delta}</b></div>`:''}${o.unif!=null?`<div><small>均勻度差</small><b>${o.unif}</b></div>`:''}${o.peak!=null?`<div><small>峰值偏移</small><b>${o.peak} <small>bins</small></b></div>`:''}</div>
     <div class="sub" style="font-size:11.5px">烘焙差值＝整豆減粉，負越多代表豆芯比表面淺（外深內淺）；SD 越小代表顏色越均勻。</div></fieldset>`}
+function roastPop(id){const b=beanById(id);if(!b)return;const om=omniHtml(b);
+  popShow(`<div class="ihp rpop" role="dialog"><div class="ihh"><b>烘焙度<small class="sub" style="font-weight:400;margin-left:8px">${esc(bnShort(b))}</small></b><button type="button" data-x="1" aria-label="關閉">✕</button></div>
+  <div class="rpsc">${roastScale(b.agtron,b.agtronG)}<div class="sub">${b.roastLevel?`標示：${esc(b.roastLevel)}・`:''}${roastNote(b.agtron,b.agtronG)||'還沒量 Agtron。'}</div></div>
+  ${om||`<div class="sub" style="margin-top:10px">用 Difluid Omni 量過的話，把整豆和粉的分佈截圖丟給我，這裡就會顯示完整的分佈圖。</div>`}${b.agtronNote?`<div class="sub" style="font-size:11.5px;margin-top:8px">${esc(b.agtronNote)}</div>`:''}</div>`)}
 function beanDetail(id){
   const b=S.beans.find(x=>x.id===id)||beans().find(x=>x.id===id);if(!b)return;DB=id;
   const st=beanStatus(b),d=restDay(b),n=brewsOf(b.id),ws=wordsOf(b),sc=n.filter(x=>rk(x)!=null),best=sc.slice().sort((a,c)=>rk(c)-rk(a))[0];
@@ -3303,6 +3308,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='logPanel'){S.logPanel=S.logPanel===el.dataset.v?null:el.dataset.v;render()}
   else if(a==='cmpTP'){cmpTempPop(el.dataset.v)}
   else if(a==='fwT__'){const fs=el.closest('fieldset')||document;fs.querySelectorAll('[data-fwp]').forEach(d=>d.hidden=d.dataset.fwp!==el.dataset.v);fs.querySelectorAll('[data-act="fwT"]').forEach(x=>x.classList.toggle('on',x===el))}
+  else if(a==='roastPop'){roastPop(el.dataset.id)}
   else if(a==='cmpOnly'){S.cmpOnly=!S.cmpOnly;cmpView(S.cmpA,S.cmpB)}
   else if(a==='ihelp'){ihelpShow(el.dataset.k)}
   else if(a==='aMode'){S.aMode=el.dataset.v;render()}
