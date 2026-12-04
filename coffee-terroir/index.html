@@ -216,6 +216,11 @@ html.dark .radar text,html.dark .twalt text{fill:#cdbdab}
 html.dark #cv{background:#f2e9dc;border-radius:10px}
 html.dark .twstat div,html.dark .twv>div,html.dark .twq{background:var(--card)}
 html.dark .card.flash{box-shadow:0 0 0 3px var(--honey)}
+.phweb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.phweb span{font-size:12.5px;color:var(--mut);width:100%}
+.phweb a{font-size:13px;color:var(--sky);text-decoration:none;border:1px solid #c9dbe6;background:#eef5f9;border-radius:99px;padding:4px 11px}
+html.dark .phweb a{background:#1c2a33;border-color:#2f4554}
+.qweb{display:flex;flex-wrap:wrap;gap:6px;margin:4px 2px 8px}.qweb a{font-size:13px;color:var(--sky);text-decoration:none;border:1px solid #c9dbe6;background:#eef5f9;border-radius:99px;padding:5px 12px}
+html.dark .qweb a{background:#1c2a33;border-color:#2f4554}
 </style>
 </head>
 <body>
@@ -699,8 +704,17 @@ function phShrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL
     c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
     URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.78))};
   im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
+/* 🌐 網路看照片：開 Google 圖片搜尋 */
+const gimg=q=>'https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q);
+function webQ(k){const t=k.slice(0,1),n=k.slice(2),en=s=>String(s||'').split(/[／/(（]/)[0].trim();
+  if(t==='v'){const v=VARS.find(x=>x.zh===n);if(!v)return[];const e=en(v.en);return[['☕ 生豆',e+' coffee green beans'],['🌳 咖啡樹',e+' coffee plant tree'],['🍒 果實',e+' coffee cherries'],['🔥 熟豆',e+' roasted coffee beans']]}
+  if(t==='o'){const o=ORIGINS.find(x=>x.zh===n);if(!o)return[];return[['🌳 咖啡園',o.en+' coffee farm plantation'],['☕ 生豆',o.en+' coffee green beans'],['👩‍🌾 採收與處理',o.en+' coffee harvest processing']]}
+  if(t==='f'){const f=FARMS.find(x=>x.zh===n);if(!f)return[];return[['🏞 莊園照片',f.en+' coffee'],['🌳 咖啡樹',f.en+' coffee trees']]}
+  if(t==='t'){const r=TWR.find(x=>x.id===n);if(!r)return[];return[['🌳 咖啡園',r.n+' 咖啡園'],['☕ 咖啡豆',r.n+' 咖啡豆']]}
+  return[]}
+function webLinks(k){const q=webQ(k);return q.length?`<div class="phweb"><span>🌐 網路看照片</span>${q.map(([l,x])=>`<a target="_blank" rel="noopener" href="${gimg(x)}">${l}</a>`).join('')}</div>`:''}
 function phInner(k){const p=PH[k]||[];
-  return `<h4>📷 我的照片${p.length?`（${p.length}）`:''}</h4><div class="phrow">${p.map((x,i)=>`<button class="phth" data-phv="${phEsc(k)}" data-i="${i}" aria-label="放大第 ${i+1} 張"><img src="${x.u}" alt="" loading="lazy"></button>`).join('')}<button class="phadd" data-pha="${phEsc(k)}">＋<span>${p.length?'再加':'加照片'}</span></button></div>${p.length?'':'<p class="phtip">拍下喝過的豆子包裝、莊園風景、杯測筆記，放在這張卡片裡</p>'}`}
+  return `<h4>📷 我的照片${p.length?`（${p.length}）`:''}</h4><div class="phrow">${p.map((x,i)=>`<button class="phth" data-phv="${phEsc(k)}" data-i="${i}" aria-label="放大第 ${i+1} 張"><img src="${x.u}" alt="" loading="lazy"></button>`).join('')}<button class="phadd" data-pha="${phEsc(k)}">＋<span>${p.length?'再加':'加照片'}</span></button></div>${p.length?'':'<p class="phtip">拍下喝過的豆子包裝、莊園風景、杯測筆記，放在這張卡片裡；網路上看到喜歡的圖，長按存到手機再加進來</p>'}${webLinks(k)}`}
 const phBlock=k=>`<div class="phs" data-ph="${phEsc(k)}">${phInner(k)}</div>`;
 const phBadge=k=>`<span class="phb" data-phb="${phEsc(k)}">${(PH[k]||[]).length?'📷'+PH[k].length:''}</span>`;
 /* 把照片區塊與張數徽章塞進卡片 HTML（卡片結尾都是 </div></div>） */
@@ -1144,9 +1158,10 @@ function qDraw(){const raw=QI.value.trim(),toks=norm(raw).split(' ').filter(Bool
     ${ks.length?`<div class="qph">${ks.map(k=>{const h=SIDX.find(x=>x.k===k);if(!h)return'';return `<button data-qgo="${phEsc(k)}"><img src="${PH[k][PH[k].length-1].u}" alt=""><b>${phEsc(h.n)}</b><span>${h.ty}・${PH[k].length} 張</span></button>`}).join('')}</div>`:'<p class="qhint">還沒有照片。打開任何產地、品種、莊園或台灣產區的卡片，按「＋ 加照片」。</p>'}`;return}
   const hits=SIDX.map(h=>{const t=h.txt;if(!toks.every(x=>t.includes(x)))return null;const nm=norm(h.n+' '+h.en);let s=0;
     toks.forEach(x=>{if(nm.includes(x))s+=10;if(norm(h.n).startsWith(x))s+=5});if(h.k&&PH[h.k]&&PH[h.k].length)s+=1;return {h,s}}).filter(Boolean).sort((a,b)=>b.s-a.s);
-  if(!hits.length){QR.innerHTML=`<p class="qhint">找不到「${phEsc(raw)}」。試試換個字，例如中文名、英文名或風味詞。</p>`;return}
+  const web=`<h3 class="qh">🌐 網路看照片</h3><div class="qweb">${[['☕ 豆子',raw+' 咖啡豆'],['🌳 咖啡樹',raw+' 咖啡樹'],['🍒 果實',raw+' 咖啡果實'],['🔎 全部圖片',raw+' coffee']].map(([l,q])=>`<a target="_blank" rel="noopener" href="${gimg(q)}">${l}</a>`).join('')}</div>`;
+  if(!hits.length){QR.innerHTML=`<p class="qhint">圖鑑裡找不到「${phEsc(raw)}」，可以直接到網路上看照片：</p>`+web;return}
   const groups={};hits.forEach(({h})=>(groups[h.ty]=groups[h.ty]||[]).push(h));
-  QR.innerHTML=`<p class="qhint">找到 ${hits.length} 筆</p>`+Object.keys(groups).map(g=>`<h3 class="qh">${g} <small>${groups[g].length}</small></h3>`+groups[g].slice(0,40).map(h=>{const ph=h.k&&PH[h.k]&&PH[h.k].length?PH[h.k]:null;
+  QR.innerHTML=`<p class="qhint">找到 ${hits.length} 筆</p>`+web+Object.keys(groups).map(g=>`<h3 class="qh">${g} <small>${groups[g].length}</small></h3>`+groups[g].slice(0,40).map(h=>{const ph=h.k&&PH[h.k]&&PH[h.k].length?PH[h.k]:null;
     return `<button class="qit" data-qgo="${phEsc(h.id)}">${ph?`<img src="${ph[ph.length-1].u}" alt="">`:`<i style="background:${h.col||'#6b3f22'}">${phEsc(h.n[0])}</i>`}<span><b>${hl(h.n,toks)}</b>${h.en?` <em>${hl(h.en,toks)}</em>`:''}<small>${hl(snip(h,toks),toks)}</small></span></button>`}).join('')).join('');}
 function qOpen(w){QS.className='on';document.body.style.overflow='hidden';if(w!=null)QI.value=w;qDraw();setTimeout(()=>QI.focus(),50)}
 function qClose(){QS.className='';document.body.style.overflow=''}
