@@ -313,6 +313,8 @@
 .rm-city{fill:#f3efe6;stroke:#1d2a2f;stroke-width:1}.rm-t{font-size:10px;fill:#f3efe6;paint-order:stroke;stroke:#1d2a2f;stroke-width:3px}.rm-t2{font-size:9px;fill:#c9d6cd;paint-order:stroke;stroke:#1d2a2f;stroke-width:3px}.rm-o{fill:#c9a24a;stroke:#1d2a2f;stroke-width:1}
 .rm-pin{fill:#f2b33d;stroke:#fff;stroke-width:1.5}.rm-ping{fill:none;stroke:#f2b33d;stroke-width:1.5;opacity:.7}.rm-tp{font-size:12px;font-weight:800;fill:#f2d48a;paint-order:stroke;stroke:#1d2a2f;stroke-width:3.5px}.rm-sc{fill:#f3efe6}
 .ivpics{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ivpics>div{position:relative;width:88px;height:88px}.ivpics img{width:100%;height:100%;object-fit:cover;border-radius:10px;cursor:zoom-in}.ivpics>div button{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:14px;line-height:1}.ivadd{width:88px;height:88px;border:2px dashed var(--line);border-radius:10px;background:none;color:var(--muted);font:inherit;font-size:12.5px}
+.zmap{position:relative}.zmap svg{touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}.zbtn{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:4px}.zbtn button{width:30px;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(20,28,32,.72);color:#fff;font-size:16px;line-height:1;padding:0}
+.zmap+.sub,.rmap .sub{margin-top:4px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -3362,6 +3364,19 @@ const RM_SHAPE={
  pan:[[-82.93,9.47],[-82.56,9.57],[-82.2,9.3],[-81.8,9.0],[-81.2,8.85],[-80.4,9.2],[-79.6,9.58],[-78.9,9.45],[-77.8,8.9],[-77.4,8.67],[-77.9,7.2],[-78.4,8.1],[-79.5,8.9],[-80.0,8.3],[-80.4,7.5],[-80.9,7.2],[-81.3,7.6],[-81.7,8.1],[-82.4,8.2],[-82.9,8.05],[-82.85,8.4],[-82.93,9.0]],
  jam:[[-78.37,18.27],[-78.2,18.45],[-77.9,18.52],[-77.5,18.48],[-77.1,18.42],[-76.9,18.4],[-76.7,18.28],[-76.35,18.16],[-76.2,17.95],[-76.35,17.87],[-76.8,17.93],[-76.95,17.83],[-77.2,17.78],[-77.4,17.85],[-77.75,17.87],[-78.05,18.05],[-78.3,18.2]],
 };
+/* ---------- 地圖放大縮小：雙指縮放、拖曳、滾輪、按鈕 ---------- */
+const ZBTN='<div class="zbtn"><button type="button" data-act="mz" data-f="1.6" aria-label="放大">＋</button><button type="button" data-act="mz" data-f="0.625" aria-label="縮小">－</button><button type="button" data-act="mz" data-f="0" aria-label="重設">⟲</button></div>';
+const zwrap=svg=>svg?`<div class="zmap">${svg}${ZBTN}</div>`:'';
+function zvb(s){if(!s.dataset.vb0)s.dataset.vb0=s.getAttribute('viewBox');return{o:s.dataset.vb0.split(/\s+/).map(Number),v:s.getAttribute('viewBox').split(/\s+/).map(Number)}}
+function zset(s,x,y,w,h){const {o}=zvb(s);w=Math.max(o[2]/10,Math.min(o[2],w));h=w*o[3]/o[2];x=Math.max(o[0],Math.min(o[0]+o[2]-w,x));y=Math.max(o[1],Math.min(o[1]+o[3]-h,y));s.setAttribute('viewBox',`${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`);s.style.touchAction=w<o[2]-.01?'none':''}
+function zoomAt(s,f,fx=.5,fy=.5){const {o,v}=zvb(s);if(!f){s.setAttribute('viewBox',o.join(' '));s.style.touchAction='';return}const w=v[2]/f,h=v[3]/f;zset(s,v[0]+(v[2]-w)*fx,v[1]+(v[3]-h)*fy,w,h)}
+let ZG=null;
+document.addEventListener('pointerdown',ev=>{const s=ev.target.closest('.zmap svg');if(!s)return;ZG=ZG&&ZG.s===s?ZG:{s,p:new Map()};ZG.p.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});try{s.setPointerCapture(ev.pointerId)}catch(e){}});
+document.addEventListener('pointermove',ev=>{if(!ZG||!ZG.p.has(ev.pointerId))return;const s=ZG.s,r=s.getBoundingClientRect(),prev=[...ZG.p.values()].map(q=>({...q}));ZG.p.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});const cur=[...ZG.p.values()],{v}=zvb(s),k=v[2]/r.width;ev.preventDefault();
+  if(cur.length===1){const d=prev[0];zset(s,v[0]-(cur[0].x-d.x)*k,v[1]-(cur[0].y-d.y)*k,v[2],v[3])}
+  else if(cur.length>=2){const dist=a=>Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),d0=dist(prev),d1=dist(cur);if(d0>0){const mx=((cur[0].x+cur[1].x)/2-r.left)/r.width,my=((cur[0].y+cur[1].y)/2-r.top)/r.height;zoomAt(s,d1/d0,mx,my)}}},{passive:false});
+const zend=ev=>{if(ZG){ZG.p.delete(ev.pointerId);if(!ZG.p.size)ZG=null}};document.addEventListener('pointerup',zend);document.addEventListener('pointercancel',zend);
+document.addEventListener('wheel',ev=>{const s=ev.target.closest('.zmap svg');if(!s)return;ev.preventDefault();const r=s.getBoundingClientRect();zoomAt(s,ev.deltaY<0?1.2:1/1.2,(ev.clientX-r.left)/r.width,(ev.clientY-r.top)/r.height)},{passive:false});
 /* ---------- 產區地圖（參考嘆息之谷：區界、城鎮、產地圖釘） ---------- */
 const RPIN=[[/wate|花蝶|罕貝拉|hambel/i,'Wate 花蝶',38.49,5.92,'eth'],[/gotiti|果丁丁/i,'果丁丁',38.25,5.9,'eth'],[/chelbesa/i,'Chelbesa',38.20,6.0,'eth'],[/idido/i,'Idido',38.24,6.22,'eth'],[/beloya/i,'Beloya',38.13,6.1,'eth'],
  [/karamo|卡拉莫|morke|bura\b/i,'卡拉莫・Morke',38.86,6.42,'eth'],[/bursa|布爾薩|蒙塔莎/i,'Bursa',38.62,6.60,'eth'],[/nensebo|嫩塞波/i,'Nensebo',39.05,6.55,'eth'],[/gesha village|瑰夏村/i,'Gesha Village',35.48,7.36,'eth'],[/bench|班奇馬吉|surma|飛雀/i,'班奇馬吉',35.6,7.0,'eth'],
@@ -3388,7 +3403,7 @@ function regMap(b){const t=[b.station,b.region,b.name,b.origin].filter(Boolean).
   RPIN.filter(p=>p!==hit&&p[4]===ct&&p[1]!==RTIT[ct]&&!/^(古吉|耶加雪菲|西達摩|瓜地馬拉|秘魯|巴拿馬)$/.test(p[1])&&inb(p[2],p[3])).forEach(p=>{const x=PX(p[2]),y=PY(p[3]);o+=`<circle class="rm-o" cx="${x}" cy="${y}" r="3"/><text class="rm-t2" x="${x+5}" y="${y+3}">${esc(p[1])}</text>`});
   const x=PX(lon),y=PY(lat);o+=`<circle class="rm-ping" cx="${x}" cy="${y}" r="9"/><circle class="rm-pin" cx="${x}" cy="${y}" r="5"/><text class="rm-tp" x="${x+9}" y="${y-8}">${esc(nm)}</text>`;
   const km=(box[1]-box[0])*111*cl,sk=[10,20,50,100,200,500].find(v=>v>km/6)||500,sw=sk/km*W;o+=`<g transform="translate(10 ${H-12})"><rect width="${sw.toFixed(1)}" height="3" class="rm-sc"/><text class="rm-t2" x="0" y="-4">${sk} km</text></g>`;
-  return `<div class="rmap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(RTIT[ct]+'產區地圖：'+nm)}">${o}</svg><div class="sub">${ct==='eth'?'有顏色的區塊是「區」（Zone，2020 年前的區劃）；方塊是城鎮，圓點是產地。':'方塊是城鎮，圓點是產地。'}位置為約略。</div></div>`}
+  return `<div class="rmap">${zwrap(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(RTIT[ct]+'產區地圖：'+nm)}">${o}</svg>`)}<div class="sub">${ct==='eth'?'有顏色的區塊是「區」（Zone，2020 年前的區劃）；方塊是城鎮，圓點是產地。':'方塊是城鎮，圓點是產地。'}位置為約略。</div></div>`}
 /* ---------- 豆子介紹圖像化 ---------- */
 const IVK=[[/茉莉|花|紅茶|烏龍|茶/,'花香'],[/莓|覆盆/,'莓果'],[/檸檬|柑|橙|橘|柚|萊姆|佛手/,'柑橘'],[/桃|杏|芒果|鳳梨|荔枝|百香|熱帶|龍眼/,'核果熱帶'],[/蘋果|葡萄|梨|櫻桃|李|麝香/,'其他水果'],[/葡萄乾|棗|無花果/,'果乾'],[/酒|發酵|優格|乳酸/,'發酵'],[/蜂蜜|糖|焦糖|楓|香草|奶油|卡士達|甜/,'甜感'],[/巧克力|可可|堅果|榛果|杏仁/,'堅果可可'],[/肉桂|香料|丁香/,'香料'],[/草本|薄荷|青草/,'草本'],[/木|雪松/,'木質調']];
 function flavCat(w){const c=wCat(w);if(c)return c;for(const [re,k] of [[/葡萄乾|棗|無花果/,'果乾'],...IVK])if(re.test(w))return k;return null}
@@ -3437,7 +3452,7 @@ function beanDetail(id){
     <fieldset><legend>基本資料</legend><dl class="kv">${[['產國',b.origin],['產區',b.region],['處理廠',b.station],['品種',b.variety],['處理法',b.process],['海拔',b.altitude],['標示烘焙度',b.roastLevel],['包裝',b.pack],['烘焙商',b.roaster],['烘焙日',b.roast],['標示風味',b.notes],['色值',b.agtronNote]].filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></fieldset>${omniHtml(b)}
     ${condView(b)}
     ${sniffHist(b)}
-    <fieldset><legend>產地與海拔</legend>${mapSvg(b)}<div style="margin-top:8px">${altSvg(b)}</div></fieldset>
+    <fieldset><legend>產地與海拔</legend>${zwrap(mapSvg(b))}<div style="margin-top:8px">${altSvg(b)}</div></fieldset>
     <button type="button" class="btn pri" style="width:100%;margin:6px 0" data-act="tourBean" data-id="${esc(b.id)}">🎓 聽焙爺導覽這支豆子</button>
     <fieldset><legend>豆子介紹</legend>${introViz(b)}</fieldset>
     <fieldset><legend>AI 分析</legend>${b.ai&&b.ai.text?`<div class="sub">${esc(when(b.ai.at))} 分析・當時 ${b.ai.n||0} 杯紀錄</div>${para(b.ai.text)}`:''}
@@ -3712,6 +3727,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='smpArc'){const b=S.beans.find(x=>x.id===id);if(b)await store.save('beans',{...b,archived:true,archivedAt:Date.now()});toast(`已收進${SMP}倉庫`)}
   else if(a==='beanDetail')beanDetail(id);
   else if(a==='aiIntro')aiIntro(id);
+  else if(a==='mz'){const s=el.closest('.zmap')&&el.closest('.zmap').querySelector('svg');if(s)zoomAt(s,+el.dataset.f)}
   else if(a==='shopPic'){SHOPID=id;$('#shopPicIn').click()}
   else if(a==='shopPicDel'){const b=S.beans.find(x=>x.id===id);if(!b)return;if(!confirmTap(el,'sp'+id+el.dataset.i))return;const P=(b.shopPics||[]).slice();P.splice(+el.dataset.i,1);await store.save('beans',{...b,shopPics:P});beanDetail(id)}
   else if(a==='tourBean'){const b=S.beans.find(x=>x.id===id);if(b)startTour(beanUnit(b))}
