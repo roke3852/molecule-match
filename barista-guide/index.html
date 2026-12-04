@@ -1452,10 +1452,10 @@ function galView(id){const o=gal.find(x=>x.id===id);if(!o)return;gvCur=id;const 
    <div class="gv-bar">${t==="p"?`<button class="btn" data-gvav="${o.id}">👤 設成頭像</button>`:""}<button class="btn ghost" data-gvdel="${o.id}">🗑️ 刪除</button></div>`;
   document.getElementById("gv").classList.add("on")}
 function galClose(){document.getElementById("gv").classList.remove("on");gvCur=null}
-async function galDel(id){if(!confirm("刪除這張照片？"))return;gal=gal.filter(x=>x.id!==id);if(GDB.db)await GDB.del(id).catch(()=>{});
+async function galDel(id,b){if(b&&!b.dataset.sure){b.dataset.sure=1;b.textContent="再按一次刪除";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="🗑️ 刪除"}},3000);return}gal=gal.filter(x=>x.id!==id);if(GDB.db)await GDB.del(id).catch(()=>{});
   if(cloudCol)cloudCol.doc("gal-"+id).delete().catch(()=>{});galClose();if(openKey)openSheet(openKey,true);render()}
 document.getElementById("gv").addEventListener("click",e=>{const b=e.target.closest("button");if(!b){if(e.target.id==="gv")galClose();return}
-  if(b.hasAttribute("data-gvx"))galClose();else if(b.dataset.gvgo)galView(b.dataset.gvgo);else if(b.dataset.gvdel)galDel(b.dataset.gvdel);
+  if(b.hasAttribute("data-gvx"))galClose();else if(b.dataset.gvgo)galView(b.dataset.gvgo);else if(b.dataset.gvdel)galDel(b.dataset.gvdel,b);
   else if(b.dataset.gvav){const o=gal.find(x=>x.id===b.dataset.gvav);if(o){pickFor=o.k.split(":")[1];galClose();startCrop(o.img)}}});
 async function cloudGallery(){
   const q=await cloudCol.get(),remote={};
