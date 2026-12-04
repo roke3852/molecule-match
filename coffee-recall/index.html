@@ -142,7 +142,7 @@ const DECKS=[
  {id:"var",em:"🌱",name:"品種",desc:"品系、來源、特色"},
  {id:"farm",em:"🏡",name:"莊園",desc:"國家與事蹟"},
  {id:"proc",em:"💧",name:"處理法",desc:"日曬、水洗、蜜處理…"},
- {id:"gear",em:"⚙️",name:"器材偵探",desc:"看規格猜器材、品牌產地"},
+ {id:"gear",em:"⚙️",name:"器材偵探",desc:"看規格猜器材、品牌國家"},
  {id:"prin",em:"🔬",name:"器材原理",desc:"錐刀、平刀、鍋爐、烘焙…"}
 ];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -151,37 +151,50 @@ const flv=a=>`<div class="flv">${a.map(x=>`<span>${esc(x)}</span>`).join("")}</d
 /* ---------- 產生卡片 ---------- */
 const CARDS=[];
 let REF=null;
-function add(deck,id,ask,prompt,answer,pool,explain){CARDS.push({deck,id:deck+":"+id,ask,prompt,answer,pool,explain,ref:REF})}
+function add(deck,id,ask,prompt,answer,pool,explain,near){CARDS.push({deck,id:deck+":"+id,ask,prompt,answer,pool,explain,near,ref:REF})}
+/* 名稱拆成可遮的片段：「藝伎／瑰夏」「Laurina / Bourbon Pointu」「Coffea canephora (Robusta)」都拆開 */
+const parts=(...a)=>a.filter(Boolean).flatMap(x=>[x,...String(x).split(/\s*[／\/（）()、]\s*/)]).map(x=>x.trim()).filter(x=>x.length>=2);
+const flTxt=a=>a.join("、");
+/* v1.3：卡片改成「看得出線索才能答」——
+   不再用一串風味去猜產地／豆子（風味重疊太多，猜不出來），改成問「它的風味是哪一組」；
+   猜名字的題目一定附上能分辨的線索（地區、品種、處理、規格），而且選項優先找同類，避免靠國家就秒殺。 */
 MENU.forEach(m=>{REF=m;
- add("menu","fl-"+m.short,"這是哪一支豆子的風味？",flv(m.fl)+`<dl><dt>處理</dt><dd>${m.proc}</dd><dt>海拔</dt><dd>${m.alt}</dd></dl>`,m.zh,MENU.map(x=>x.zh),`${m.zh}：${m.fl.join("、")}。${m.note}。`);
- add("menu","pr-"+m.short,`「${m.zh}」的處理法是？`,"",m.proc,["蜜處理","水洗","日曬","厭氧"],`${m.zh} 是${m.proc}，風味 ${m.fl.join("、")}。`);
+  add("menu","fn-"+m.short,`「${m.zh}」的杯測風味是哪一組？`,`<dl><dt>處理</dt><dd>${m.proc}</dd><dt>海拔</dt><dd>${m.alt}</dd></dl>`,flTxt(m.fl),MENU.map(x=>flTxt(x.fl)),`${m.zh}：${m.fl.join("、")}。${m.note}。`);
+  add("menu","pr-"+m.short,`「${m.zh}」的處理法是？`,"",m.proc,["蜜處理","水洗","日曬","厭氧"],`${m.zh} 是${m.proc}，風味 ${m.fl.join("、")}。`);
 });
+REF=MENU[4];add("menu","hi","菜單裡哪一支是 2300 m 高海拔、薰衣草＋佛手柑調的水洗豆？","",MENU[4].zh,MENU.map(x=>x.zh),"只有哥倫比亞 Nariño 花境在 2300 m，其他四支阿里山藝伎都在 1200 m。高海拔、水洗，所以花香與佛手柑、伯爵茶調特別清楚。");
 REF=null;add("menu","alt","菜單上四支阿里山藝伎的海拔大約是？","",
- "1200 m",["1200 m","2300 m","1800 m","600 m"],"阿里山這幾支都在 1200 m，以藝伎來說偏低，風味偏甜感與茶感；哥倫比亞 Nariño 那支則在 2300 m。");
+  "1200 m",["1200 m","2300 m","1800 m","600 m"],"阿里山這幾支都在 1200 m，以藝伎來說偏低，風味偏甜感與茶感；哥倫比亞 Nariño 那支則在 2300 m。");
 D.origins.forEach(o=>{REF=o;
- add("origin","fl-"+o.zh,"哪個產地？",flv(o.fl)+`<dl><dt>海拔</dt><dd>${esc(o.alt)}</dd><dt>處理</dt><dd>${esc(o.proc)}</dd></dl>`,o.zh,D.origins.map(x=>x.zh),`${o.zh}（${o.en}，${o.c}）：${o.fl.join("、")}。代表品種：${o.vars}。`);
- add("origin","var-"+o.zh,`「${o.zh}」的代表品種是？`,"",o.vars,D.origins.map(x=>x.vars),`${o.zh} 海拔 ${o.alt}，處理法以${o.proc}為主。`);
+  const nm=parts(o.zh,o.en);
+  add("origin","ff-"+o.zh,`「${o.zh}」的典型風味是哪一組？`,"",flTxt(o.fl),D.origins.map(x=>flTxt(x.fl)),`${o.zh}（${o.en}，${o.c}）：${o.fl.join("、")}。海拔 ${o.alt}，處理以${o.proc}為主。`);
+  add("origin","var-"+o.zh,`「${o.zh}」的代表品種是？`,"",o.vars,D.origins.map(x=>x.vars),`${o.zh} 海拔 ${o.alt}，處理法以${o.proc}為主。`);
+  add("origin","id-"+o.zh,"看品種與處理法，這是哪個產地？",`<dl><dt>代表品種</dt><dd>${esc(mask(o.vars,nm))}</dd><dt>處理</dt><dd>${esc(mask(o.proc,nm))}</dd><dt>海拔</dt><dd>${esc(o.alt)}</dd><dt>區域</dt><dd>${esc(o.c)}</dd></dl>`,o.zh,D.origins.map(x=>x.zh),`${o.zh}（${o.en}）：代表品種 ${o.vars}；處理 ${o.proc}。風味 ${o.fl.join("、")}。`,D.origins.filter(x=>x.c===o.c).map(x=>x.zh));
 });
 D.vars.forEach(v=>{REF=v;
- add("var","d-"+v.zh,"這是哪個品種？",esc(mask(v.d,[v.zh,v.en]))+flv(v.fl),v.zh,D.vars.map(x=>x.zh),`${v.zh}（${v.en}），${v.g}。來源：${v.from}。`);
- add("var","g-"+v.zh,`「${v.zh}」屬於哪個品系？`,"",v.g,[...new Set(D.vars.map(x=>x.g))],`${v.zh}：${v.d}`);
+  const nm=parts(v.zh,v.en);
+  add("var","d-"+v.zh,"看描述，這是哪個品種？",esc(mask(v.d,nm))+`<dl><dt>來源</dt><dd>${esc(mask(v.from,nm))}</dd></dl>`,v.zh,D.vars.map(x=>x.zh),`${v.zh}（${v.en}），${v.g}。來源：${v.from}。`,D.vars.filter(x=>x.g===v.g).map(x=>x.zh));
+  add("var","g-"+v.zh,`「${v.zh}」屬於哪個品系？`,"",v.g,[...new Set(D.vars.map(x=>x.g))],`${v.zh}：${v.d}`);
 });
 D.farms.forEach(f=>{REF=f;
- add("farm","c-"+f.zh,`「${f.zh}」（${f.en}）在哪個國家？`,"",f.c,[...new Set(D.farms.map(x=>x.c))],`${f.zh}位於${f.c} ${f.loc||""}。${f.d}`);
- add("farm","d-"+f.zh,"這是哪個莊園？",esc(mask(f.d,[f.zh,f.en,f.zh.replace(/莊園|處理站|水洗站|微處理廠|農場$/,"")]))+`<dl><dt>國家</dt><dd>${esc(f.c)}</dd></dl>`,f.zh,D.farms.filter(x=>x.c===f.c).map(x=>x.zh).concat(D.farms.map(x=>x.zh)),`${f.zh}（${f.en}），${f.c} ${f.loc||""}。`);
+  const nm=parts(f.zh,f.en,f.zh.replace(/(咖啡)?(莊園|處理站|水洗站|微處理廠|農場|咖啡)$/,""),f.en.replace(/^(Finca|Hacienda|Café Granja|Café)\s+/,""));
+  add("farm","c-"+f.zh,`「${f.zh}」（${f.en}）在哪個國家？`,"",f.c,[...new Set(D.farms.map(x=>x.c))],`${f.zh}位於${f.c} ${f.loc||""}。${f.d}`);
+  add("farm","dl-"+f.zh,"看地區與事蹟，這是哪個莊園？",esc(mask(f.d,nm))+`<dl><dt>國家</dt><dd>${esc(f.c)}</dd><dt>地區</dt><dd>${esc(mask(f.loc||"",nm))}</dd><dt>特色</dt><dd>${esc(mask((f.t||[]).join("、"),nm))}</dd></dl>`,f.zh,D.farms.map(x=>x.zh),`${f.zh}（${f.en}），${f.c} ${f.loc||""}。`,D.farms.filter(x=>x.c===f.c).map(x=>x.zh));
 });
 D.procs.forEach(p=>{REF=p;
- add("proc","s-"+p.zh,"這是哪一種處理法？",esc(mask(p.sum,[p.zh,p.en,...p.zh.split("／")])),p.zh,D.procs.map(x=>x.zh),`${p.zh}（${p.en}）：${p.sum}`);
+  add("proc","s-"+p.zh,"這是哪一種處理法？",esc(mask(p.sum,parts(p.zh,p.en.replace(/（.*?）/g,""),"共同發酵","碳浸漬","厭氧"))),p.zh,D.procs.map(x=>x.zh),`${p.zh}（${p.en}）：${p.sum}`);
 });
+const ctry=b=>{const m=String(b).match(/・(.+)$/);return m?m[1].replace(/（.*$/,"").replace(/生產$/,""):""};
 D.gear.forEach(g=>{REF=g;
- const brand=g.b.split(/[・、（]/)[0].trim();
- const names=[g.n,brand,...g.n.split(" ").filter(w=>w.length>2)];
- const sp=g.sp.map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(mask(r[1],names))}</dd>`).join("");
- add("gear","d-"+g.n,`這是哪個${g.cat==="濾杯與沖煮"?"沖煮器具":g.cat}？`,esc(mask(g.d,names))+`<dl>${sp}</dl>`,g.n,D.gear.filter(x=>x.cat===g.cat).map(x=>x.n),`${g.n}（${g.b}，${g.sub}）。${g.f||""}`);
- if(!/通用器具|設計|Jura/.test(g.b))add("gear","b-"+g.n,`「${g.n}」的品牌產地是？`,"",g.b,D.gear.filter(x=>!/通用器具|設計/.test(x.b)).map(x=>x.b),`${g.n}：${g.d}`);
+  const brand=g.b.split(/[・、（]/)[0].trim();
+  const names=parts(g.n,brand,...g.n.split(" ").filter(w=>w.length>2));
+  const sp=g.sp.map(r=>`<dt>${esc(r[0])}</dt><dd>${esc(mask(r[1],names))}</dd>`).join("");
+  add("gear","d-"+g.n,`看規格，這是哪個${g.cat==="濾杯與沖煮"?"沖煮器具":g.cat}？`,esc(mask(g.d,names))+`<dl><dt>類型</dt><dd>${esc(g.sub)}</dd>${sp}</dl>`,g.n,D.gear.filter(x=>x.cat===g.cat).map(x=>x.n),`${g.n}（${g.b}，${g.sub}）。${g.f||""}`,D.gear.filter(x=>x.cat===g.cat&&x.sub===g.sub).map(x=>x.n));
+  const c=ctry(g.b);
+  if(c)add("gear","bc-"+g.n,`「${g.n}」是哪一國的品牌？`,"",c,[...new Set(D.gear.map(x=>ctry(x.b)).filter(Boolean))],`${g.n}：${g.b}。${g.d}`);
 });
 D.prin.forEach(p=>{REF=p;
- add("prin",p.cat+"-"+p.label,`這是哪一種${p.cat}結構／原理？`,esc(mask(p.p,[p.label,p.h,...p.h.split(" ")])),p.h,D.prin.filter(x=>x.cat===p.cat).map(x=>x.h),`${p.h}：${p.p}`);
+  add("prin",p.cat+"-"+p.label,`這是哪一種${p.cat}結構／原理？`,esc(mask(p.p,parts(p.label,p.h,...p.h.split(" ")))),p.h,D.prin.filter(x=>x.cat===p.cat).map(x=>x.h),`${p.h}：${p.p}`);
 });
 /* ---------- 儲存 ---------- */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -301,11 +314,11 @@ $("#close").onclick=()=>$("#sheet").classList.remove("on");
 $("#cp").onclick=()=>navigator.clipboard.writeText($("#code").value).then(()=>toast("已複製備份碼"),()=>toast("請長按文字框手動複製"));
 $("#im").onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($("#code").value.trim()))));if(!o.cards)throw 0;Object.assign(ST,o);save();$("#sheet").classList.remove("on");home();toast("已匯入進度")}catch(e){toast("備份碼格式不對")}};
 /* ---------- 🎓 導覽模式：阿焙老師講解常錯的卡 ---------- */
-const VER="1.2";
+const VER="1.3";
 const TEACH_N=5;
 const ENT={menu:MENU,origin:D.origins,var:D.vars,farm:D.farms,proc:D.procs,gear:D.gear,prin:D.prin};
 const nmOf=o=>o?(o.zh||o.n||o.h||""):"";
-function findEnt(deck,val){const L=ENT[deck]||[];return L.find(o=>nmOf(o)===val)||L.find(o=>Object.values(o).some(v=>v===val))||null}
+function findEnt(deck,val){const L=ENT[deck]||[];return L.find(o=>nmOf(o)===val)||L.find(o=>Object.values(o).some(v=>v===val||(Array.isArray(v)&&v.every(x=>typeof x==="string")&&v.join("、")===val)))||L.find(o=>o.b&&ctry(o.b)===val)||null}
 function sents(t,max=64){const a=String(t).replace(/([。！？])/g,"$1\n").split("\n").map(x=>x.trim()).filter(Boolean);const r=[];a.forEach(x=>{if(r.length&&r[r.length-1].length+x.length<=max)r[r.length-1]+=x;else r.push(x)});return r}
 const first=t=>{const x=String(t).split(/[。！？]/)[0].trim();return x.length>60?x.slice(0,58)+"…":x};
 const uniq=(a,b)=>{const u=(a||[]).filter(x=>!(b||[]).includes(x));return u.length?u:(a||[])};
