@@ -278,6 +278,14 @@
 .cdr{display:grid;grid-template-columns:64px 1fr;gap:8px;align-items:start;margin:8px 0}.cdr>span{font-size:13px;color:var(--muted);padding-top:6px}.cdr .rlv{margin:0}
 .cpics{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.cpics>div{position:relative}.cpics img{width:84px;height:84px;object-fit:cover;border-radius:10px;display:block}.cpics.view img{width:120px;height:120px;cursor:zoom-in}.cpics button[data-act="condPicDel"]{all:unset;cursor:pointer;position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:11px;display:grid;place-items:center}.cpadd{all:unset;cursor:pointer;width:84px;height:84px;border:1px dashed var(--line);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;color:var(--muted)}.cpadd small{font-size:11px}
 .cdbar{display:inline-flex;gap:2px;margin-left:6px;vertical-align:1px}.cdbar i{width:12px;height:6px;border-radius:2px;background:color-mix(in srgb,var(--muted) 30%,transparent)}.cdbar i.on{background:#d0786a}
+.rcmp .rch{display:flex;align-items:center;gap:10px;margin-bottom:8px}.rcmp .rch .seg button{white-space:nowrap;padding:6px 14px}.rcall{font-size:12.5px;color:var(--muted);margin-left:auto;display:flex;align-items:center;gap:4px}
+.rcr,.rcax{all:unset;box-sizing:border-box;display:grid;grid-template-columns:112px 1fr 52px;gap:8px;align-items:center;width:100%;padding:8px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 50%,transparent);cursor:pointer}.rcax{cursor:default;padding:0 0 4px;border:0}.rcr.arch{opacity:.5}
+.rcn{display:flex;gap:6px;align-items:center;min-width:0}.rcn img{width:26px;height:30px;object-fit:cover;border-radius:5px;flex:none}.rcn>span{min-width:0}.rcn b{display:block;font-size:12.5px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.rcn small{display:block;font-size:10.5px;color:var(--muted)}
+.rct{position:relative;height:30px;display:block}.rct .trk{position:absolute;left:0;right:0;top:5px;height:8px;border-radius:4px;opacity:.9}.rct .lnk{position:absolute;top:8px;height:2px;background:var(--ink);opacity:.6}.rct .mk{position:absolute;top:2px;width:14px;height:14px;transform:translateX(-50%);border:2px solid var(--ink);box-sizing:border-box}.mk.wb{border-radius:50%}.mk.gr{border-radius:3px;border-color:#7fc3a4}.rct .dist{position:absolute;left:0;right:0;bottom:2px;height:6px;display:flex;border-radius:3px;overflow:hidden;transform:scaleX(-1)}.dist em{display:block;height:100%}
+.rcax .rct{height:30px}.rcax em{position:absolute;top:0;font-style:normal;font-size:10px;color:var(--muted);text-align:center;border-left:1px dashed color-mix(in srgb,var(--line) 80%,transparent)}.rcax i{position:absolute;bottom:0;font-style:normal;font-size:9.5px;color:var(--muted);transform:translateX(-50%);font-family:var(--mono)}
+.rcv{text-align:right}.rcv b{display:block;font-family:var(--mono);font-size:14px}.rcv small{font-size:10px;color:var(--muted)}
+.rclg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;color:var(--muted);margin-top:8px;align-items:center}.rclg span{display:inline-flex;align-items:center;gap:5px}.rclg .mk{position:static;transform:none;width:11px;height:11px;border:2px solid var(--ink);display:inline-block}.rclg .dist{width:30px;height:6px;display:inline-flex;border-radius:3px;overflow:hidden}
+.rcins{margin:10px 0 0;padding-left:18px;font-size:12.5px;line-height:1.7}.rcins b{color:var(--accent)}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -1238,10 +1246,31 @@ function tdsFactorHtml(bs){const R=tdsFactors(bs);if(!R)return '<div class="card
   return `<div class="card"><div class="sub">基準：${esc(bl||'最常用的手法')}（灰點）。斜線是基準杯的研磨回歸線，金色點是只改一項的杯子，離線越遠代表那個變因影響越大。點圓點看那一杯。</div>${sv}
     <div class="tfl">${rows.join('')}</div><div class="sub">${sd?`同參數重沖的誤差約 ±${sd.toFixed(2)}，小於 0.03 的差別只能算傾向。`:''}${E.some(e=>e.xs.length===1)?'只有一杯對照的變因，建議再沖一次確認。':''}${off.length?` 另有 ${off.length} 杯濾杯或粉水比不同，沒算進來。`:''}</div>
     <h3 class="tfh">TDS 高低與口感（高溫）</h3>${tb}</div>`}
+/* 烘焙度比較：所有量過 Agtron 的豆子放在同一把尺上 */
+function vRoastCmp(){const nm=b=>shortBean(b),all=beans().filter(b=>has(b.agtron)||has(b.agtronG)),L=all.filter(b=>S.rcAll||!b.archived);
+  if(!all.length)return '<div class="card sub">還沒有豆子量過 Agtron。把 Difluid Omni 的截圖丟給我，或在編輯豆子的「烘焙度」填數字。</div>';
+  const key=b=>num(S.rcBy==='g'?(b.agtronG??b.agtron):(b.agtron??b.agtronG));L.sort((a,b)=>key(b)-key(a));
+  const vs=L.flatMap(b=>[num(b.agtron),num(b.agtronG)]).filter(v=>v!=null),hi=Math.min(100,Math.ceil((Math.max(...vs)+4)/5)*5),lo=Math.max(25,Math.floor((Math.min(...vs)-4)/5)*5),W=200,X=v=>(hi-v)/(hi-lo)*W;
+  const col=v=>{const t=Math.max(0,Math.min(1,(100-v)/75)),C=[[217,185,138],[168,116,63],[106,64,34],[42,23,12]],i=Math.min(2,Math.floor(t*3)),f=t*3-i,m=(a,b)=>Math.round(a+(b-a)*f);return `rgb(${m(C[i][0],C[i+1][0])},${m(C[i][1],C[i+1][1])},${m(C[i][2],C[i+1][2])})`};
+  const grad=`linear-gradient(90deg,${[0,.25,.5,.75,1].map(f=>col(hi-(hi-lo)*f)+' '+f*100+'%').join(',')})`;
+  const ticks=[];for(let v=hi;v>=lo;v-=5)ticks.push(v);
+  const bands=RLV.map(([l,a,b])=>[l.replace('焙',''),Math.max(lo,a),Math.min(hi,b)]).filter(([,a,b])=>b>a);
+  const rows=L.map(b=>{const a=num(b.agtron),g=num(b.agtronG),o=b.omni,bins=o&&o.bean,tk=(o&&o.ticks)||[70,80,90,100,110,120,130],mid=i=>i===0?tk[0]-5:i>=tk.length?tk[tk.length-1]+5:(tk[i-1]+tk[i])/2,sum=bins?bins.reduce((x,y)=>x+y,0)||1:1;
+    return `<button type="button" class="rcr ${b.archived?'arch':''}" data-act="roastPop" data-id="${esc(b.id)}"><span class="rcn">${b.pic?`<img src="${b.pic}" alt="">`:''}<span><b>${esc(nm(b))}</b><small>${esc(PL[beanTraits(b).proc]||'')}${b.archived?'・已喝完':''}${o&&o.sdB!=null?`・SD ${o.sdB}`:''}</small></span></span>
+      <span class="rct"><i class="trk" style="background:${grad}"></i>${a!=null&&g!=null?`<i class="lnk" style="left:${Math.min(X(a),X(g))/W*100}%;width:${Math.abs(X(a)-X(g))/W*100}%"></i>`:''}${a!=null?`<i class="mk wb" style="left:${X(a)/W*100}%;background:${col(a)}"></i>`:''}${g!=null?`<i class="mk gr" style="left:${X(g)/W*100}%;background:${col(g)}"></i>`:''}
+      ${bins?`<i class="dist">${bins.map((n,i)=>`<em style="width:${n/sum*100}%;background:${col(mid(i))}"></em>`).join('')}</i>`:''}</span>
+      <span class="rcv"><b>${a??'—'}</b><small>${g!=null?'粉 '+g:'粉未測'}</small></span></button>`}).join('');
+  const lt=L[0],dk=L[L.length-1],gaps=L.filter(b=>has(b.agtron)&&has(b.agtronG)).map(b=>({b,d:+b.agtronG-+b.agtron})).sort((x,y)=>y.d-x.d),sds=L.filter(b=>b.omni&&b.omni.sdB!=null).sort((x,y)=>y.omni.sdB-x.omni.sdB);
+  const ins=[L.length>1?`最淺是 <b>${esc(nm(lt))}</b>（${key(lt)}），最深是 <b>${esc(nm(dk))}</b>（${key(dk)}），差 ${r1(key(lt)-key(dk))}；越淺越難萃，水溫和研磨要往「熱、細」調。`:'',gaps.length?`內外差最大：<b>${esc(nm(gaps[0].b))}</b>（粉比整豆淺 ${r1(gaps[0].d)}）${gaps[0].d>=12?'，豆心發展偏少':''}。`:'',sds.length>1?`顏色最不均：<b>${esc(nm(sds[0]))}</b>（整豆 SD ${sds[0].omni.sdB}）；最均勻：<b>${esc(nm(sds[sds.length-1]))}</b>（SD ${sds[sds.length-1].omni.sdB}）。`:''].filter(Boolean);
+  return `<div class="card rcmp"><div class="rch"><div class="seg">${[['w','依整豆'],['g','依粉']].map(([v,l])=>`<button type="button" class="${(S.rcBy||'w')===v?'on':''}" data-act="rcBy" data-v="${v}">${l}</button>`).join('')}</div>${all.some(b=>b.archived)?`<label class="rcall"><input type="checkbox" data-act="rcAll" ${S.rcAll?'checked':''}> 含已喝完</label>`:''}</div>
+    <div class="rcax"><span></span><span class="rct">${bands.map(([l,a,b])=>`<em style="left:${X(b)/W*100}%;width:${(X(a)-X(b))/W*100}%">${l}</em>`).join('')}${ticks.map(v=>`<i style="left:${X(v)/W*100}%">${v}</i>`).join('')}</span><span></span></div>
+    ${rows}<div class="rclg"><span><i class="mk wb"></i>整豆</span><span><i class="mk gr"></i>粉</span><span><i class="dist"><em style="width:60%;background:#8a5a2e"></em><em style="width:40%;background:#c49a62"></em></i>整豆顏色分佈（左深右淺）</span><span>← 淺　　深 →</span></div>
+    ${ins.length?`<ul class="rcins">${ins.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}</div>`}
 function vAnalysis(){
   const withBrews=beans().filter(b=>brews().some(x=>x.beanId===b.id));
-  if(!withBrews.length)return demoBanner()+(isDemo()?'':tourHub())+'<div class="card sub">有了沖煮紀錄後，這裡會出現甜蜜點圖、養豆曲線與參數影響。</div>';
-  const amode=`<div class="seg amode">${[['one','單支豆分析'],['cmp','豆子比較']].map(([v,l])=>`<button type="button" class="${(S.aMode||'one')===v?'on':''}" data-act="aMode" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const amode=`<div class="seg amode">${[['one','單支豆分析'],['cmp','豆子比較'],['roast','烘焙度比較']].map(([v,l])=>`<button type="button" class="${(S.aMode||'one')===v?'on':''}" data-act="aMode" data-v="${v}">${l}</button>`).join('')}</div>`;
+  if(S.aMode==='roast')return demoBanner()+amode+vRoastCmp();
+  if(!withBrews.length)return demoBanner()+(isDemo()?'':tourHub())+amode+'<div class="card sub">有了沖煮紀錄後，這裡會出現甜蜜點圖、養豆曲線與參數影響。</div>';
   if(S.aMode==='cmp')return demoBanner()+amode+(withBrews.length<2?'<div class="card sub">至少要有兩支豆子有沖煮紀錄才能比較。</div>':vBeanCmp(withBrews));
   if(!withBrews.some(b=>b.id===S.aBean))S.aBean=brews()[0]&&withBrews.some(b=>b.id===brews()[0].beanId)?brews()[0].beanId:withBrews[0].id;
   const bean=beanById(S.aBean),bs=brewsOf(S.aBean),scored=bs.filter(b=>has(b.score));
@@ -3350,6 +3379,8 @@ document.addEventListener('click',async ev=>{
   else if(a==='cmpOnly'){S.cmpOnly=!S.cmpOnly;cmpView(S.cmpA,S.cmpB)}
   else if(a==='ihelp'){ihelpShow(el.dataset.k)}
   else if(a==='aMode'){S.aMode=el.dataset.v;render()}
+  else if(a==='rcBy'){S.rcBy=el.dataset.v;render()}
+  else if(a==='rcAll'){S.rcAll=!S.rcAll;render()}
   else if(a==='bcPick'){S.bcSel=S.bcSel||[];const i=S.bcSel.indexOf(id);if(i>=0){if(S.bcSel.length>2)S.bcSel.splice(i,1);else toast('至少比較兩支')}else if(S.bcSel.length<4)S.bcSel.push(id);else toast('最多比較 4 支');render()}
   else if(a==='bcMode'){S.bcMode=el.dataset.v;render()}
   else if(a==='bcT'){S.bcT=el.dataset.v;render()}
