@@ -44,3 +44,9 @@
   - "usd-strong"（強勢美元）：標題、short、lead 開頭、stats 改成最新美元指數、新台幣收盤（含盤中是否破 33、央行有無進場）、外資當天買賣超與相關數字；時間軸加最新一天；upd 設今天。
   - "ant-d2"（ANT 走勢）：標題、short、lead、stats 改成最新收盤與漲跌、離 83 美元承銷價幅度；CH.antD2 的收盤走勢圖補上最新交易日（只保留最近約 10 個交易日加承銷價列，hl 指到最新一天）；時間軸依日期排序加最新一天；upd 設今天。
 - 其他被導覽帶出的卡片，若這次段落講的數字比卡片新，也要同步改卡片本身。英文版同 id 一起改。
+
+## stomach-care（護胃咖啡手帖）：兩個版本（2026-12-05 起）
+
+- Claude App 版 https://claude.ai/artifact/5HrMyc4MM4yhwPaohqWCrk（slug 22bee00a-7ee9-4476-a36a-269d16a7c259）用 db 存 Roke 的胃況紀錄：Roke 回報時用 db_write 寫 `log/YYYY-MM-DD`（date、pain 0–10、cups、when[]、sym[]、food、med、note、advice）與 `meta/plan`（phase 0/1/2、title、coffee、summary、eat[]、updated）。
+- 這是健康資料，repo 是公開的：紀錄與建議一律只寫進 Artifact 的 db，不要寫進 repo 任何檔案。GitHub 版沒有 db，會自動改用手機 localStorage。
+- 每次改 stomach-care/index.html 推上 GitHub 後，也用 publish_files（mode patch）把 index.html、icon.svg 發布到上面的 Artifact，不要改掉已宣告的 db／user 能力。
