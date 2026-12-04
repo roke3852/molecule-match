@@ -186,6 +186,14 @@ body.bs-lock{overflow:hidden}
 .wsubs .chip[aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:var(--surface)}
 .wsel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
 .wsel button{border:0;border-radius:999px;padding:3px 10px;font-size:13px;background:var(--wc);color:#fff;cursor:pointer}
+.itabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-bottom:2px}.itabs::-webkit-scrollbar{display:none}
+.itabs button{flex:none;border:0;background:none;padding:5px 10px;border-radius:8px;font-size:13px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.itabs button[aria-pressed="true"]{background:var(--amber-soft);color:var(--amber);font-weight:700}
+.iw .chip[aria-pressed="true"],#imf>.chip[aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:var(--surface)}
+#imf>.chip{margin:6px 6px 0 0}
+.iadd{display:flex;gap:6px;margin-top:6px}.iadd input{flex:1}.iadd .ghost{padding:6px 14px}
+.ipills{display:flex;flex-wrap:wrap;gap:5px}.ipills span{font-size:12px;border-radius:6px;padding:1px 8px;background:var(--amber-soft);color:var(--ink)}
+.icloud{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;font-family:var(--display);color:var(--amber)}.icloud sub{font-size:10px;color:var(--muted);font-family:var(--mono);margin-left:2px}
 .wpills{display:flex;flex-wrap:wrap;gap:5px}
 .wpills span{font-size:12px;border-radius:999px;padding:1px 9px;border:1px solid var(--wc);color:var(--ink);background:color-mix(in srgb,var(--wc) 14%,transparent)}
 .axes{display:flex;flex-direction:column;gap:8px}
@@ -567,6 +575,14 @@ const WHEEL=[
  {k:'other',n:'其他',c:'#8A8F95',subs:['皂感醛感','蠟質','金屬','硫味','水感海洋','藥味']}
 ];
 const WF=Object.fromEntries(WHEEL.map(w=>[w.k,w]));
+/* 意象：用想像的場景、物品來記一支香氣（調香師的錨點、Replica 那種命名方式） */
+const IMAGERY=[
+ ['🌿','場景',['花園','草原','森林','海邊','雨後街道','廚房','烘焙坊','寺廟','圖書館','溫室','果園','木工房']],
+ ['🧺','物品',['柔軟的枕頭','洗好的床單','舊書','鉛筆屑','蠟燭','肥皂','絲巾','新毛巾','皮沙發','粉餅','藥膏','雪松衣櫃']],
+ ['🌦','季節天氣',['初夏早晨','梅雨','冬天的陽光','秋天落葉','颱風前','夏夜','雪地','清晨露水']],
+ ['🍯','食物飲料',['剛剝的橘子','奶茶','蜂蜜吐司','紅酒','糖果','果醬','檸檬汽水','烤堅果','熱可可','杏仁豆腐']],
+ ['👤','人或時刻',['阿嬤家','剛洗完澡','出門前','嬰兒','老紳士','年輕女生','午睡醒來','節慶']]
+];
 const AXES=[['sharp','尖銳','圓潤'],['cool','清涼','溫暖'],['bright','明亮','暗沉'],['weight','輕盈','厚重'],['dry','乾燥','濕潤']];
 const wLabel=v=>{const [k,sub]=v.split(':');return (WF[k]?.n||k)+(sub?'·'+sub:'')};
 const wColor=v=>WF[v.split(':')[0]]?.c||'#999';
@@ -656,12 +672,12 @@ function avgTex(list){
 }
 /* 一支香氣累積下來的描述：normal 紀錄的 tex、對比紀錄裡屬於它的那一邊 */
 function profileOf(id){
-  const tex=[],wheel={},anchors=[];
+  const tex=[],wheel={},anchors=[],imgs={};
   for(const x of entries){
     if(x.mode==='compare'){if(x.scent===id){tex.push(x.texA);if(x.ancA)anchors.push(x.ancA)}else if(x.vs===id){tex.push(x.texB);if(x.ancB)anchors.push(x.ancB)}}
-    else if(!x.mode&&x.scent===id){if(x.tex)tex.push(x.tex);for(const v of x.wheel||[])wheel[v]=(wheel[v]||0)+1;const a=x.anchor||x.like;if(a)anchors.push(a)}
+    else if(!x.mode&&x.scent===id){if(x.tex)tex.push(x.tex);for(const v of x.wheel||[])wheel[v]=(wheel[v]||0)+1;for(const v of x.imgs||[])imgs[v]=(imgs[v]||0)+1;const a=x.anchor||x.like;if(a)anchors.push(a)}
   }
-  return{tex:avgTex(tex.filter(Boolean)),texN:tex.filter(t=>t&&Object.keys(t).length).length,wheel:Object.entries(wheel).sort((a,b)=>b[1]-a[1]),anchors:[...new Set(anchors)]};
+  return{tex:avgTex(tex.filter(Boolean)),texN:tex.filter(t=>t&&Object.keys(t).length).length,wheel:Object.entries(wheel).sort((a,b)=>b[1]-a[1]),anchors:[...new Set(anchors)],imgs:Object.entries(imgs).sort((a,b)=>b[1]-a[1])};
 }
 const dotsBind=(root,get,set)=>root.querySelectorAll('[data-ax]').forEach(g=>g.onclick=e=>{
   const b=e.target.closest('[data-v]');if(!b)return;const [pre,k]=g.dataset.ax.split(':'),n=+b.dataset.v,t=get(pre);
@@ -688,7 +704,16 @@ function renderPractice(){
 
 /* ---------- 單支香氣：紀錄表單 ---------- */
 let form=null,aiBusy=false;
-function newForm(id){return{id,date:today(),wheel:[],tex:{},anchor:'',t0:'',t10:'',t60:'',note:'',ai:'',active:''}}
+function newForm(id){return{id,date:today(),wheel:[],tex:{},imgs:[],anchor:'',t0:'',t10:'',t60:'',note:'',ai:'',active:'',icat:0}}
+const imgPills=a=>(a||[]).length?`<div class="ipills">${a.map(v=>`<span>${esc(v)}</span>`).join('')}</div>`:'';
+function imgField(){
+  const [ic,nm,words]=IMAGERY[form.icat];
+  return `<div class="itabs">${IMAGERY.map(([e,n],i)=>`<button type="button" data-ic="${i}" aria-pressed="${i===form.icat}">${e} ${n}</button>`).join('')}</div>
+  <div class="tags iw">${words.map(w=>`<button type="button" class="chip" data-im="${w}" aria-pressed="${form.imgs.includes(w)}">${w}</button>`).join('')}</div>
+  ${form.imgs.filter(w=>!IMAGERY.some(c=>c[2].includes(w))).map(w=>`<button type="button" class="chip" data-im="${esc(w)}" aria-pressed="true">${esc(w)}</button>`).join('')}
+  <div class="iadd"><input type="text" id="f-imgnew" placeholder="自己的意象，按＋加入"><button type="button" id="imgAdd" class="ghost">＋</button></div>
+  ${form.imgs.length?`<p class="msg" style="margin:0">已選：${form.imgs.map(esc).join('、')}</p>`:''}`;
+}
 function entryHTML(x,s){
   const del=`<button class="del" data-del="${esc(x.id)}">刪除</button>`;
   if(x.mode==='compare'){
@@ -704,6 +729,7 @@ function entryHTML(x,s){
   return `<li class="entry${form.editId===x.id?' editing':''}">
     <div class="entry-head"><span class="mono">${esc(x.date)}</span>${x.intensity||x.liking?`<span class="mono">強度 ${x.intensity||'–'}/5 · 喜好 ${x.liking||'–'}/5</span>`:''}</div>
     ${anchor?`<div class="like">錨點：${esc(anchor)}</div>`:''}
+    ${imgPills(x.imgs)}
     ${wPills(x.wheel)}
     ${texTracks([{tex:x.tex,c:'var(--amber)'}])}
     ${tm.length?`<div class="tm">${tm.map(t=>`<span><b>${t[0]}</b>${esc(t[1])}</span>`).join('')}</div>`:''}
@@ -741,6 +767,7 @@ function renderDetail(s){
     <h3 class="section-title" style="margin-top:0">你對它的記憶</h3>
     ${k?`<p class="msg">練過 ${k.n} 次${k.blindN?`，盲聞認對 ${k.blindOk}/${k.blindN}`:''}。${k.dueIn<=0?'<b class="due">今天該複習</b>':`下次複習：${fmtD(k.due)}`}</p>`:''}
     ${pf.anchors.length?`<div class="anchors">${pf.anchors.slice(-3).reverse().map(a=>`<span>「${esc(a)}」</span>`).join('')}</div>`:''}
+    ${pf.imgs.length?`<div class="icloud">${pf.imgs.slice(0,10).map(([w,n])=>`<span style="font-size:${Math.min(22,13+(n-1)*3)}px">${esc(w)}${n>1?`<sub>×${n}</sub>`:''}</span>`).join('')}</div>`:''}
     ${pf.wheel.length?wPills(pf.wheel.slice(0,6).map(w=>w[0])):''}
     ${pf.texN?`<div class="sub-k">質地指紋（${pf.texN} 次平均）</div>`+texTracks([{tex:pf.tex,c:'var(--amber)'}]):''}
     ${pairs.length?`<div class="sub-k">拿它做對比</div><div class="pr-list">${pairs.map(p=>{const o=BY[p[0]===s.id?p[1]:p[0]];return `<a class="chip" href="#compare/${s.id}/${o.id}">⚖️ ${o.zh}<small>${p[2]}</small></a>`}).join('')}</div>`:''}
@@ -752,6 +779,7 @@ function renderDetail(s){
       <div class="field"><label for="f-date">日期</label><input type="date" id="f-date" value="${form.date}"></div>
       <div class="field"><label for="f-anchor">一個錨點畫面</label><input type="text" id="f-anchor" value="${esc(form.anchor)}" placeholder="一句具體的畫面：剝橘子的那一下"></div>
     </div>
+    <div class="field"><span class="lbl">意象<small>它像什麼場景、物品？可複選，也能自己加</small></span><div id="imf">${imgField()}</div></div>
     <div class="field"><span class="lbl">香調輪<small>先點大類，再選細項，可複選</small></span><div id="wf">${wheelField(form.wheel,form.active,'f')}</div></div>
     <div class="field"><span class="lbl">質地<small>每一條點一個位置，再點一次取消</small></span>${axesField(form.tex,'f')}</div>
     <details class="field tmf" ${form.t0||form.t10||form.t60?'open':''}><summary class="lbl">時間變化<small>選填：同一張試香紙隔一段時間再聞</small></summary>
@@ -780,14 +808,24 @@ function bindDetail(s){
   const wf=$('wf'),rw=()=>{wf.innerHTML=wheelField(form.wheel,form.active,'f')};
   bindWheel(wf,k=>form[k],(k,v)=>form[k]=v,rw);
   dotsBind($('logForm'),()=>form.tex,(p,t)=>form.tex=t);
+  const imf=$('imf'),ri=()=>{const v=$('f-imgnew').value;imf.innerHTML=imgField();$('f-imgnew').value=v;bindImg()};
+  const addImg=()=>{const v=$('f-imgnew').value.trim();if(v&&!form.imgs.includes(v))form.imgs=[...form.imgs,v];$('f-imgnew').value='';ri()};
+  function bindImg(){
+    $('imgAdd').onclick=addImg;
+    $('f-imgnew').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addImg()}};
+  }
+  imf.onclick=e=>{const t=e.target.closest('[data-ic]'),m=e.target.closest('[data-im]');
+    if(t){form.icat=+t.dataset.ic;ri()}
+    if(m){const w=m.dataset.im;form.imgs=form.imgs.includes(w)?form.imgs.filter(x=>x!==w):[...form.imgs,w];ri()}};
+  bindImg();
   for(const k of ['date','anchor','t0','t10','t60','note'])$('f-'+k).oninput=e=>form[k]=e.target.value;
   $('aiBtn').onclick=()=>askAI(s);
   if($('bsBtn'))$('bsBtn').onclick=()=>openBallStick(s);
   $('logForm').onsubmit=async e=>{
     e.preventDefault();
-    if(!form.wheel.length&&!Object.keys(form.tex).length&&!form.anchor.trim()&&!form.note.trim()&&!form.t0.trim()&&!form.t10.trim()&&!form.t60.trim()){$('msg').textContent='至少填一項再儲存。';return}
+    if(!form.wheel.length&&!form.imgs.length&&!Object.keys(form.tex).length&&!form.anchor.trim()&&!form.note.trim()&&!form.t0.trim()&&!form.t10.trim()&&!form.t60.trim()){$('msg').textContent='至少填一項再儲存。';return}
     $('save').disabled=true;$('msg').textContent='儲存中…';
-    try{const data={...(form.keep||{}),scent:s.id,date:form.date||today(),wheel:form.wheel,tex:form.tex,anchor:form.anchor.trim(),t0:form.t0.trim(),t10:form.t10.trim(),t60:form.t60.trim(),note:form.note.trim(),ai:form.ai||'',ts:form.ts||Date.now(),v:2};
+    try{const data={...(form.keep||{}),scent:s.id,date:form.date||today(),wheel:form.wheel,tex:form.tex,imgs:form.imgs,anchor:form.anchor.trim(),t0:form.t0.trim(),t10:form.t10.trim(),t60:form.t60.trim(),note:form.note.trim(),ai:form.ai||'',ts:form.ts||Date.now(),v:2};
       const was=!!form.editId;
       if(was){data.edited=Date.now();await updateEntry(form.editId,data)}else await addEntry(data);
       form=newForm(s.id);render();$('msg').textContent=was?'已更新。':'已儲存。'}
@@ -797,7 +835,7 @@ function bindDetail(s){
   document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
     const x=entries.find(e=>e.id===b.dataset.edit);if(!x)return;
     const keep={};for(const k of ['intensity','liking','tags','colors'])if(x[k]&&(!Array.isArray(x[k])||x[k].length))keep[k]=x[k];
-    form={id:s.id,editId:x.id,ts:x.ts,keep,date:x.date||today(),wheel:[...(x.wheel||[])],tex:{...(x.tex||{})},anchor:x.anchor||x.like||'',t0:x.t0||'',t10:x.t10||'',t60:x.t60||'',note:x.note||'',ai:x.ai||'',active:''};
+    form={id:s.id,editId:x.id,ts:x.ts,keep,date:x.date||today(),wheel:[...(x.wheel||[])],tex:{...(x.tex||{})},imgs:[...(x.imgs||[])],icat:0,anchor:x.anchor||x.like||'',t0:x.t0||'',t10:x.t10||'',t60:x.t60||'',note:x.note||'',ai:x.ai||'',active:''};
     render();$('logForm').scrollIntoView({behavior:'smooth',block:'start'});
   });
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
@@ -834,7 +872,7 @@ function renderBlind(){
     v.innerHTML=`<button class="back" data-go="">← 回到香氣清單</button>
     <h2 class="pv-h">🙈 盲聞測驗 <span class="mono">${rs.length?`${ok}/${rs.length}`:''}</span></h2>
     ${showLast?`<div class="verdict ${last.guess===last.ans?'good':'bad'}">${last.guess===last.ans?`✓ 對了，是${BY[last.ans].zh}`:`✗ 背面是${BY[last.ans].zh}${last.guess?`，你猜${BY[last.guess].zh}`:''}`}
-      ${last.guess!==last.ans?`<p>${BY[last.ans].zh}：${BY[last.ans].notes.join('、')}。${last.guess?`${BY[last.guess].zh}：${BY[last.guess].notes.join('、')}。`:''}${(profileOf(last.ans).anchors.slice(-1)[0])?`你之前的錨點是「${esc(profileOf(last.ans).anchors.slice(-1)[0])}」。`:''}</p>`:''}</div>`:''}
+      ${last.guess!==last.ans?`<p>${BY[last.ans].zh}：${BY[last.ans].notes.join('、')}。${last.guess?`${BY[last.guess].zh}：${BY[last.guess].notes.join('、')}。`:''}${(()=>{const pf=profileOf(last.ans),a=pf.anchors.slice(-1)[0],im=pf.imgs.slice(0,3).map(x=>x[0]);return (a?`你之前的錨點是「${esc(a)}」。`:'')+(im.length?`你給它的意象：${im.map(esc).join('、')}。`:'')})()}</p>`:''}</div>`:''}
     ${blind.guess===null?`<p class="pv-q">第 ${rs.length+1} 張：聞完，你覺得是哪一支？</p>
       <div class="opts">${set.map(s=>`<button data-g="${s.id}" style="--c:var(--${s.fam})"><span class="dot"></span>${s.zh}</button>`).join('')}<button data-g="">不知道</button></div>`
      :`<p class="pv-q">你猜：<b>${blind.guess?BY[blind.guess].zh:'不知道'}</b>。翻過來，背面寫的是？</p>
@@ -945,6 +983,7 @@ async function askAI(s){
 學生這次的紀錄：
 香調輪：${form.wheel.map(wLabel).join('、')||'未選'}
 質地（1 靠左、5 靠右）：${texTxt(form.tex)||'未點'}
+意象：${form.imgs.join('、')||'未選'}
 錨點畫面：${form.anchor||'未填'}
 時間變化：剛沾 ${form.t0||'—'}／10 分鐘 ${form.t10||'—'}／1 小時 ${form.t60||'—'}
 感想：${form.note||'未填'}
@@ -959,7 +998,7 @@ ${k&&k.blindN?`盲聞認對 ${k.blindOk}/${k.blindN} 次。`:''}
 
 請回饋三件事，總共 200 字以內，純文字、不用 Markdown 符號：
 1. 他選的香調和質地哪些抓得準，有沒有哪個軸和這支香氣的典型印象差很多（不是錯，是值得再聞一次確認）。
-2. 他的錨點畫面好不好記，怎麼讓它更具體、更只屬於這一支。
+2. 他的意象和錨點畫面好不好記、和這支香氣的特徵對不對得上，怎麼讓它更具體、更只屬於這一支。
 3. 從他手邊的香氣挑一支最容易和這支搞混的，建議拿來對比，並說要比較哪個質地軸。
 嗅覺感受因人而異，不要說他「錯了」。`;
   aiBusy=true;form.ai='';render();
