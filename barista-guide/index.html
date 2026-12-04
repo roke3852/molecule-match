@@ -108,7 +108,8 @@ nav button.on{color:var(--brand);font-weight:700}
 .gth{aspect-ratio:1;border-radius:10px;overflow:hidden;padding:0;background:var(--chip);display:block}
 .gth img{width:100%;height:100%;object-fit:cover;display:block}
 .gadd{display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--brand);font-size:12.5px;border:1.5px dashed #d6c8b8}
-.gadd b{font-size:24px;line-height:1.1}
+.gadd b{font-size:22px;line-height:1.2}
+.gsteps .btn{width:100%;justify-content:center;padding:11px 14px;font-size:15px}
 .gnote{font-size:11.5px!important;color:var(--sub);margin-top:8px!important;line-height:1.55!important}
 .avbtn{position:relative;padding:0;flex:none;border-radius:50%}
 .avbtn .cam{position:absolute;right:-2px;bottom:-2px;width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;font-size:13px;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.3);border:2px solid var(--bg)}
@@ -475,7 +476,7 @@ function personLinks(p){
   const L=[];
   if(PIG[p.id]) L.push(`<a class="btn" href="${PIG[p.id]}" target="_blank" rel="noopener">📷 官方 Instagram</a>`);
   p.shops.map(id=>S[id]).filter(s=>s&&s.url).forEach(s=>{if(!L.some(x=>x.includes(s.url)))L.push(`<a class="btn ghost" href="${s.url}" target="_blank" rel="noopener">🔗 ${esc(s.name)} 官網</a>`)});
-  L.push(`<a class="btn ghost" href="https://www.google.com/search?q=${encodeURIComponent(p.en+" "+(p.name!==p.en?p.name+" ":"")+"barista")}" target="_blank" rel="noopener">🔍 搜尋照片與介紹</a>`);
+  L.push(`<a class="btn ghost" href="https://www.google.com/search?q=${encodeURIComponent(p.en+" "+(p.name!==p.en?p.name+" ":"")+"barista")}" target="_blank" rel="noopener">🔍 搜尋介紹</a>`);
   return `<div class="linkrow">${L.join("")}</div>`;
 }
 
@@ -568,8 +569,8 @@ function renderPhotos(){
   const n=PEOPLE.filter(have).length;
   const list=PEOPLE.filter(p=>photoFilter==="all"||(photoFilter==="todo")!==have(p));
   const recent=gal.slice().reverse();
-  const album=recent.length?`<div class="sec" style="margin-top:0"><h4>📷 我的照片（${recent.length}）</h4><div class="ggrid">${recent.slice(0,galAll?999:9).map(x=>{const [t,k]=x.k.split(":"),nm=t==="p"?(P[k]||{}).name:(S[k]||{}).name;return `<button class="gth" data-gview="${x.id}" style="position:relative"><img src="${x.img}" alt=""><span style="position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);color:#fff;font-size:10.5px;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nm||"")}</span></button>`}).join("")}</div>${recent.length>9&&!galAll?`<button class="btn ghost" style="margin-top:8px" data-galall="1">看全部 ${recent.length} 張</button>`:""}</div>`
-   :`<div class="sec" style="margin-top:0"><h4>📷 我的照片</h4><p>打開任何一位咖啡師或一間店，在「📷 我的照片」按「＋ 新增照片」，就能放合照、店裡拍的咖啡、比賽現場等，一次可以選多張。</p></div>`;
+  const album=recent.length?`<div class="sec" style="margin-top:0"><h4>🔍 收集到的照片（${recent.length}）</h4><div class="ggrid">${recent.slice(0,galAll?999:9).map(x=>{const [t,k]=x.k.split(":"),nm=t==="p"?(P[k]||{}).name:(S[k]||{}).name;return `<button class="gth" data-gview="${x.id}" style="position:relative"><img src="${x.img}" alt=""><span style="position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.5);color:#fff;font-size:10.5px;padding:2px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(nm||"")}</span></button>`}).join("")}</div>${recent.length>9&&!galAll?`<button class="btn ghost" style="margin-top:8px" data-galall="1">看全部 ${recent.length} 張</button>`:""}</div>`
+   :`<div class="sec" style="margin-top:0"><h4>🔍 收集到的照片</h4><p>打開任何一位咖啡師，按「🔍 搜尋他的照片」到 Google 圖片找，長按拷貝後回來按「📋 貼上」，或存到相簿再「📁 從相簿加入」。</p></div>`;
   return album+`<div class="sec"><h4>🖼️ 咖啡師頭像（${n} / ${PEOPLE.length}）</h4>
    <p>① 按「🔍 找照片」到 Google 圖片挑一張，長按存到手機相簿。<br>② 回來按「📁 選照片」，從相簿選那張，調整位置後按「使用這張」。</p></div>
   <p class="note" style="margin-top:8px">${cloudState==="ok"?"☁️ 照片存在你的 Claude 帳號下，換裝置會同步；只有你自己看得到。":cloudState==="local"?"📱 照片存在這台裝置的瀏覽器，只有你自己看得到。":"⚠️ 目前連不上雲端，照片先存在這台裝置。"}</p>
@@ -639,6 +640,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.tab){tab=t.dataset.tab;closeSheet();render();scrollTo(0,0);return}
   if(t.dataset.open){openSheet(t.dataset.open);return}
   if(t.dataset.story){storyOpen(t.dataset.story);return}
+  if(t.dataset.gpaste){galPaste(t.dataset.gpaste);return}
   if(t.dataset.gadd){galFor=t.dataset.gadd;const f=document.getElementById("gf");f.value="";f.click();return}
   if(t.dataset.gview){galView(t.dataset.gview);return}
   if(t.dataset.galall){galAll=true;render();return}
@@ -1428,23 +1430,37 @@ const GDB={db:null,
 let galReady=GDB.open().then(()=>GDB.all()).then(a=>{gal=a.sort((x,y)=>x.d<y.d?-1:1);if(openKey)openSheet(openKey,true);if(tab==="photos")render()}).catch(()=>{GDB.db=null});
 const galOf=k=>gal.filter(x=>x.k===k);
 const fmtD=d=>{const x=new Date(d);return isNaN(x)?"":`${x.getFullYear()}/${x.getMonth()+1}/${x.getDate()}`};
+function galQ(key){const [t,k]=key.split(":");if(t==="p"){const p=P[k];return (p.name!==p.en?p.name+" ":"")+p.en+" barista"}const x=S[k];return x.name+" "+x.city+" 咖啡"}
 function galSection(key,label){
-  const L=galOf(key);
-  return `<div class="sec"><h4>📷 我的照片${L.length?`（${L.length}）`:""}</h4>
-   <div class="ggrid">${L.map(x=>`<button class="gth" data-gview="${x.id}"><img src="${x.img}" alt=""></button>`).join("")}<button class="gth gadd" data-gadd="${key}"><b>＋</b>新增照片</button></div>
-   <p class="gnote">${L.length?"點照片可以放大、刪除"+(key[0]==="p"?"或設成頭像":"")+"。":"可以放你和"+esc(label)+"的合照、去店裡拍的咖啡、比賽現場…一次可選多張。"}${cloudState==="ok"?"照片會同步到你的 Claude 帳號。":"照片存在這台裝置，只有你看得到。"}</p></div>`;
+  const L=galOf(key),isP=key[0]==="p";
+  return `<div class="sec"><h4>🔍 ${isP?esc(label)+" 的照片":"店家照片"}${L.length?`（${L.length}）`:""}</h4>
+   <div class="gsteps"><a class="btn" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(galQ(key))}" target="_blank" rel="noopener">🔍 搜尋${isP?esc(label)+" 的":"這間店的"}照片</a></div>
+   <p class="gnote" style="margin-top:6px!important">① 按上面的按鈕到 Google 圖片找照片 → ② 長按照片選「拷貝」（或「加入照片」存到相簿）→ ③ 回來按下面的「📋 貼上」（或「📁 從相簿」）。</p>
+   <div class="ggrid" style="margin-top:8px">${L.map(x=>`<button class="gth" data-gview="${x.id}"><img src="${x.img}" alt=""></button>`).join("")}<button class="gth gadd" data-gpaste="${key}"><b>📋</b>貼上拷貝的照片</button><button class="gth gadd" data-gadd="${key}"><b>📁</b>從相簿加入</button></div>
+   <p class="gnote">${L.length?"點照片可以放大、刪除"+(isP?"或設成頭像":"")+"。":isP&&!(photos[key.slice(2)]||PHOTO[key.slice(2)])?"加入的第一張照片會直接幫你裁成頭像。":""}${cloudState==="ok"?"照片會同步到你的 Claude 帳號。":"照片存在這台裝置。"}</p></div>`;
 }
 let galFor=null;
 function resizeImg(file,max,q){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",q))};im.onerror=()=>{URL.revokeObjectURL(u);rej(0)};im.src=u})}
-document.getElementById("gf").onchange=async e=>{
-  const fs=[...(e.target.files||[])],key=galFor;if(!fs.length||!key)return;
-  let bad=0;for(const f of fs){try{const img=await resizeImg(f,1280,.82),o={id:"g"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),k:key,img,d:new Date().toISOString()};
-    gal.push(o);if(GDB.db)await GDB.put(o).catch(()=>{});
+async function galAdd(blobs,key){
+  let bad=0,first=null;for(const f of blobs){try{const img=await resizeImg(f,1280,.82),o={id:"g"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),k:key,img,d:new Date().toISOString()};
+    gal.push(o);first=first||o;if(GDB.db)await GDB.put(o).catch(()=>{});
     if(cloudCol){setCloud("saving");cloudCol.doc("gal-"+o.id).set({k:o.k,img:o.img,d:o.d}).then(()=>setCloud("ok")).catch(()=>setCloud("bad"))}}catch(x){bad++}}
   if(bad)cropMsg(bad+" 張讀不出來，請換 JPG 或 PNG");
-  if(!GDB.db&&!cloudCol)cropMsg("這個瀏覽器不能長期存照片，關掉後會消失");
+  else if(!GDB.db&&!cloudCol)cropMsg("這個瀏覽器不能長期存照片，關掉後會消失");
   if(openKey)openSheet(openKey,true);render();
-};
+  const pid=key.split(":")[1];
+  if(first&&key[0]==="p"&&!(photos[pid]||PHOTO[pid])){pickFor=pid;startCrop(first.img)}
+}
+document.getElementById("gf").onchange=e=>{const fs=[...(e.target.files||[])];if(fs.length&&galFor)galAdd(fs,galFor)};
+async function galPaste(key){
+  try{
+    if(!navigator.clipboard||!navigator.clipboard.read)throw 0;
+    const items=await navigator.clipboard.read(),blobs=[];
+    for(const it of items){const t=it.types.find(x=>x.startsWith("image/"));if(t)blobs.push(await it.getType(t))}
+    if(!blobs.length){cropMsg("剪貼簿裡沒有照片：在 Google 圖片長按照片選「拷貝」再回來");return}
+    galAdd(blobs,key);
+  }catch(e){cropMsg("讀不到剪貼簿，請改用「📁 從相簿加入」")}
+}
 let gvCur=null;
 function galView(id){const o=gal.find(x=>x.id===id);if(!o)return;gvCur=id;const L=galOf(o.k),i=L.indexOf(o),[t,k]=o.k.split(":"),name=t==="p"?P[k].name:S[k].name;
   document.getElementById("gv").innerHTML=`<div class="gv-top"><button data-gvx>✕</button><span>${esc(name)}・${fmtD(o.d)}　${i+1} / ${L.length}</span></div>
