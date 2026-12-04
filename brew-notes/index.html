@@ -1365,11 +1365,11 @@ function sensGrid(b){const T=TEMPS.filter(t=>{const x=b.temps?.[t[0]];return x&&
   return `<fieldset><legend>感官</legend>${arH}${qH}${rows?`<table class="heat"><thead><tr><th></th><th></th>${T.map(t=>`<th>${t[1]}<small class="trg">${TRANGE[t[0]].replace('約 ','')}</small></th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
     <div class="hleg"><span><i class="pos" style="--a:.95"></i>甜、香、酸、厚、甘：越深越強</span><span><i class="neg" style="--a:.95"></i>苦、澀：越深越強</span>${anyInh?'<span><i class="pos inhk" style="--a:.95"></i>淡色＝沒調整，沿用高溫</span>':''}${qits.length?'<span><i class="qual" style="--a:.95"></i>品質：越深越好</span>':''}</div>`:''}${notes}</fieldset>`}
 /* ---------- 風味圖像化：雷達（三溫強度）＋品質條＋風味詞 ---------- */
-const RAX=[['fa','前嗅'],['ra','後嗅'],['acid','酸'],['sweet','甜'],['huigan','甘'],['body','厚'],['astr','澀'],['bitter','苦']];
+const RAX=[['fa','前嗅'],['ra','後嗅'],['acid','酸'],['sweet','甜'],['huigan','甘'],['body','厚'],['astr','澀'],['bitter','苦']],RAX0=RAX,RAXP=[['fa','前嗅'],['ra','後嗅'],['acid','酸'],['sweet','甜'],['huigan','回甘'],['body','厚度']];
 const TCOL={hot:'#d9534f',warm:'#e09a2b',room:'#3f8fc9'};
 function tempVals(b,t,kind){const x=b.temps?.[t];if(!x)return null;const own=x[kind]||{},hasOwn=Object.values(x.s||{}).some(has)||Object.values(x.q||{}).some(has);if(!hasOwn)return null;
   const h=t!=='hot'?(b.temps?.hot?.[kind]||{}):{};return k=>has(own[k])?+own[k]:has(h[k])?+h[k]:null}
-function radarSvg(b,o={}){const W=o.w||300,H=o.h||270,cx=W/2,cy=H/2+4,R=Math.min(W,H)/2-38,n=RAX.length,ang=i=>-Math.PI/2+i*2*Math.PI/n,P=(i,v)=>[cx+Math.cos(ang(i))*R*v/5,cy+Math.sin(ang(i))*R*v/5];
+function radarSvg(b,o={}){const RAX=o.axes||RAX0,W=o.w||300,H=o.h||270,cx=W/2,cy=H/2+4,R=Math.min(W,H)/2-38,n=RAX.length,ang=i=>-Math.PI/2+i*2*Math.PI/n,P=(i,v)=>[cx+Math.cos(ang(i))*R*v/5,cy+Math.sin(ang(i))*R*v/5];
   const ink=o.ink||'#8a8f8c';let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg" class="radar" role="img" aria-label="三溫風味雷達圖">`;
   for(let r=1;r<=5;r++)s+=`<polygon points="${RAX.map((_,i)=>P(i,r).join(',')).join(' ')}" fill="none" stroke="${ink}" stroke-opacity="${r===5?.45:.18}" stroke-width="1"/>`;
   RAX.forEach(([k,l],i)=>{const[x,y]=P(i,5),[lx,ly]=P(i,6.1),neg=k==='astr'||k==='bitter';s+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${ink}" stroke-opacity=".18"/><text x="${lx}" y="${ly+5}" text-anchor="middle" font-size="14" font-weight="700" fill="${neg?'#9a7a5e':ink}" font-family="-apple-system,'PingFang TC','Noto Sans TC',sans-serif">${l}</text>`});
@@ -1377,6 +1377,17 @@ function radarSvg(b,o={}){const W=o.w||300,H=o.h||270,cx=W/2,cy=H/2+4,R=Math.min
     s+=`<polygon points="${pts.map(p=>p.join(',')).join(' ')}" fill="${TCOL[t]}" fill-opacity=".14" stroke="${TCOL[t]}" stroke-width="2.2" stroke-linejoin="round"/>`+pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="2.6" fill="${TCOL[t]}"/>`).join('')}
   s+=`<g font-size="12" font-family="-apple-system,'PingFang TC','Noto Sans TC',sans-serif">${shown.map(([t,tl],i)=>`<rect x="${8}" y="${8+i*18}" width="10" height="10" rx="2" fill="${TCOL[t]}"/><text x="${23}" y="${17+i*18}" fill="${ink}">${tl}</text>`).join('')}</g>`;
   return shown.length?s+'</svg>':''}
+/* 缺點條：苦、澀（含後韻），三溫各一點，0 最好 */
+const DEFK=[['bitter','苦'],['astr','澀'],['fin_bitter','後韻苦'],['fin_astr','後韻澀']];
+function defectSvg(b,o={}){const R=DEFK.map(([k,l])=>({k,l,v:TEMPS.map(([t])=>{const f=tempVals(b,t,'s');const z=f?f(k):null;return z==null?null:+z})})).filter(r=>r.v.some(v=>v!=null));if(!R.length)return '';
+  const W=o.w||320,L=62,RW=W-L-58,rh=28,H=24+R.length*rh,ink=o.ink||'currentColor',X=v=>L+v/5*RW,lv=v=>v<=0.5?'幾乎沒有':v<=1.5?'輕微':v<=2.5?'明顯':'嚴重';
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block;margin:0 auto" class="defsvg"><defs><linearGradient id="dg${o.id||''}" x1="0" x2="1"><stop offset="0" stop-color="#d0786a" stop-opacity=".05"/><stop offset="1" stop-color="#d0786a" stop-opacity=".28"/></linearGradient></defs>`;
+  [0,1,2,3,4,5].forEach(v=>s+=`<text x="${X(v)}" y="12" text-anchor="middle" font-size="9" fill="${ink}" fill-opacity=".5">${v}</text>`);
+  R.forEach((r,i)=>{const y=24+i*rh,mx=Math.max(...r.v.filter(v=>v!=null)),cy=y+rh/2-2;
+    s+=`<text x="0" y="${cy+4}" font-size="12.5" font-weight="700" fill="${ink}">${r.l}</text><rect x="${L}" y="${cy-5}" width="${RW}" height="10" rx="5" fill="url(#dg${o.id||''})"/><rect x="${L}" y="${cy-5}" width="${Math.max(0,X(mx)-L)}" height="10" rx="5" fill="#d0786a" fill-opacity="${mx<=0.5?.15:.5}"/>`;
+    r.v.forEach((v,j)=>{if(v==null)return;s+=`<circle cx="${X(v)}" cy="${cy}" r="5" fill="${TCOL[TEMPS[j][0]]}" stroke="${o.bg||'var(--surface)'}" stroke-width="1.5"/>`});
+    s+=`<text x="${W}" y="${cy+4}" text-anchor="end" font-size="11.5" font-weight="700" fill="${mx<=0.5?ink:'#d0786a'}" ${mx<=0.5?'fill-opacity=".6"':''}>${lv(mx)}</text>`});
+  return s+'</svg>'}
 function qualAvg(b){const out={};for(const[k]of QI){const vs=TEMPS.map(([t])=>{const v=tempVals(b,t,'q');return v?v(k):null}).filter(v=>v!=null);if(b.q&&has(b.q[k]))vs.push(+b.q[k]);if(vs.length)out[k]=Math.round(vs.reduce((a,c)=>a+c,0)/vs.length*2)/2}return out}
 function qualBarsHtml(b){const q=qualAvg(b),ks=QI.filter(([k])=>has(q[k]));if(!ks.length)return'';
   return `<div class="qbars"><div class="qb-axis"><span>差 −1</span><span>普通 0</span><span>+2 傑出</span></div>${ks.map(([k])=>{const v=q[k],z=1/3*100,w=Math.abs(v)/3*100;return `<div class="qb"><span class="qb-l">${QLBF[k]||QL[k]}</span><div class="qb-t"><i class="qb-z" style="left:${z}%"></i><b class="${v<0?'neg':''}" style="left:${v<0?z-w:z}%;width:${Math.max(w,1.2)}%"></b></div><span class="qb-v mono">${v>0?'+'+v:v}<small>${qWord(v)}</small></span></div>`}).join('')}</div>`}
@@ -1406,8 +1417,8 @@ function qRadarSvg(b,o={}){const qa=qualAvg(b),A=QRAD.filter(([k])=>has(qa[k]));
   QRAD.forEach(([k],i)=>{if(has(qa[k])){const[x,y]=P[i];s+=`<circle cx="${x}" cy="${y}" r="3.2" fill="${acc}"/>`}});
   const t=brewTotal(b);if(t&&t.v!=null)s+=`<text x="${cx}" y="${cy+5}" text-anchor="middle" font-size="22" font-weight="800" fill="${ink}" style="paint-order:stroke" stroke="${o.bg||'var(--surface)'}" stroke-width="4">${t.v}</text>`;
   return s+'</svg>'}
-function flavorVizHtml(b){const r=radarSvg(b,{ink:'currentColor'}),qb=qualBarsHtml(b),fw=flavorWords(b),qr=qRadarSvg(b);if(!r&&!qb&&!fw.length)return'';
-  return `${qr?`<fieldset class="fviz"><legend>品質雷達</legend>${qr}<div class="sub" style="text-align:center">三溫平均；越大越好，虛線圈是「普通」，中間是總評</div></fieldset>`:''}<fieldset class="fviz"><legend>風味輪廓（強度）</legend>${r?`<div class="radarw">${r}</div><div class="sub" style="text-align:center;margin-top:-4px">越往外越強；苦、澀在下方，凸出來代表缺點明顯</div>`:''}${fw.length?flavorTabs(b,fw):''}${qb?`<div class="grp" style="margin-top:10px">品質（三溫平均）</div>${qb}`:''}</fieldset>`}
+function flavorVizHtml(b){const r=radarSvg(b,{ink:'currentColor',axes:RAXP}),df=defectSvg(b),qb=qualBarsHtml(b),fw=flavorWords(b),qr=qRadarSvg(b);if(!r&&!qb&&!fw.length&&!df)return'';
+  return `${qr?`<fieldset class="fviz"><legend>品質雷達</legend>${qr}<div class="sub" style="text-align:center">三溫平均；越大越好，虛線圈是「普通」，中間是總評</div></fieldset>`:''}<fieldset class="fviz"><legend>風味特性</legend>${r?`<div class="radarw">${r}</div><div class="sub" style="text-align:center;margin-top:-4px">這杯的個性：越往外越明顯，形狀沒有好壞之分</div>`:''}${df?`<div class="grp" style="margin-top:12px">缺點（越短越好）</div>${df}`:''}${fw.length?flavorTabs(b,fw):''}${qb?`<div class="grp" style="margin-top:10px">品質（三溫平均）</div>${qb}`:''}</fieldset>`}
 /* ---------- 完整紀錄 PDF ---------- */
 function svgImg(svg){return new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
 function cupSvgPdf(b){if(!has(b.ey)||!has(b.tds))return null;const m=brewCup(b).match(/<svg[\s\S]*?<\/svg>/);if(!m)return null;
@@ -1431,15 +1442,15 @@ async function brewCanvas(b){
   if(b.pours){y+=6;x.font=`400 22px ${MONO}`;x.fillStyle=C.mut;String(b.pours).split('\n').forEach(l=>wrapText(x,l,W-M*2).forEach(z=>{x.fillText(z,M,y);y+=32}))}
   if(b.target||b.met){H('測試目的');x.font=`400 25px ${F}`;x.fillStyle=C.ink;wrapText(x,(b.target||'')+(b.met?`（${MET[b.met]}）`:''),W-M*2).forEach(l=>{x.fillText(l,M,y);y+=36})}
   {const qr=qRadarSvg(b,{w:300,h:290,ink:'#3d4744',acc:'#b08a5a',bg:'#fbf8f3'});if(qr){H('品質雷達（三溫平均）');const im=await svgImg(qr);if(im)x.drawImage(im,(W-520)/2,y,520,503);y+=515;x.font=`400 21px ${F}`;x.fillStyle=C.mut;x.textAlign='center';x.fillText('越大越好；虛線圈是「普通」，中間是總評',W/2,y);x.textAlign='left';y+=40}}
-  const rsvg=radarSvg(b,{w:300,h:270,ink:'#5c6965'});const fw=flavorWords(b),qa=qualAvg(b),qk=QI.filter(([k])=>has(qa[k]));
-  if(rsvg||fw.length||qk.length){H('風味輪廓');const y0=y;if(rsvg){const im=await svgImg(rsvg);if(im)x.drawImage(im,M,y,560,500)}
+  const rsvg=radarSvg(b,{w:300,h:270,ink:'#5c6965',axes:RAXP}),dsvg=defectSvg(b,{w:320,ink:'#3d4744',bg:'#fbf8f3',id:'p'});const fw=flavorWords(b),qa=qualAvg(b),qk=QI.filter(([k])=>has(qa[k]));
+  if(rsvg||fw.length||qk.length){H('風味特性與缺點');const y0=y;let dH=0;if(rsvg){const im=await svgImg(rsvg);if(im)x.drawImage(im,M,y,560,500)}if(dsvg){const im=await svgImg(dsvg);if(im){const ih=560*im.height/im.width;x.font=`700 22px ${F}`;x.fillStyle=C.mut;x.fillText('缺點（越短越好）',M,y+530);x.drawImage(im,M,y+545,560,ih);dH=ih+70}}
     let ry=y0+10;const rx=rsvg?M+600:M,rw=W-M-rx;
     const FS=flavorSets(b),multi=FS.T.length>=2;
     if(fw.length){const inW=multi?[]:fw.filter(w=>wCat(w.w)),fr=fw.filter(w=>!wCat(w.w));if(inW.length){const im=await svgImg(resultWheel(inW.map(w=>w.w),true));if(im){const sz=Math.min(rw,460);x.drawImage(im,rx+(rw-sz)/2,ry,sz,sz);ry+=sz+20}}
       if(fr.length){x.font=`700 22px ${F}`;x.fillStyle=C.mut;x.fillText('其他描述',rx,ry);ry+=10}let lx=rx,ly=ry+10;x.font=`500 24px ${F}`;fr.forEach(w=>{const tw=x.measureText(w.w).width+28;if(lx+tw>rx+rw){lx=rx;ly+=46}x.fillStyle=w.c==='香'?'#f3dfe4':w.c==='缺'?'#eadfd3':'#e2efe7';x.beginPath();x.roundRect(lx,ly,tw,38,19);x.fill();x.fillStyle=C.ink;x.fillText(w.w,lx+14,ly+27);lx+=tw+10});ry=ly+70}
     if(qk.length){x.font=`700 24px ${F}`;x.fillStyle=C.mut;x.fillText('品質（三溫平均）',rx,ry);ry+=20;const bx=rx+120,bw=rw-210,z=bx+bw/3;
       qk.forEach(([k])=>{const v=qa[k];x.font=`400 22px ${F}`;x.fillStyle=C.ink;x.fillText(QLBF[k]||QL[k],rx,ry+24);x.fillStyle='#e8e2d8';x.fillRect(bx,ry+8,bw,20);x.fillStyle=v<0?C.neg:C.good;const w=Math.abs(v)/3*bw;x.fillRect(v<0?z-w:z,ry+8,Math.max(w,3),20);x.fillStyle=C.ink;x.fillRect(z-1,ry+4,2,28);x.font=`600 22px ${MONO}`;x.fillText((v>0?'+':'')+v+' '+qWord(v),bx+bw+12,ry+25);ry+=40})}
-    y=Math.max(y0+(rsvg?510:0),ry)+10}
+    y=Math.max(y0+(rsvg?510:0)+dH,ry)+10}
   {const FS=flavorSets(b);if(FS.T.length>=2){H('風味輪（分溫度）');const G=[...FS.T.map(z=>[z.l,z.w]),...(FS.pre.length?[['乾濕香',FS.pre]]:[])],n=G.length,gap=30,sz=Math.min(420,(W-M*2-gap*(n-1))/n);
     for(let i=0;i<n;i++){const[l,L]=G[i],cx=M+i*(sz+gap),inW=L.filter(FS.isW);x.font=`700 26px ${F}`;x.fillStyle=C.ink;x.textAlign='center';x.fillText(`${l}（${L.length} 種）`,cx+sz/2,y+28);x.textAlign='left';
       if(inW.length){const im=await svgImg(resultWheel(inW,true));if(im)x.drawImage(im,cx,y+44,sz,sz)}else{x.font=`400 22px ${F}`;x.fillStyle=C.mut;x.textAlign='center';x.fillText('沒有風味輪上的風味',cx+sz/2,y+44+sz/2);x.textAlign='left'}
