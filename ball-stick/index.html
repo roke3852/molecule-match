@@ -123,6 +123,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .rowp .tagx{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;border:1px solid var(--line);font-size:11px;color:var(--mute);font-weight:400;vertical-align:middle}
 .whosec{margin:14px 0 2px;font-size:12.5px;color:var(--mute);letter-spacing:.06em}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:14px;padding:4px;border-radius:12px;background:var(--ink-2)}
+.tabs:has(#dexScent){grid-template-columns:1fr 1fr 1fr}
 .tab{min-height:40px;border-radius:9px;font-weight:700;color:var(--mute)}
 .tab small{font-family:var(--f-num);font-weight:500;font-size:14px;margin-left:6px}
 .tab[aria-pressed="true"]{background:var(--mark);color:var(--ink)}
@@ -478,6 +479,7 @@ header{padding-top:calc(10px + var(--top))}
     <div class="tabs">
       <button class="tab" id="dexBasic" type="button" aria-pressed="true">基礎</button>
       <button class="tab" id="dexAdv" type="button" aria-pressed="false">進階</button>
+      <button class="tab" id="dexScent" type="button" aria-pressed="false">香氣</button>
     </div>
     <div id="dexList"></div>
   </section>
@@ -1025,12 +1027,65 @@ CHAPTERS.forEach((ch,ci)=>ch.levels.forEach((lv,li)=>{
   LEVELS.push(Object.assign(lv,{ci,li,autoH:!!ch.autoH,adv:!!ch.adv,target:t,tsig:tsigs[0],tsigs,need:countEl(t.atoms),d3:t.bonds.length>=n||hv>=6,
     base:100+20*n,par:15+7*hv+(ch.autoH?0:2*(n-hv))}));
 }));
+
+/* ---------- 香氣分子：嗅覺練習日誌裡的單體分子，只出現在自由模式（不算關卡、不計分）。從嗅覺練習日誌按「組裝球棍模型」會直接帶到這裡 ---------- */
+const SCENT=[
+  {id:'sc-a6',n:'檸烯',f:'C10H16',a:'C C C C C C C C C C',b:'0-1 1=2 2-3 3-4 4-5 5-6 6-1 4-7 7=8 7-9',
+   hint:'六員碳環，環內一組 C=C，雙鍵上的 C 接 –CH₃；對面的 C 接 –C(=CH₂)–CH₃',
+   desc:'柑橘果皮的甜亮香，甜橙皮油裡可佔九成以上。',fg:'只有碳和氫，兩個雙鍵、沒有含氧官能基，所以極易揮發、不溶於水。'},
+  {id:'sc-a9',n:'檸檬醛',f:'C10H16O',a:'C C C C C C C C C C O',b:'0-1 1-2 1=3 3-4 4-5 5-6 6-7 6=8 8-9 9=10',
+   hint:'(CH₃)₂C=CH–CH₂–CH₂–C(CH₃)=CH–CH=O',
+   desc:'「檸檬味」本身的來源，比檸烯更尖、更酸利。',fg:'醛基和雙鍵共軛（C=C–CH=O）。右邊雙鍵方向不同，就分成香葉醛和橙花醛，球棍模型分不出這個差別。'},
+  {id:'sc-a12',n:'橙花醇',f:'C10H18O',a:'C C C C C C C C O C C',b:'0-1 1=2 2-3 3-4 4-5 5=6 6-7 7-8 5-9 1-10',
+   hint:'(CH₃)₂C=CH–CH₂–CH₂–C(CH₃)=CH–CH₂–OH',
+   desc:'甜美柔和的玫瑰花香，帶一點柑橘感。',fg:'一級醇。和香葉醇接法完全相同，只差 C=C 的方向（Z 型），平面的接法看不出來。'},
+  {id:'sc-a11',n:'香葉醇',f:'C10H18O',a:'C C C C C C C C O C C',b:'0-1 1=2 2-3 3-4 4-5 5=6 6-7 7-8 5-9 1-10',
+   hint:'(CH₃)₂C=CH–CH₂–CH₂–C(CH₃)=CH–CH₂–OH',
+   desc:'濃郁的玫瑰香，玫瑰與天竺葵的主角。',fg:'和橙花醇是幾何異構物，接法一樣，只差雙鍵方向（E 型）。'},
+  {id:'sc-a15',n:'芳樟醇',f:'C10H18O',a:'C C C C C C C C O C C',b:'0-1 1-2 1=3 3-4 4-5 5-6 6-7 6-8 6-9 9=10',
+   hint:'(CH₃)₂C=CH–CH₂–CH₂–C(CH₃)(OH)–CH=CH₂',
+   desc:'清新花香，薰衣草和佛手柑的核心成分。',fg:'三級醇，–OH 接在帶乙烯基的碳上。和橙花醇分子式相同，–OH 換了位置，氣味就從玫瑰變成薰衣草。'},
+  {id:'sc-a3',n:'苯乙醇',f:'C8H10O',a:'O C C C C C C C C',b:'0-1 1-2 2-3 3=4 4-5 5=6 6-7 7=8 8-3',alt:['0-1 1-2 2-3 3-4 4=5 5-6 6=7 7-8 8=3'],
+   hint:'苯環接 –CH₂–CH₂–OH',
+   desc:'玫瑰最核心的香氣。',fg:'苯環加上兩個碳的一級醇，結構很簡單。'},
+  {id:'sc-b12',n:'庚酸乙酯',f:'C9H18O2',a:'C C C C C C C O O C C',b:'0-1 1-2 2-3 3-4 4-5 5-6 6=7 6-8 8-9 9-10',
+   hint:'CH₃–(CH₂)₅–C(=O)–O–CH₂–CH₃',
+   desc:'葡萄、白蘭地般的熟成果香。',fg:'庚酸和乙醇縮合成的酯（–COO–）。'},
+  {id:'sc-b19',n:'δ-十一內酯',f:'C11H20O2',a:'C C C C C C C C C C C O O',b:'0-1 1-2 2-3 3-4 4-5 5-6 6-7 7-8 8-9 9-10 10=11 10-12 12-6',
+   hint:'六員環：1 個 O 加 5 個 C，O 旁邊一個 C 是 C=O，另一個 C 接一條 6 個碳的鏈',
+   desc:'奶油般的桃子與椰子香。',fg:'六員環的內酯（環狀酯），帶一條己基側鏈。'},
+  {id:'sc-b24',n:'水楊酸丁酯',f:'C11H14O3',a:'C C C C O C O C C C C C C O',b:'0-1 1-2 2-3 3-4 4-5 5=6 5-7 7=8 8-9 9=10 10-11 11=12 12-7 12-13',alt:['0-1 1-2 2-3 3-4 4-5 5=6 5-7 7-8 8=9 9-10 10=11 11-12 12=7 12-13'],
+   hint:'苯環上相鄰的兩個 C，一個接 –OH，一個接 –C(=O)–O–(CH₂)₃–CH₃',
+   desc:'溫和的甜香，帶草本與香脂感。',fg:'鄰位的酚羥基與丁酯基。丁基換成甲基就是冬青油（水楊酸甲酯）。'},
+  {id:'sc-b22',n:'α-紫羅蘭酮',f:'C13H20O',a:'C C C C C C C C C C C C C O',b:'0-1 1=2 2-3 3-4 4-5 5-6 5-7 5-8 8-1 8-9 9=10 10-11 11-12 11=13',
+   hint:'六員碳環：一個 C 接兩個 –CH₃，旁邊的 C 接 –CH=CH–C(=O)–CH₃，再旁邊是環內的 C(–CH₃)=CH',
+   desc:'紫羅蘭花香，帶粉感與木質感。',fg:'環上三個甲基，加一條與雙鍵共軛的酮側鏈。環內雙鍵的位置決定是 α 還是 β 型。'},
+  {id:'sc-c10',n:'苯乙酸乙酯',f:'C10H12O2',a:'C C O C O C C C C C C C',b:'0-1 1-2 2-3 3=4 3-5 5-6 6=7 7-8 8=9 9-10 10=11 11-6',alt:['0-1 1-2 2-3 3=4 3-5 5-6 6-7 7=8 8-9 9=10 10-11 11=6'],
+   hint:'苯環接 –CH₂–C(=O)–O–CH₂–CH₃',
+   desc:'蜂蜜般的甜香。',fg:'苯乙酸和乙醇形成的酯：Ph–CH₂–COO–Et。'},
+  {id:'sc-a28',n:'二氫茉莉酮酸甲酯',f:'C13H22O3',a:'C C C C C C C C C O O C C C C O',b:'0-1 1-2 2-3 3-4 4-5 5-6 6-7 7-8 8=9 8-10 10-11 6-12 12-13 13-14 14-5 14=15',
+   hint:'五員碳環：一個 C 是 C=O，旁邊的 C 接一條 5 個碳的鏈，再旁邊的 C 接 –CH₂–C(=O)–O–CH₃',
+   desc:'透明、輕盈的茉莉花香（Hedione）。',fg:'五員環酮加上甲酯側鏈與戊基。'},
+  {id:'sc-c15',n:'茶香酮',f:'C13H22O',a:'C C C C C O C C C C C C C C',b:'0-1 1-2 2-3 3-4 4-5 5-1 4-6 6-7 6=8 8-9 9-10 10-11 11-4 11-12 11-13',
+   hint:'兩個環共用一個 C：五員環（1 個 O）＋六員碳環；六員環裡有一組 C(–CH₃)=CH，另一邊的 C 接兩個 –CH₃',
+   desc:'紅茶、黑醋栗般的香氣。',fg:'螺環醚，兩個環共用一個碳原子。名字有「酮」，結構上卻沒有 C=O。'}
+];
+/* 嗅覺練習日誌的分子代碼 → 這裡的分子 id（C3 愈創木酚本來就是關卡） */
+const SCENT_ALIAS={c3:'guaiacol'};
+const NCAMP=LEVELS.length;
+for(const lv of SCENT){
+  const t=buildTarget(lv),tsigs=[sig(t.atoms,t.bonds)];
+  for(const b of lv.alt||[]){const u=buildTarget({a:lv.a,b});tsigs.push(sig(u.atoms,u.bonds));}
+  const hv=t.atoms.filter(a=>a.e!=='H').length,n=t.atoms.length;
+  LEVELS.push(Object.assign(lv,{x:true,ci:5,li:0,autoH:true,adv:true,fact:lv.desc+lv.fg,target:t,tsig:tsigs[0],tsigs,need:countEl(t.atoms),d3:t.bonds.length>=n||hv>=6,
+    base:100+20*n,par:15+7*hv}));
+}
 /* 計分：基本分看分子大小；在標準時間內完成加 50%，超過 3 倍標準時間就沒有加成；看過分子式 ×0.85，看過接法 ×0.7 */
 function scoreOf(lv,sec,hint){
   const tf=Math.max(0,Math.min(1,1-(sec-lv.par)/(2*lv.par)));
   return{s:Math.round(lv.base*(1+.5*tf)*[1,.85,.7][+hint||0]),st:1+(hint?0:1)+(sec<=lv.par?1:0)};
 }
-function stats(p){let s=0,st=0,n=0;for(const l of LEVELS){const b=p.best[l.id];if(b){s+=b.s;st+=b.st;n++;}}return{s,st,n};}
+function stats(p){let s=0,st=0,n=0;for(const l of LEVELS){if(l.x)continue;const b=p.best[l.id];if(b){s+=b.s;st+=b.st;n++;}}return{s,st,n};}
 const chDone=(p,ci)=>CHAPTERS[ci].levels.every(l=>p.best[l.id]);
 const TITLES=[
   {n:'實驗室新生',d:'取好名字，開始遊戲',ok:()=>true},
@@ -1044,7 +1099,7 @@ const TITLES=[
   {n:'咖啡因博士',d:'完成「咖啡因家族」全部關卡',ok:p=>chDone(p,6)},
   {n:'大分子建築師',d:'完成「大分子挑戰」全部關卡',ok:p=>chDone(p,7)},
   {n:'三星收藏家',d:'累積 100 顆星',ok:(p,s)=>s.st>=100},
-  {n:'分子大師',d:'全部關卡都拿到三星',ok:(p,s)=>s.st>=LEVELS.length*3}
+  {n:'分子大師',d:'全部關卡都拿到三星',ok:(p,s)=>s.st>=NCAMP*3}
 ];
 function titleIdx(p){const s=stats(p);let t=0;TITLES.forEach((x,i)=>{if(x.ok(p,s))t=i;});return t;}
 /* 4 碼密碼只存雜湊，用來防止選錯人，不是真正的保密 */
@@ -1548,7 +1603,7 @@ function win(){
     if(att.hint)notes.push(att.hint>1?'看過接法，分數 ×0.7':'看過分子式，分數 ×0.85');
     const t1=titleIdx(p);if(t1>t0)notes.unshift(`獲得稱號「${TITLES[t1].n}」`);
     if(!ch0&&chDone(p,lv.ci)){notes.unshift(`「${STORY.ch[lv.ci].place}」探索完成`);chapClear=true;}
-    if(stats(p).n===LEVELS.length&&!(p.seen&&p.seen.end))pendingEnd=true;
+    if(stats(p).n===NCAMP&&!(p.seen&&p.seen.end))pendingEnd=true;
     got.hidden=false;got.textContent=notes.join('　·　');
   }
   SFX(typeof chapClear!=='undefined'&&chapClear?'fanfare':'win');
@@ -1562,7 +1617,7 @@ function win(){
     const t=performance.now();fx.push({x:cx,y:cy,t},{x:cx,y:cy,t:t+180},{x:cx,y:cy,t:t+360});
   }
   $('winName').textContent=lv.n;$('winFormula').innerHTML=fHtml(lv.f);$('winFact').textContent=lv.fact;
-  $('btnNext').textContent=st.lvl+1<LEVELS.length?(tut.on?'下一關教學':'下一關'):'全部完成，回關卡表';
+  $('btnNext').textContent=st.lvl+1<NCAMP?(tut.on?'下一關教學':'下一關'):'全部完成，回關卡表';
   setTimeout(()=>{if(st.won){$('win').hidden=false;if(lv.d3&&!view3)setView3(true);renderCoach();kick();}},reduced?0:650);
 }
 function goLevel(i,keep){
@@ -1998,7 +2053,7 @@ $('btnTut').addEventListener('click',()=>setTut(!tut.on));
 $('btn3d').addEventListener('click',()=>{pref3=!view3;try{localStorage.setItem('bskit-3d',pref3?'1':'0');}catch(e){}setView3(pref3);});
 $('btnBack').addEventListener('click',tutBack);
 $('btnNext').addEventListener('click',()=>{
-  const go=()=>{if(st.lvl+1<LEVELS.length)goLevel(st.lvl+1);else{$('win').hidden=true;openLevels();}};
+  const go=()=>{if(st.lvl+1<NCAMP)goLevel(st.lvl+1);else{$('win').hidden=true;openLevels();}};
   const p=player();
   if(pendingEnd&&p){
     pendingEnd=false;$('win').hidden=true;
@@ -2013,7 +2068,7 @@ function renderMe(){
   setTimeout(renderSync,0);
   const s=stats(p);
   $('me').innerHTML=`<div class="who"><b>${esc(p.name)}</b><span class="badge">${TITLES[titleIdx(p)].n}</span></div>
-    <div class="nums"><span><b>${s.s}</b>分</span><span><b>${s.st}</b>顆星</span><span><b>${s.n}</b>/ ${LEVELS.length} 關</span></div>
+    <div class="nums"><span><b>${s.s}</b>分</span><span><b>${s.st}</b>顆星</span><span><b>${s.n}</b>/ ${NCAMP} 關</span></div>
     <p class="syncnote" data-sync></p>
     <div class="acts"><button class="tool" type="button" data-open="board">排行榜</button><button class="tool" type="button" data-open="titles">稱號</button><button class="tool" type="button" data-open="journal">探險日誌</button><button class="tool" type="button" data-open="who">切換玩家</button><button class="tool" type="button" data-open="setpin">${p.ph?'更改密碼':'設定密碼'}</button></div>`;
 }
@@ -2022,7 +2077,7 @@ function openLevels(keepTab){
   if(!keepTab)tab=level().adv?'adv':'basic';
   renderMe();
   for(const [id,k] of [['tabBasic','basic'],['tabAdv','adv']]){
-    const ls=LEVELS.filter(l=>(k==='adv')===l.adv);
+    const ls=LEVELS.filter(l=>!l.x&&(k==='adv')===l.adv);
     $(id).setAttribute('aria-pressed',tab===k);
     $(id).innerHTML=(k==='adv'?'進階':'基礎')+`<small>${ls.filter(l=>best(l.id)).length} / ${ls.length}</small>`;
   }
@@ -2045,11 +2100,18 @@ $('tabAdv').addEventListener('click',()=>{tab='adv';openLevels(true);});
 let dexTab='basic';
 function openDex(keepTab){
   if(!keepTab)dexTab=level().adv?'adv':'basic';
-  for(const [id,k] of [['dexBasic','basic'],['dexAdv','adv']]){
+  if(!keepTab&&level().x)dexTab='scent';
+  for(const [id,k] of [['dexBasic','basic'],['dexAdv','adv'],['dexScent','scent']]){
     $(id).setAttribute('aria-pressed',dexTab===k);
-    $(id).innerHTML=(k==='adv'?'進階':'基礎')+`<small>${LEVELS.filter(l=>(k==='adv')===l.adv).length} 種</small>`;
+    $(id).innerHTML=({basic:'基礎',adv:'進階',scent:'香氣'})[k]+`<small>${k==='scent'?SCENT.length+1:LEVELS.filter(l=>!l.x&&(k==='adv')===l.adv).length} 種</small>`;
   }
-  $('dexExit').hidden=!freeOn;$('dexRand').parentNode.style.gridTemplateColumns=freeOn?'1fr 1fr':'1fr';
+  $('dexExit').hidden=!freeOn||EMBED;$('dexRand').parentNode.style.gridTemplateColumns=freeOn?'1fr 1fr':'1fr';
+  const lvBtn=l=>{const i=LEVELS.indexOf(l);return `<button class="lv ${freeOn&&i===st.lvl?'cur':''}" type="button" data-i="${i}"><span class="f">${fHtml(l.f)}</span><span class="n">${l.n}</span><span class="x">${l.target.atoms.length} 顆原子</span></button>`;};
+  if(dexTab==='scent'){
+    $('dexList').innerHTML=`<div class="chap"><h3><span>嗅覺練習日誌<small>香水與香氣材料裡的單體分子</small></span><b>${SCENT.length+1} 種</b></h3><div class="grid">`+
+      [...SCENT,LEVELS.find(l=>l.id==='guaiacol')].map(lvBtn).join('')+'</div></div>';
+    $('dex').hidden=false;return;
+  }
   $('dexList').innerHTML=CHAPTERS.map((ch,ci)=>{
     if((dexTab==='adv')!==!!ch.adv)return'';
     return `<div class="chap"><h3><span>${STORY.ch[ci].place}<small>${ch.title}</small></span><b>${ch.levels.length} 種</b></h3><div class="grid">`+
@@ -2084,8 +2146,9 @@ function freeWin(){
 $('dexList').addEventListener('click',ev=>{const b=ev.target.closest('.lv');if(b)enterFree(+b.dataset.i);});
 $('dexBasic').addEventListener('click',()=>{dexTab='basic';openDex(true);});
 $('dexAdv').addEventListener('click',()=>{dexTab='adv';openDex(true);});
+$('dexScent').addEventListener('click',()=>{dexTab='scent';openDex(true);});
 $('dexClose').addEventListener('click',()=>{$('dex').hidden=true;});
-$('dexRand').addEventListener('click',()=>{const ls=LEVELS.map((l,i)=>i).filter(i=>(dexTab==='adv')===LEVELS[i].adv&&!(freeOn&&i===st.lvl));enterFree(ls[Math.floor(Math.random()*ls.length)]);});
+$('dexRand').addEventListener('click',()=>{const ls=LEVELS.map((l,i)=>i).filter(i=>(dexTab==='scent'?(LEVELS[i].x||LEVELS[i].id==='guaiacol'):!LEVELS[i].x&&(dexTab==='adv')===LEVELS[i].adv)&&!(freeOn&&i===st.lvl));enterFree(ls[Math.floor(Math.random()*ls.length)]);});
 $('dexExit').addEventListener('click',exitFree);
 $('btnFree').addEventListener('click',()=>openDex());
 
@@ -2440,6 +2503,11 @@ function loreOpen(on){
   const el=$('lore');
   if(on){
     const lv=level(),b=best(lv.id)||st.won;
+    if(lv.x){
+      $('loEye').textContent='香氣分子';$('loName').textContent=lv.n;
+      $('loBody').innerHTML=`<h3>聞起來</h3><p>${esc(lv.desc)}</p><h3>結構重點</h3><p>${esc(lv.fg)}</p>`;
+      el.scrollTop=0;el.hidden=false;$('btnLore').setAttribute('aria-pressed',true);return;
+    }
     $('loEye').textContent=`STAGE ${lv.ci+1}-${lv.li+1}`;
     $('loName').textContent=lv.n;
     $('loBody').innerHTML=`<h3>小鍵的線索</h3><p>${esc(STORY.lv[lv.id][0])}</p><h3>背景故事</h3><p>${esc(STORY.bg[lv.id])}</p><h3>生活中的應用</h3><p>${esc(STORY.use[lv.id])}</p>`+
@@ -2744,7 +2812,7 @@ function titleWho(){
 }
 function showTitle(){
   titleOn=true;$('title').hidden=false;titleWho();
-  $('tStats').innerHTML=`<li><b>${LEVELS.length}</b>關</li><li><b>${ORDER.length}</b>種原子</li><li><b>${TITLES.length}</b>個稱號</li>`;
+  $('tStats').innerHTML=`<li><b>${NCAMP}</b>關</li><li><b>${ORDER.length}</b>種原子</li><li><b>${TITLES.length}</b>個稱號</li>`;
   tT0=performance.now();if(!tRaf)tRaf=requestAnimationFrame(titleFrame);
 }
 function hideTitle(){titleOn=false;$('title').hidden=true;kick(90);showTimer();storyFlow();}
@@ -2809,8 +2877,19 @@ function resize(){
 new ResizeObserver(resize).observe($('stage'));
 
 /* ---------- 啟動 ---------- */
+/* 網址帶 ?mol=分子代碼（嗅覺練習日誌用）：直接進自由模式組那個分子；embed=1 時是被嵌在別的 App 裡 */
+const QS=new URLSearchParams(location.search),EMBED=QS.get('embed')==='1';
+function molFromQS(){
+  const m=(QS.get('mol')||'').trim();if(!m)return -1;
+  const id=SCENT_ALIAS[m]||(LEVELS.some(l=>l.id===m)?m:'sc-'+m);
+  return LEVELS.findIndex(l=>l.id===id);
+}
 function start(data){
   load();
+  const qi=molFromQS();
+  if(EMBED&&$('btnTitle'))$('btnTitle').hidden=true;
+  if(qi>=0){resize();view3=!pref3;goLevel(lastLvl);enterFree(qi);setTimeout(()=>syncAll(),400);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>kick());return;}
+  if(data&&typeof data.lvl==='number'&&data.lvl>=NCAMP)data=null;
   resize();
   view3=!pref3;
   if(data&&typeof data.lvl==='number'&&Array.isArray(data.atoms)){
