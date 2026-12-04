@@ -313,7 +313,7 @@
 .rm-city{fill:#f3efe6;stroke:#1d2a2f;stroke-width:1}.rm-t{font-size:10px;fill:#f3efe6;paint-order:stroke;stroke:#1d2a2f;stroke-width:3px}.rm-t2{font-size:9px;fill:#c9d6cd;paint-order:stroke;stroke:#1d2a2f;stroke-width:3px}.rm-o{fill:#c9a24a;stroke:#1d2a2f;stroke-width:1}
 .rm-pin{fill:#f2b33d;stroke:#fff;stroke-width:1.5}.rm-ping{fill:none;stroke:#f2b33d;stroke-width:1.5;opacity:.7}.rm-tp{font-size:12px;font-weight:800;fill:#f2d48a;paint-order:stroke;stroke:#1d2a2f;stroke-width:3.5px}.rm-sc{fill:#f3efe6}
 .ivpics{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ivpics>div{position:relative;width:88px;height:88px}.ivpics img{width:100%;height:100%;object-fit:cover;border-radius:10px;cursor:zoom-in}.ivpics>div button{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:14px;line-height:1}.ivadd{width:88px;height:88px;border:2px dashed var(--line);border-radius:10px;background:none;color:var(--muted);font:inherit;font-size:12.5px}
-.zmap{position:relative}.zmap svg{touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}.zbtn{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:4px}.zbtn button{width:30px;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(20,28,32,.72);color:#fff;font-size:16px;line-height:1;padding:0}
+.zmap{position:relative}.zmap svg{touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}.zbtn{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:4px}.zbtn button{width:36px;height:36px;font-weight:700;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(20,28,32,.72);color:#fff;font-size:16px;line-height:1;padding:0}
 .zmap+.sub,.rmap .sub{margin-top:4px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -3371,11 +3371,22 @@ function zvb(s){if(!s.dataset.vb0)s.dataset.vb0=s.getAttribute('viewBox');return
 function zset(s,x,y,w,h){const {o}=zvb(s);w=Math.max(o[2]/10,Math.min(o[2],w));h=w*o[3]/o[2];x=Math.max(o[0],Math.min(o[0]+o[2]-w,x));y=Math.max(o[1],Math.min(o[1]+o[3]-h,y));s.setAttribute('viewBox',`${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}`);s.style.touchAction=w<o[2]-.01?'none':''}
 function zoomAt(s,f,fx=.5,fy=.5){const {o,v}=zvb(s);if(!f){s.setAttribute('viewBox',o.join(' '));s.style.touchAction='';return}const w=v[2]/f,h=v[3]/f;zset(s,v[0]+(v[2]-w)*fx,v[1]+(v[3]-h)*fy,w,h)}
 let ZG=null;
-document.addEventListener('pointerdown',ev=>{const s=ev.target.closest('.zmap svg');if(!s)return;ZG=ZG&&ZG.s===s?ZG:{s,p:new Map()};ZG.p.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});try{s.setPointerCapture(ev.pointerId)}catch(e){}});
+document.addEventListener('pointerdown',ev=>{const s=ev.target.closest('.zmap svg');if(!s||ev.pointerType==='touch')return;ZG=ZG&&ZG.s===s?ZG:{s,p:new Map()};ZG.p.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});try{s.setPointerCapture(ev.pointerId)}catch(e){}});
 document.addEventListener('pointermove',ev=>{if(!ZG||!ZG.p.has(ev.pointerId))return;const s=ZG.s,r=s.getBoundingClientRect(),prev=[...ZG.p.values()].map(q=>({...q}));ZG.p.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});const cur=[...ZG.p.values()],{v}=zvb(s),k=v[2]/r.width;ev.preventDefault();
   if(cur.length===1){const d=prev[0];zset(s,v[0]-(cur[0].x-d.x)*k,v[1]-(cur[0].y-d.y)*k,v[2],v[3])}
   else if(cur.length>=2){const dist=a=>Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),d0=dist(prev),d1=dist(cur);if(d0>0){const mx=((cur[0].x+cur[1].x)/2-r.left)/r.width,my=((cur[0].y+cur[1].y)/2-r.top)/r.height;zoomAt(s,d1/d0,mx,my)}}},{passive:false});
 const zend=ev=>{if(ZG){ZG.p.delete(ev.pointerId);if(!ZG.p.size)ZG=null}};document.addEventListener('pointerup',zend);document.addEventListener('pointercancel',zend);
+
+/* 手機（含 iOS）：用 touch 事件處理雙指縮放與拖曳，避免被頁面捲動或整頁縮放吃掉 */
+let ZT=null;const tpts=e=>[...e.touches].map(t=>({x:t.clientX,y:t.clientY}));
+document.addEventListener('touchstart',ev=>{const s=ev.target.closest&&ev.target.closest('.zmap svg');if(!s){ZT=null;return}ZT={s,p:tpts(ev),t:Date.now()};if(ev.touches.length>1)ev.preventDefault()},{passive:false});
+document.addEventListener('touchmove',ev=>{if(!ZT)return;const s=ZT.s,cur=tpts(ev),prev=ZT.p,{o,v}=zvb(s),zoomed=v[2]<o[2]-.01;
+  if(cur.length>=2&&prev.length>=2){ev.preventDefault();const r=s.getBoundingClientRect(),d0=Math.hypot(prev[0].x-prev[1].x,prev[0].y-prev[1].y),d1=Math.hypot(cur[0].x-cur[1].x,cur[0].y-cur[1].y);
+    const mx=(cur[0].x+cur[1].x)/2,my=(cur[0].y+cur[1].y)/2,px=(prev[0].x+prev[1].x)/2,py=(prev[0].y+prev[1].y)/2;if(d0>0)zoomAt(s,d1/d0,(mx-r.left)/r.width,(my-r.top)/r.height);const w=zvb(s).v,k=w[2]/r.width;zset(s,w[0]-(mx-px)*k,w[1]-(my-py)*k,w[2],w[3])}
+  else if(cur.length===1&&prev.length===1&&zoomed){ev.preventDefault();const r=s.getBoundingClientRect(),k=v[2]/r.width;zset(s,v[0]-(cur[0].x-prev[0].x)*k,v[1]-(cur[0].y-prev[0].y)*k,v[2],v[3])}
+  ZT.p=cur},{passive:false});
+let ZLAST=null;document.addEventListener('touchend',ev=>{if(!ZT)return;if(ev.touches.length){ZT.p=tpts(ev);return}const s=ZT.s;if(ZT.p.length===1&&Date.now()-ZT.t<250){if(ZLAST&&ZLAST.s===s&&Date.now()-ZLAST.t<320){const r=s.getBoundingClientRect(),q=ZT.p[0],{o,v}=zvb(s);v[2]<o[2]-.01?zoomAt(s,0):zoomAt(s,2.2,(q.x-r.left)/r.width,(q.y-r.top)/r.height);ZLAST=null}else ZLAST={s,t:Date.now()}}ZT=null});
+document.addEventListener('gesturestart',ev=>{if(ev.target.closest&&ev.target.closest('.zmap'))ev.preventDefault()},{passive:false});
 document.addEventListener('wheel',ev=>{const s=ev.target.closest('.zmap svg');if(!s)return;ev.preventDefault();const r=s.getBoundingClientRect();zoomAt(s,ev.deltaY<0?1.2:1/1.2,(ev.clientX-r.left)/r.width,(ev.clientY-r.top)/r.height)},{passive:false});
 /* ---------- 產區地圖（參考嘆息之谷：區界、城鎮、產地圖釘） ---------- */
 const RPIN=[[/wate|花蝶|罕貝拉|hambel/i,'Wate 花蝶',38.49,5.92,'eth'],[/gotiti|果丁丁/i,'果丁丁',38.25,5.9,'eth'],[/chelbesa/i,'Chelbesa',38.20,6.0,'eth'],[/idido/i,'Idido',38.24,6.22,'eth'],[/beloya/i,'Beloya',38.13,6.1,'eth'],
