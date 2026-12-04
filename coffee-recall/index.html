@@ -111,6 +111,9 @@ h2{font-size:15px;margin:20px 0 8px;color:var(--mute);font-weight:600}
 .tw-pick{font-size:13px;color:var(--mute);text-align:right}
 .tw-end{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
 .tw-end ul{padding-left:18px;margin:8px 0}.tw-end li{margin:6px 0}.tw-end small{display:block;color:var(--mute)}
+.cs-h{font-size:19px;font-weight:700;margin:6px 0 2px}.cs-n{font-size:13px;color:var(--mute);margin-bottom:10px}
+.cs-t td{font-size:12.5px;line-height:1.5}.cs-t td:first-child{white-space:normal;width:auto;color:var(--ink);font-weight:600}
+.cs-ok{color:var(--ok);font-weight:700}.cs-lock{color:var(--mute);font-size:12px}
 @keyframes twf{from{opacity:.3;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes twb{50%{opacity:.2}}
 @keyframes twin{from{transform:translateY(6px);opacity:0}}
@@ -209,7 +212,7 @@ function newLeft(){return Math.max(0,ST.newPerDay-(ST.newDone[today()]||0))}
 function buildSession(){
  const on=CARDS.filter(c=>ST.decks[c.deck]);
  const due=on.filter(isDue).sort((a,b)=>ST.cards[a.id].due-ST.cards[b.id].due).slice(0,30);
- let fresh=on.filter(isNew);
+ let fresh=on.filter(c=>isNew(c)&&unlocked(c));
  // 依牌組輪流挑新卡，菜單牌組優先
  const by={};fresh.forEach(c=>(by[c.deck]=by[c.deck]||[]).push(c));
  const order=DECKS.map(d=>d.id).filter(id=>by[id]);const pick=[];let n=newLeft();
@@ -226,15 +229,16 @@ function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clea
 function home(){
  S=null;
  const on=CARDS.filter(c=>ST.decks[c.deck]);
- const due=on.filter(isDue).length,nl=Math.min(newLeft(),on.filter(isNew).length);
+ const due=on.filter(isDue).length,nl=Math.min(newLeft(),on.filter(c=>isNew(c)&&unlocked(c)).length),locked=on.filter(c=>isNew(c)&&!unlocked(c)).length;
  const total=due+nl;
  $("#app").innerHTML=`
  <header><h1>咖啡記憶卡<small>豆子 × 器材，每天背一點・v${VER}</small></h1><div style="display:flex;gap:6px"><button class="icon" data-act="share">🔗 分享</button><button class="icon" data-act="backup">☁ 備份</button></div></header>
  <div class="hero">
   <div class="row"><div><div class="n">${total}</div><div class="lab">今日待背</div></div><div><div class="n" style="font-size:26px">${due}</div><div class="lab">複習</div></div><div><div class="n" style="font-size:26px">${nl}</div><div class="lab">新卡</div></div><div style="margin-left:auto;text-align:right"><div class="n" style="font-size:26px">🔥${streak()}</div><div class="lab">連續天數</div></div></div>
   <button class="go" data-act="start" ${total?"":"disabled"}>${total?"開始今天的複習":"今天都背完了 ☕"}</button>
-  <div class="sub">${total?"答錯的卡會在這一輪最後再出一次，明天也會再出現":"明天再來，或在下面多開一點新卡"}</div>
+  <div class="sub">${total?"答錯的卡會在這一輪最後再出一次，明天也會再出現":locked&&!nl?"新卡都還鎖著：先到下面上一課，理解後再背":"明天再來，或在下面多開一點新卡"}</div>
  </div>
+ ${courseHome()}
  ${teachHome()}
  <h2>牌組</h2>
  ${DECKS.map(d=>{const cs=CARDS.filter(c=>c.deck===d.id);const learned=cs.filter(c=>ST.cards[c.id]).length;const mast=cs.filter(c=>ST.cards[c.id]&&ST.cards[c.id].box>=3).length;
@@ -294,6 +298,8 @@ function done(){
 document.addEventListener("click",e=>{
  const b=e.target.closest("[data-act]");if(!b)return;const a=b.dataset.act,v=b.dataset.v;
  if(a==="start")start();
+ else if(a==="course")courseStart(v);
+ else if(a==="cpractice"){const u=UNITS.find(x=>x.id===v);const cs=u?unitCards(u):[];if(cs.length)practice(cs.slice().sort(()=>Math.random()-.5).slice(0,12))}
  else if(a==="teach")teachStart(teachList().slice(0,TEACH_N));
  else if(a==="teachone"){const c=CARDS.find(x=>x.id===v);if(c)teachStart([c])}
  else if(a==="teachwrong")teachStart([...new Map(S.wrong.map(c=>[c.id,c])).values()].slice(0,8));
@@ -314,7 +320,7 @@ $("#close").onclick=()=>$("#sheet").classList.remove("on");
 $("#cp").onclick=()=>navigator.clipboard.writeText($("#code").value).then(()=>toast("已複製備份碼"),()=>toast("請長按文字框手動複製"));
 $("#im").onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($("#code").value.trim()))));if(!o.cards)throw 0;Object.assign(ST,o);save();$("#sheet").classList.remove("on");home();toast("已匯入進度")}catch(e){toast("備份碼格式不對")}};
 /* ---------- 🎓 導覽模式：阿焙老師講解常錯的卡 ---------- */
-const VER="1.3";
+const VER="1.4";
 const TEACH_N=5;
 const ENT={menu:MENU,origin:D.origins,var:D.vars,farm:D.farms,proc:D.procs,gear:D.gear,prin:D.prin};
 const nmOf=o=>o?(o.zh||o.n||o.h||""):"";
@@ -446,6 +452,7 @@ function teachStep(){
  if(TS.i>=TS.L.length){teachEnd();return}
  const L=TS.L[TS.i++];teachProg();
  if(L.info){teachInfo(L.info);teachStep();return}
+ if(L.html){const el=$("#twInfo");el.innerHTML=L.html;el.scrollTop=0;el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash");$("#twCards").innerHTML="";teachStep();return}
  if(L.card){$("#twCards").innerHTML=`<div class="tw-card"><b>${esc(L.card.t)}</b>${L.card.l.map(x=>`<div>${esc(x)}</div>`).join("")}</div>`;teachStep();return}
  if(L.q){teachType(L.q[0],L.q[1]);TS.choice=L;return}
  teachType(L[0],L[1]);
@@ -458,6 +465,7 @@ function teachTap(){
 function teachOpt(j){const L=TS.choice;if(!L)return;TS.choice=null;const op=L.o[j];$("#twOpts").innerHTML=`<div class="tw-pick">你選了：${esc(op[0])}</div>`;teachType("T",op[1])}
 function teachSkip(){const nx=TS.starts.find(x=>x>=TS.i);TS.choice=null;TS.pend=null;clearInterval(TS.tm);TS.typing=0;TS.i=nx===undefined?TS.L.length:nx;teachStep()}
 function teachEnd(){
+ if(TS.course){courseEnd();return}
  const t=today();TS.cards.forEach(c=>{if(ST.cards[c.id])ST.cards[c.id].lt=t});save();
  $("#twProg").style.width="100%";
  $("#twDlg").outerHTML=`<div class="tw-end"><b>🎓 今天的重點</b><ul>${TS.cards.map(c=>{const k=keyPts(c.deck,c.ref,null).filter(Boolean)[0];return `<li><b>${esc(c.answer)}</b>${k?`<small>${esc(k)}</small>`:""}</li>`}).join("")}</ul>
@@ -467,6 +475,239 @@ function teachEnd(){
 function practice(cards){S={q:cards.slice().sort(()=>Math.random()-.5),i:0,right:0,wrong:[],answered:false,retry:new Set(),practice:true};card()}
 document.addEventListener("click",e=>{if(!$("#tw"))return;if(e.target.closest("button,a,.tw-end,table"))return;teachTap()});
 let lastT=0;document.addEventListener("touchend",e=>{const n=Date.now();if(n-lastT<300)e.preventDefault();lastT=n},{passive:false});
+/* ---------- 📚 課程：先理解，再背卡（v1.4） ---------- */
+const tbl=(head,rows)=>`<table class="ti-cmp cs-t"><tr>${head.map(h=>`<th>${esc(h)}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</table>`;
+const box=(t,html)=>`<div class="ti-hd"><span class="tag">📚 ${esc(t)}</span></div>${html}`;
+const FARMG={"巴拿馬":"pa","哥倫比亞":"co","衣索比亞":"af","肯亞":"af","盧安達":"af","蒲隆地":"af","台灣":"tw"};
+function cherrySvg(){
+ const L=[["#c0392b","外果皮"],["#e8836f","果肉"],["#f3c7a0","果膠"],["#efe2c4","羊皮層"],["#f7f1e6","銀皮"],["#9ab27a","種子（生豆）"]];
+ const r=[46,38,31,25,21,16];
+ return `<svg viewBox="0 0 230 100" style="width:100%;max-width:340px;display:block;margin:6px auto">${L.map((l,i)=>`<circle cx="50" cy="50" r="${r[i]}" fill="${l[0]}" stroke="#5a3d2b" stroke-width=".6"/>`).join("")}${L.map((l,i)=>`<line x1="${50+r[i]-3}" y1="50" x2="112" y2="${10+i*16}" stroke="#7a6a5c" stroke-width=".5"/><text x="116" y="${13+i*16}" font-size="10" fill="#2b2119">${l[1]}</text>`).join("")}</svg>`;
+}
+const UNITS=[
+ {id:"basic",em:"☕",title:"入門：咖啡的味道從哪來",n:"先建立地圖：產地、品種、處理法、器材各管什麼",
+  sel:()=>false,
+  L:[["T","在背任何名字之前，先搞懂一杯咖啡的味道是怎麼來的。"],
+   {html:box("風味的四層來源",tbl(["層次","決定什麼","例子"],[["產地／風土","海拔、氣溫、雨量、土壤 → 果實熟得多慢、酸甜多少","海拔越高、熟得越慢，酸質越細緻"],["品種","基因：香氣的潛力、豆形、產量、抗病","藝伎的茉莉花香、SL28 的黑醋栗酸"],["處理法","果實怎麼變成生豆：留下多少果肉、怎麼發酵","日曬多莓果酒香，水洗乾淨明亮"],["烘焙與沖煮","把潛力表現出來：焦糖化、萃取多少","磨豆機、濾杯、水溫、時間"]]))},
+   ["T","你可以把它想成：產地和品種是「食材」，處理法是「醃製」，烘焙和沖煮是「料理」。"],
+   ["S","所以風味相同不代表同一個產地？"],
+   ["T","對！花香可能來自衣索比亞，也可能來自巴拿馬的藝伎、甚至台灣。單看風味很難斷定，要搭配品種、處理法、海拔一起判斷。"],
+   ["T","所以這個 App 的卡片都會給你「能推理的線索」，課程就是在教你這些線索怎麼用。"],
+   {card:{t:"📌 記憶點",l:["產地＝風土（海拔是最大線索）","品種＝基因潛力","處理法＝留下多少果肉、怎麼發酵","器材＝把潛力萃取出來"]}},
+   ["T","接下來建議的順序：處理法 → 產地 → 品種 → 莊園 → 器材。每上完一課，那一課的卡才會進到新卡裡。"]]},
+ {id:"proc",em:"💧",title:"處理法：果實變生豆",n:"咖啡果實的構造，與六種處理法的差別",deck:"proc",
+  sel:c=>c.deck==="proc",
+  L:[["T","咖啡豆其實是一顆果實的種子。先看果實長什麼樣子。"],
+   {html:box("咖啡果實由外到內",cherrySvg())},
+   ["T","處理法要回答的問題就是：去掉種子外面的東西時，留下多少、怎麼發酵、怎麼乾燥。"],
+   {html:box("處理法光譜：留下越多果肉，越甜越濃",tbl(["處理法","乾燥時留下什麼","風味傾向"],[["水洗","全部去掉（發酵後洗掉果膠）","乾淨、明亮、最反映產地與品種"],["蜜處理","去皮，保留果膠","甜、稠，介於水洗與日曬"],["日曬","整顆果實帶皮曬","莓果、熱帶水果、酒香、厚"],["濕剝","趁濕就剝掉羊皮層再曬","草本、杉木、土壤、低酸厚重"],["厭氧／碳浸漬","密封缺氧發酵後再乾燥","熱帶水果、酒香、肉桂，辨識度高"],["共同發酵","和水果、香料等一起發酵","外來香氣（如水果、花）明顯"]]))},
+   ["S","蜜處理的「蜜」是加了蜂蜜嗎？"],
+   ["T","不是喔，是指果膠黏黏的、像蜂蜜。果膠留越多、乾得越慢，顏色越深，就有黃蜜、紅蜜、黑蜜。"],
+   ["T","濕剝是印尼的特產，因為太潮濕曬不乾，所以趁豆子還軟就剝殼，草本泥土味和深綠色生豆是它的招牌。"],
+   {card:{t:"📌 記憶點",l:["水洗＝乾淨明亮；日曬＝果香酒香","蜜處理＝留果膠，哥斯大黎加發揚光大","濕剝＝印尼，草本厚重","厭氧／共同發酵＝控制發酵，風味誇張"]}}],
+  qz:[["哪一種處理法是「去皮後保留果膠直接乾燥」？","蜜處理",["水洗","日曬","濕剝"],"蜜處理保留果膠，甜感與稠度介於水洗和日曬之間。"],
+      ["想喝最能反映產地與品種、乾淨明亮的咖啡，通常選？","水洗",["日曬","厭氧／碳浸漬","共同發酵"],"水洗把果肉果膠都去掉，風味最「透明」。"],
+      ["草本、杉木、低酸厚重，最可能是哪種處理？","濕剝",["蜜處理","水洗","日曬"],"濕剝是印尼蘇門答臘的傳統做法。"]]},
+ {id:"o-af",em:"🌍",title:"產地①：非洲",n:"衣索比亞、肯亞、盧安達：花香、強酸、紅茶",deck:"origin",
+  sel:c=>c.deck==="origin"&&c.ref&&c.ref.c==="非洲",grp:o=>o.c==="非洲",
+  L:[["T","非洲是咖啡的老家。阿拉比卡就是從衣索比亞的森林走出來的。"],
+   ["T","因為是原生地，衣索比亞有成千上萬的地方品種，所以花香、柑橘、莓果的變化最多。"],
+   ["T","肯亞則完全不同：用自己選育的 SL28、SL34，加上兩次發酵的肯亞式水洗，酸質又強又像黑醋栗、番茄。"],
+   ["T","盧安達以紅波旁為主，小農把果實送到水洗站，風味常是紅茶、紅蘋果，溫柔乾淨。"],
+   {table:1},
+   {card:{t:"📌 怎麼分",l:["原生種＋花香 → 衣索比亞","SL28／SL34＋強酸黑醋栗 → 肯亞","紅波旁＋紅茶紅蘋果 → 盧安達"]}}]},
+ {id:"o-am",em:"🌎",title:"產地②：中南美",n:"巴拿馬、哥倫比亞、巴西…看海拔與處理法",deck:"origin",
+  sel:c=>c.deck==="origin"&&c.ref&&c.ref.c==="中南美",grp:o=>o.c==="中南美",
+  L:[["T","中南美是精品咖啡的主力，品種多是鐵比卡、波旁後代，差別主要看海拔和處理法。"],
+   ["T","巴西海拔低（800–1,300 m）、地勢平坦、多做日曬，所以是堅果、巧克力、低酸，常拿來當義式配方的底。"],
+   ["T","哥斯大黎加把蜜處理發揚光大；瓜地馬拉有火山土，可可與煙燻感；哥倫比亞產區多、一年兩收，近年發酵實驗最熱。"],
+   ["T","巴拿馬因為 2004 年翡翠莊園的藝伎一戰成名，現在幾乎是藝伎的代名詞。牙買加藍山則是溫和的鐵比卡。"],
+   {table:1},
+   {card:{t:"📌 怎麼分",l:["海拔低＋日曬＋堅果巧克力 → 巴西","蜜處理 → 哥斯大黎加","藝伎＋茉莉佛手柑 → 巴拿馬","帕卡瑪拉＋可可 → 瓜地馬拉"]}}]},
+ {id:"o-ap",em:"🌏",title:"產地③：亞太",n:"印尼、葉門、台灣、夏威夷：特殊處理與緯度",deck:"origin",
+  sel:c=>c.deck==="origin"&&c.ref&&c.ref.c==="亞太",grp:o=>o.c==="亞太",
+  L:[["T","亞太這幾個產地，各自都有一個很好認的特徵。"],
+   ["T","印尼：濕剝。草本、杉木、香料、厚重低酸，一喝就知道。"],
+   ["T","葉門：咖啡貿易的起點，「摩卡」就是葉門的港口名。古老品種、傳統日曬，酒香、果乾、香料。"],
+   ["S","那台灣跟夏威夷的海拔怎麼都這麼低？"],
+   ["T","好問題！因為緯度高。台灣在北回歸線附近，夏威夷也在北緯 19–20 度，同樣的涼爽氣候在較低海拔就能達到。"],
+   {table:1},
+   {card:{t:"📌 怎麼分",l:["濕剝 → 印尼","古老品種＋傳統日曬 → 葉門","茶感＋各種處理都有 → 台灣","可娜鐵比卡、海拔最低 → 夏威夷"]}}]},
+ {id:"v-old",em:"🌱",title:"品種①：兩大古老品系",n:"鐵比卡與波旁，以及它們的突變種",deck:"var",
+  sel:c=>c.deck==="var"&&c.ref&&/鐵比卡系|波旁系/.test(c.ref.g),grp:v=>/鐵比卡系|波旁系/.test(v.g),
+  L:[["T","阿拉比卡本身是尤金諾伊狄絲和羅布斯塔天然雜交出來的物種。"],
+   ["T","它從衣索比亞傳到葉門，再分成兩條路：往爪哇的叫鐵比卡，往波旁島（留尼旺）的叫波旁。"],
+   ["T","後來各地發現的突變，就掛在這兩條線下面。"],
+   {card:{t:"🌳 家譜",l:["鐵比卡 → 象豆（巨型突變）","波旁 → 卡杜拉（矮種突變）","波旁 → 尖身波旁（低咖啡因突變）","波旁系選育 → SL28／SL34（肯亞）"]}},
+   {table:1},
+   ["T","分辨的關鍵：鐵比卡乾淨柔和、豆形長；波旁甜感圓潤、豆形圓；卡杜拉矮、高產；SL 系列是肯亞那種強烈酸質。"],
+   {card:{t:"📌 記憶點",l:["鐵比卡＝最古老、藍山與可娜","波旁＝留尼旺島、甜","卡杜拉＝波旁矮種、高產","SL＝Scott Laboratories，肯亞"]}}]},
+ {id:"v-mix",em:"🧬",title:"品種②：混種與其他物種",n:"為了抗病與產量的育種，以及阿拉比卡的親戚",deck:"var",
+  sel:c=>c.deck==="var"&&c.ref&&/混種|其他物種/.test(c.ref.g),grp:v=>/混種|其他物種/.test(v.g),
+  L:[["T","古老品種好喝，但產量低、容易得葉鏽病。所以人們開始做雜交育種。"],
+   {card:{t:"🌳 誰 × 誰",l:["卡杜艾＝新世界 × 卡杜拉","帕卡瑪拉＝帕卡斯 × 象豆（豆子超大）","卡蒂莫＝卡杜拉 × 提摩混種（有羅布斯塔基因）"]}},
+   ["T","卡蒂莫帶有羅布斯塔血統，所以抗病高產，但風味比較粗獷。"],
+   ["T","另外兩個「其他物種」是阿拉比卡的爸媽：羅布斯塔苦、咖啡因高；尤金諾伊狄絲甜、低酸、咖啡因低。"],
+   {table:1},
+   {card:{t:"📌 記憶點",l:["看到「×」就是混種，記住親本","抗病＝提摩／羅布斯塔血統","阿拉比卡＝尤金諾伊狄絲 × 羅布斯塔"]}}]},
+ {id:"v-eth",em:"🌸",title:"品種③：衣索比亞系與台灣",n:"藝伎、粉紅波旁、希爪…花香型新星",deck:"var",
+  sel:c=>c.deck==="var"&&c.ref&&/衣索比亞系|台灣育成/.test(c.ref.g),grp:v=>/衣索比亞系|台灣育成/.test(v.g),
+  L:[["T","近二十年最受矚目的品種，很多其實都來自衣索比亞的野生基因。"],
+   ["T","藝伎 1930 年代從衣索比亞 Gesha 森林採集，繞了半個地球到巴拿馬才爆紅。"],
+   ["S","粉紅波旁不是波旁嗎？"],
+   ["T","名字騙人！基因研究發現它比較接近衣索比亞原生種，所以才會有花香和明亮果酸。希爪也一樣，基因上接近衣索比亞。"],
+   ["T","台灣也有自己的故事：鄒築園發現的索恩娜是衣索比亞原生種，台農 1 號則是農試所自己育成的品種。"],
+   {table:1},
+   {card:{t:"📌 記憶點",l:["花香、明亮果酸 → 多半有衣索比亞血統","粉紅波旁、希爪：名字或來源不像，基因像衣索比亞","索恩娜＝鄒語「最好」"]}}]},
+ {id:"f-pa",em:"🇵🇦",title:"莊園①：巴拿馬",n:"巴魯火山兩側：波奎特與沃肯",deck:"farm",
+  sel:c=>c.deck==="farm"&&c.ref&&FARMG[c.ref.c]==="pa",grp:f=>FARMG[f.c]==="pa",
+  L:[["T","巴拿馬的精品莊園幾乎都在巴魯火山（Volcán Barú）旁邊。"],
+   ["T","火山東側是波奎特（Boquete），西側是沃肯（Volcán）。先記住每個莊園在哪一側，就好分很多。"],
+   ["T","每年的 Best of Panama 競賽與競標，就是這些莊園比拚藝伎的舞台。"],
+   {table:1},
+   {card:{t:"📌 怎麼分",l:["波奎特：翡翠、艾利達、瑪瑪卡特、蕾莉達、阿布","沃肯：九十+、黛博拉、詹森、卡門、蘇菲亞","翡翠＝2004 藝伎奪冠；黛博拉＝碳浸漬"]}}],
+  qf:["在巴魯火山的哪一帶？",f=>(f.loc||"").split(" ")[0]]},
+ {id:"f-co",em:"🇨🇴",title:"莊園②：哥倫比亞",n:"發酵實驗的大本營",deck:"farm",
+  sel:c=>c.deck==="farm"&&c.ref&&FARMG[c.ref.c]==="co",grp:f=>FARMG[f.c]==="co",
+  L:[["T","哥倫比亞的莊園，最常被拿出來講的是「處理法創新」。"],
+   ["T","熱衝擊、乳酸發酵、酵母、酒桶、共同發酵…很多新名詞都從這裡來。"],
+   ["T","產區主要在南部的考卡、薇拉，以及中部的金迪奧、昆迪納馬卡。"],
+   {table:1},
+   {card:{t:"📌 怎麼分",l:["天堂莊園＝熱衝擊（Diego Bermúdez）","棕櫚樹與大嘴鳥＝乳酸發酵＋收購鄰居果實","米蘭＝與 Cofinet 合作的控制發酵","無瑕＝稀有品種收藏家"]}}],
+  qf:["以什麼出名？",f=>(f.t||[]).join("、")]},
+ {id:"f-af",em:"🌍",title:"莊園③：非洲的處理站",n:"為什麼非洲多是「處理站」而不是莊園",deck:"farm",
+  sel:c=>c.deck==="farm"&&c.ref&&FARMG[c.ref.c]==="af",grp:f=>FARMG[f.c]==="af",
+  L:[["T","非洲大多是小農，每戶只有幾百棵樹，自己沒有設備處理。"],
+   ["T","所以會把果實賣給附近的處理站（水洗站），由處理站集中處理。肯亞叫 Factory，隸屬合作社。"],
+   ["S","所以豆單上的「果丁丁」「孔加」其實不是莊園？"],
+   ["T","對，是處理站，代表一整個區域很多小農的果實。卡永山、藝伎村才是少見的私人莊園。"],
+   {table:1},
+   {card:{t:"📌 怎麼分",l:["耶加雪菲：果丁丁、孔加、艾瑞佳","班奇馬吉（藝伎故鄉）：飛雀、露西、班奇馬吉瑰夏、藝伎村","肯亞：尼耶利、基里尼亞加的 Factory","盧安達、蒲隆地：紅波旁水洗站"]}}],
+  qf:["在哪個地區？",f=>f.c+" "+f.loc]},
+ {id:"f-tw",em:"🇹🇼",title:"莊園④：台灣",n:"阿里山、古坑、國姓、屏東、花東",deck:"farm",
+  sel:c=>c.deck==="farm"&&c.ref&&FARMG[c.ref.c]==="tw",grp:f=>FARMG[f.c]==="tw",
+  L:[["T","台灣咖啡這幾年在國際競標很亮眼，產區可以分成幾塊。"],
+   ["T","嘉義阿里山最多、也最常得獎；雲林古坑有草嶺和石壁；南投國姓從 921 之後轉種咖啡；屏東、花蓮、台東各有特色。"],
+   ["T","臺灣卓越盃 2024 年首屆冠軍是名陽園，2025 年是七彩琉璃。"],
+   {table:1},
+   {card:{t:"📌 怎麼分",l:["阿里山：鄒築園、卓武山、豆御香、青葉、野牡丹","古坑：嵩岳（石壁）、東泓（草嶺）","國姓：九二向陽、森悅高峰","屏東：望香（落山風）、締武；花東：泥妲、金土咖"]}}],
+  qf:["在哪裡？",f=>f.loc]},
+ {id:"f-ot",em:"🗺️",title:"莊園⑤：中美洲其他與島嶼",n:"瓜地馬拉、哥斯大黎加、巴西、印尼…",deck:"farm",
+  sel:c=>c.deck==="farm"&&c.ref&&!FARMG[c.ref.c],grp:f=>!FARMG[f.c],
+  L:[["T","最後一課把其他產地的代表莊園一起看。"],
+   ["T","哥斯大黎加最有特色的是「微處理廠」：小農自己買設備處理，蜜處理就是在這裡發揚光大。"],
+   ["T","瓜地馬拉看卓越杯冠軍；巴西達特拉是大型莊園管理的標竿；玻利維亞塔吉西是世界最高的咖啡園之一。"],
+   {table:1},
+   {card:{t:"📌 怎麼分",l:["微處理廠＝哥斯大黎加（拉斯拉哈斯、舒瑪瓦…）","茵赫特＝瓜地馬拉 COE 常勝","塔吉西＝最高海拔","克里夫頓山＝牙買加藍山"]}}],
+  qf:["在哪個國家？",f=>f.c]},
+ {id:"g-grind",em:"⚙️",title:"器材①：磨豆機",n:"錐刀、平刀、鬼齒，與手搖／電動",deck:"gear",
+  sel:c=>(c.deck==="gear"&&c.ref&&c.ref.cat==="磨豆機")||(c.deck==="prin"&&c.ref&&c.ref.cat==="磨豆機"),cat:"磨豆機",
+  L:[["T","磨豆機最重要的是刀盤。刀盤的形狀決定顆粒的分佈，也就決定了風味。"],
+   {prin:1},
+   ["T","錐刀轉速低、適合手搖；平刀顆粒均勻、乾淨分離；鬼齒來自日本，用輾壓的方式。"],
+   ["T","另外看「每格幾微米」：數字越小，調整越細，越適合義式。"],
+   {gear:1},
+   {card:{t:"📌 記憶點",l:["手搖幾乎都是錐刀","平刀需要馬力 → 電動","鬼齒 → 富士珈機（日本）","C40 是手沖刻度的通用語言"]}}]},
+ {id:"g-brew",em:"🫖",title:"器材②：濾杯與沖煮",n:"錐形、平底、扇形、浸泡",deck:"gear",
+  sel:c=>(c.deck==="gear"&&c.ref&&c.ref.cat==="濾杯與沖煮")||(c.deck==="prin"&&c.ref&&c.ref.cat==="濾杯與沖煮"),cat:"濾杯與沖煮",
+  L:[["T","濾杯的形狀決定水在粉裡停留多久、流得多均勻。"],
+   {prin:1},
+   ["T","錐形自由度最高，但也最考手法；平底穩定；扇形慢、有點浸泡感；浸泡式幾乎不受手法影響。"],
+   {gear:1},
+   {card:{t:"📌 記憶點",l:["錐形：V60、Origami、Orea","平底：Kalita Wave、April","扇形：Melitta","浸泡：聰明濾杯、Switch、法壓"]}}]},
+ {id:"g-esp",em:"☕",title:"器材③：義式咖啡機",n:"單鍋爐、熱交換、雙鍋爐、拉霸、即熱式",deck:"gear",
+  sel:c=>(c.deck==="gear"&&c.ref&&c.ref.cat==="義式咖啡機")||(c.deck==="prin"&&c.ref&&c.ref.cat==="義式咖啡機"),cat:"義式咖啡機",
+  L:[["T","義式機的難題是：萃取要約 93°C 的水，打奶泡要超過 120°C 的蒸氣。"],
+   ["T","不同鍋爐設計，就是解決這兩種溫度的不同方法。"],
+   {prin:1},
+   {gear:1},
+   {card:{t:"📌 記憶點",l:["單鍋爐要等升降溫（Gaggia、Silvia）","熱交換＝一個鍋爐＋穿過的管子","雙鍋爐＝兩個 PID 各自控溫","拉霸＝手動決定壓力曲線"]}}]},
+ {id:"g-roast",em:"🔥",title:"器材④：烘焙設備",n:"直火、半熱風、熱風、流體床",deck:"gear",
+  sel:c=>(c.deck==="gear"&&c.ref&&c.ref.cat==="烘焙設備")||(c.deck==="prin"&&c.ref&&c.ref.cat==="烘焙設備"),cat:"烘焙設備",
+  L:[["T","烘豆就是傳熱：傳導（碰到熱的滾筒）、對流（熱空氣）、輻射（火焰）。"],
+   {prin:1},
+   ["T","直火反應快、對火力敏感；半熱風最普遍；熱風均勻；流體床沒有滾筒，豆子被吹起來翻。"],
+   {gear:1},
+   {card:{t:"📌 記憶點",l:["直火：手網、富士珈機直火款","半熱風：Probat、Giesen、楊家","熱風：Loring","流體床：Ikawa（樣品烘焙）"]}}]},
+ {id:"menu",em:"🏔️",title:"盲測前：今天的 5 支豆子",n:"4 支阿里山蜜處理／水洗藝伎＋1 支哥倫比亞",deck:"menu",
+  sel:c=>c.deck==="menu",
+  L:[["T","盲測前先把菜單看懂。五支裡面，有一支很容易先抓出來。"],
+   {html:box("今天的菜單",tbl(["豆子","處理","海拔","風味"],MENU.map(m=>[m.zh,m.proc,m.alt,m.fl.join("、")])))},
+   ["T","哥倫比亞 Nariño 花境在 2300 m、水洗：薰衣草、佛手柑、伯爵茶，最「冷」最明亮，通常第一個被認出來。"],
+   ["T","阿里山四支都在 1200 m。其中只有仙井是水洗，但它反而是焦糖、仙草、蜜香紅茶，偏深沉甜感。"],
+   ["T","剩下三支蜜處理：皇家藝伎是橙花、蜂蜜、甘草；七彩琉璃是甜橙、栗子、香草；豆御香有萊姆和烏龍茶。"],
+   {card:{t:"📌 盲測策略",l:["先找最明亮、伯爵茶 → Nariño","再找最深沉、仙草紅茶 → 仙井","堅果香草 → 七彩琉璃","萊姆＋烏龍 → 豆御香；甘草蜂蜜 → 皇家藝伎"]}}],
+  qf:["的風味是哪一組？",m=>m.fl.join("、")]}
+];
+UNITS.forEach(u=>u.pool=()=>u.deck==="menu"?MENU:u.deck==="origin"?D.origins.filter(u.grp):u.deck==="var"?D.vars.filter(u.grp):u.deck==="farm"?D.farms.filter(u.grp):[]);
+const unitOf=c=>{if(c._u===undefined){const u=UNITS.find(u=>u.sel(c));c._u=u?u.id:null}return c._u};
+if(!ST.lessons)ST.lessons={};
+const unlocked=c=>{const u=unitOf(c);return !u||!!ST.lessons[u]};
+const unitCards=u=>CARDS.filter(c=>unitOf(c)===u.id);
+function unitTable(u){
+ if(u.deck==="origin")return box(u.title,tbl(["產地","海拔","品種","處理","風味"],u.pool().map(o=>[o.zh,o.alt,o.vars,o.proc,o.fl.join("、")])));
+ if(u.deck==="var")return box(u.title,tbl(["品種","品系","來源","風味"],u.pool().map(v=>[v.zh,v.g,v.from,v.fl.join("、")])));
+ if(u.deck==="farm")return box(u.title,tbl(["莊園","國家・地區","特色"],u.pool().map(f=>[f.zh,f.c+" "+(f.loc||""),(f.t||[]).join("、")])));
+ return "";
+}
+function quizFor(u){
+ const sh=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+ let Q=(u.qz||[]).map(([q,a,w,why])=>({q,a,w,why}));
+ if(!Q.length&&u.qf&&u.pool().length>=4){
+  const P=u.pool();sh(P).slice(0,3).forEach(o=>{const a=u.qf[1](o);const w=sh([...new Set(P.map(u.qf[1]).filter(x=>x&&x!==a))]).slice(0,3);Q.push({q:`「${nmOf(o)}」${u.qf[0]}`,a,w,why:`${nmOf(o)}：${a}。`})});
+ }
+ if(!Q.length){
+  const cs=sh(unitCards(u).filter(c=>!c.prompt));
+  cs.slice(0,3).forEach(c=>{const w=sh([...new Set([...(c.near||[]),...c.pool].filter(x=>x!==c.answer))]).slice(0,3);Q.push({q:c.ask,a:c.answer,w,why:first(c.explain)+"。"})});
+ }
+ return Q.slice(0,3).map(x=>({q:["T",x.q],o:sh([[x.a,1],...x.w.map(t=>[t,0])]).map(([t,ok])=>[t,ok?`答對！${x.why}`:`不是喔，答案是「${x.a}」。${x.why}`])}));
+}
+function buildCourse(u){
+ const L=[];const sec=()=>TS.starts.push(L.length);TS.starts=[];
+ sec();L.push({html:`<div class="ti-hd"><span class="tag">📚 課程</span></div><div class="cs-h">${u.em} ${esc(u.title)}</div><div class="cs-n">${esc(u.n)}</div>${classroom()}`});
+ u.L.forEach(x=>{
+  if(x.table){sec();L.push({html:unitTable(u)});L.push(["T","上面這張表就是這一課的重點，可以上下滑動看完整。"]);}
+  else if(x.prin){sec();L.push({html:box(u.cat+"的結構",tbl(["結構","原理"],D.prin.filter(p=>p.cat===u.cat).map(p=>[p.h,p.p])))});}
+  else if(x.gear){sec();L.push({html:box(u.cat+"一覽",tbl(["器材","品牌・國家","類型"],D.gear.filter(g=>g.cat===u.cat).map(g=>[g.n,g.b,g.sub])))});L.push(["T","器材不用一次全記，先記住每一台屬於哪一種結構。"]);}
+  else{if(x.html)sec();L.push(x)}
+ });
+ const Q=quizFor(u);
+ if(Q.length){sec();L.push(["T",`最後來個小測驗，${Q.length} 題，確認你懂了。`]);Q.forEach(q=>L.push(q))}
+ return L;
+}
+function courseStart(id){
+ const u=UNITS.find(x=>x.id===id);if(!u)return;
+ TS.course=u;TS.cards=[];TS.i=0;TS.choice=null;TS.pend=null;TS.cur=-1;
+ TS.L=buildCourse(u);
+ window.scrollTo(0,0);
+ $("#app").innerHTML=`<div class="tw-play" id="tw"><div class="top"><button class="x" data-act="home" aria-label="離開">✕</button><div class="prog"><i id="twProg" style="width:0"></i></div><button class="icon" data-act="tnext">下一段 ⏭</button></div>
+ <div class="tw-info" id="twInfo"></div><div id="twCards"></div>
+ <div class="tw-dlg" id="twDlg"><div class="tw-av" id="twAv"></div><div class="tw-tx"><b id="twWho"></b><div id="twText"></div><span class="tw-more" id="twMore">▼</span></div></div><div id="twOpts"></div></div>`;
+ teachStep();
+}
+function courseEnd(){
+ const u=TS.course;TS.course=null;const first=!ST.lessons[u.id];ST.lessons[u.id]=today();save();
+ const cs=unitCards(u),fresh=cs.filter(isNew).length;
+ $("#twProg").style.width="100%";
+ const nx=nextUnit();
+ $("#twDlg").outerHTML=`<div class="tw-end"><b>🎉 上完「${esc(u.title)}」</b>
+ <p style="font-size:14px;line-height:1.6;margin:8px 0">${cs.length?`${first?"已解鎖":"這課有"} ${cs.length} 張卡${fresh?`，其中 ${fresh} 張新卡會依每天新卡數慢慢出現`:""}。`:"這是觀念課，沒有對應的卡片。"}</p>
+ ${cs.length?`<button class="next" data-act="cpractice" data-v="${u.id}">🔁 先練習這課的卡（不影響進度）</button>`:""}
+ ${nx?`<button class="next" style="background:#2b2119" data-act="course" data-v="${nx.id}">▶ 下一課：${esc(nx.title)}</button>`:""}
+ <button class="next" style="background:var(--chip);color:var(--ink)" data-act="home">回首頁</button></div>`;
+ $("#twOpts").innerHTML="";$("#twCards").innerHTML="";
+}
+const ORDER=["basic","proc","o-af","o-am","o-ap","v-old","v-mix","v-eth","f-pa","f-co","f-af","f-tw","f-ot","g-grind","g-brew","g-esp","g-roast","menu"];
+const nextUnit=()=>ORDER.map(id=>UNITS.find(u=>u.id===id)).find(u=>!ST.lessons[u.id]);
+function courseHome(){
+ const done=UNITS.filter(u=>ST.lessons[u.id]).length,nx=nextUnit();
+ const row=u=>{const cs=unitCards(u),ok=!!ST.lessons[u.id];return `<button class="tch-row cs-row" data-act="course" data-v="${u.id}"><span>${u.em}</span><span class="a">${esc(u.title)}<small>${esc(u.n)}</small></span><span class="${ok?"cs-ok":"cs-lock"}">${ok?"✓":cs.length?"🔒"+cs.length:"觀念"}</span><span class="ck">›</span></button>`};
+ return `<h2>📚 課程：先理解，再背</h2>
+ <div class="tch"><div class="tch-hd">${sprite("T",46)}<div><b>阿焙老師的咖啡課</b><div class="s">每一課先講觀念、看對照表、做小測驗。上完一課，那一課的卡才會進到新卡。已上 ${done}/${UNITS.length} 課</div></div></div>
+ ${nx?`<button class="go2" data-act="course" data-v="${nx.id}">▶ 下一課：${esc(nx.title)}</button>`:""}
+ <div class="tch-list">${ORDER.map(id=>row(UNITS.find(u=>u.id===id))).join("")}</div></div>`;
+}
+
 home();
 </script>
 <script>/*offline*/if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});</script>
