@@ -300,6 +300,8 @@
 .xmis{display:block;font-size:12.5px;color:#8a5a0f;font-weight:700}.xok{display:block;font-size:12.5px;color:#2b7a57}
 .pkr{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);border-radius:10px;margin:6px 0}.pkr.on{border-color:var(--accent);background:var(--accent-soft)}.pkm{flex:1}.pkm .sub{display:block}
 .warnb{background:#b04a3a!important;color:#fff!important;border-color:#b04a3a!important}
+.smpg{display:grid;gap:10px;margin-top:8px}.smpi{display:grid;grid-template-columns:64px 1fr;gap:4px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.smpi .row{grid-column:1/-1}.smpp{padding:0;border:0;background:none;width:64px;height:64px;border-radius:10px;overflow:hidden;display:grid;place-items:center}.smpp img{width:100%;height:100%;object-fit:cover}.smpn b{display:block}.smpn .sub{display:block}
+.smpa{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.smpa img{width:40px;height:40px;border-radius:8px;object-fit:cover}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -590,7 +592,7 @@ html,body{touch-action:manipulation}input,textarea,select{font-size:16px!importa
 <div class="sheet" id="sheet"><div class="sheet-in" id="sheetIn"></div></div>
 <div id="toast" role="status"></div>
 <input type="file" id="photo" accept="image/*" hidden><input type="file" id="beanPic" accept="image/*" hidden><input type="file" id="condPic" accept="image/*" multiple hidden>
-<input type="file" id="beanPhoto" accept="image/*" multiple hidden>
+<input type="file" id="beanPhoto" accept="image/*" multiple hidden><input type="file" id="smpPics" accept="image/*" multiple hidden><input type="file" id="smpPic1" accept="image/*" hidden>
 <script>
 "use strict";
 /* ---------- helpers ---------- */
@@ -1104,14 +1106,43 @@ function restChart(bs){
   return `<h2>風味曲線</h2><div class="card">${L.map(b=>{const d=restDay(b),st=beanStatus(b);return `<div class="rc-row"><div class="between"><span class="rc-name">${esc(shortBean(b))}</span><span class="mono rc-d" style="color:var(--${st.c==='muted'?'muted':st.c})">第 ${d} 天${b.frozenSince?' ❄':''}</span></div>${curveSvg(b,{h:52,labels:true})}</div>`}).join('')}
     <div class="sub">曲線是依適飲窗口估算的風味走勢：先養豆往上爬、約在窗口前三分之一達到高峰、之後慢慢下滑。黑點是今天。</div></div>`;
 }
+/* ---------- 分享豆：朋友交換的一杯份豆子，拍照就加入，喝完自動收進倉庫 ---------- */
+const SMP='分享豆';
+const isSmp=b=>!!(b&&b.sample);
+async function picResize(f,M=420){const url=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});const im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+  const k=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.72)}
+async function smpAddPhotos(fs){const d=new Date(),tag=`${d.getMonth()+1}/${d.getDate()}`,base=S.beans.filter(b=>isSmp(b)&&(b.name||'').startsWith(SMP+' '+tag)).length;const made=[];
+  for(let i=0;i<fs.length;i++){try{const pic=await picResize(fs[i]);const b={id:newId(),sample:true,name:`${SMP} ${tag}-${base+i+1}`,pic,addedAt:Date.now(),notes:'',origin:'',process:'',roaster:'',roast:null,winStart:7,winEnd:30};await store.save('beans',b);made.push({b,f:fs[i]})}catch(e){toast('有一張照片讀不到')}}
+  if(!made.length)return;toast(`已加入 ${made.length} 支${SMP}`);
+  if(sampleFn){let lim=null;try{lim=sampleFn.limits?await sampleFn.limits():null}catch(e){}if(lim&&!lim.images)return;toast('正在從照片辨識豆子資料…');let n=0;
+    for(const {b,f} of made){try{const r=await sampleFn('這是一包咖啡豆（朋友分享的小包裝）或豆袋標籤的照片。整理成 JSON，只回傳 JSON：{"name":"豆子名稱（產國 產區 處理廠 品種 處理法，簡短）","origin":"產國","process":"處理法","roaster":"烘焙商","roast":"烘焙日期 YYYY-MM-DD","notes":"標示的風味，用頓號分隔"}。看不到的欄位填 null，不要猜。',{images:[f],cache:false});
+      const j=JSON.parse((r.text.match(/\{[\s\S]*\}/)||['{}'])[0]),o={...(S.beans.find(x=>x.id===b.id)||b)};let k=0;
+      for(const x of ['name','origin','process','roaster','notes'])if(typeof j[x]==='string'&&j[x].trim()){o[x]=j[x].trim();k++}
+      if(typeof j.roast==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(j.roast)){o.roast=j.roast;k++}
+      if(k){await store.save('beans',o);n++}}catch(e){if(e&&e.code==='rate_limited')break}}
+    toast(n?`已辨識 ${n} 支，請到${SMP}區核對名稱`:'照片上看不出豆子資料，可以按「編輯」自己填')}}
+let SBF=null;
+function smpEdit(id){const b=S.beans.find(x=>x.id===id);if(!b)return;SBF={...b};drawSmp()}
+function drawSmp(){const inp=(k,l,ph='')=>`<label class="f">${l}<input data-sb="${k}" type="${k==='roast'?'date':'text'}" value="${esc(SBF[k]??'')}" placeholder="${esc(ph)}"></label>`;
+  openSheet(`<div class="sheet-head"><b>編輯${SMP}</b><button class="btn sm" data-act="smpClose">取消</button></div><div class="sheet-body">
+    <div class="bpic">${SBF.pic?`<img src="${SBF.pic}" alt="照片">`:`<div class="bpic0">${bagSvg({...SBF,pic:null},40)}</div>`}<div><button type="button" class="btn sm" data-act="smpPic">${SBF.pic?'換一張':'拍照／選照片'}</button></div></div>
+    ${inp('name','名稱','例如：哥倫比亞 粉紅波旁')}${inp('from','誰給的／哪裡來','例如：阿明、某某咖啡店')}${inp('roaster','烘焙商')}${inp('origin','產地')}${inp('process','處理法','水洗、日曬、厭氧…')}${inp('roast','烘焙日（選填）')}${inp('notes','標示風味','用頓號分隔')}
+    <label class="f">備註<textarea data-sb="memo" rows="2">${esc(SBF.memo||'')}</textarea></label>
+  </div><div class="sheet-foot"><button class="btn pri" data-act="smpSave">儲存</button></div>`)}
+function smpSection(){const L=S.beans.filter(isSmp),act=L.filter(b=>!b.archived).sort((a,c)=>(c.addedAt||0)-(a.addedAt||0)),arc=L.filter(b=>b.archived).sort((a,c)=>(c.archivedAt||0)-(a.archivedAt||0));
+  const thumb=b=>b.pic?`<img src="${b.pic}" alt="">`:bagSvg(b,40);
+  return `<div class="between" style="align-items:center;margin-top:22px"><h2 style="margin:0">${SMP}</h2><button class="btn sm pri" data-act="smpAdd">＋ 拍照加入</button></div>
+  <div class="card smpc">${act.length?`<div class="sub">朋友分享、只夠一杯的豆子。記一杯後會自動收進${SMP}倉庫。</div><div class="smpg">${act.map(b=>`<div class="smpi"><button type="button" class="smpp" data-act="smpEdit" data-id="${esc(b.id)}">${thumb(b)}</button><div class="smpn"><b>${esc(b.name)}</b><span class="sub">${esc([b.from&&'來自 '+b.from,b.roaster,b.process].filter(Boolean).join(' · ')||'按照片可補資料')}</span></div><div class="row" style="margin:4px 0 0"><button class="btn sm pri" data-act="new" data-bean="${esc(b.id)}">記一杯</button><button class="btn sm" data-act="smpEdit" data-id="${esc(b.id)}">編輯</button><button class="btn sm" data-act="smpArc" data-id="${esc(b.id)}">收進倉庫</button></div></div>`).join('')}</div>`
+    :`<div class="sub">朋友分享、只夠一杯的豆子放這裡：拍照（可一次多張）就加入，不用填完整資料。記一杯時在豆子選單的「${SMP}」裡選，喝完會自動收進倉庫。</div>`}</div>
+  ${arc.length?`<details class="card"><summary><b>${SMP}倉庫</b> <span class="sub">${arc.length} 支喝過的${SMP}</span></summary>${arc.map(b=>{const n=brewsOf(b.id),best=n.filter(x=>rk(x)!=null).sort((x,y)=>rk(y)-rk(x))[0];return `<div class="smpa">${b.pic?`<img src="${b.pic}" alt="">`:''}<div data-act="beanDetail" data-id="${esc(b.id)}" style="cursor:pointer;flex:1;min-width:0"><div style="font-weight:600">${esc(b.name)}</div><div class="sub">${esc([b.from&&'來自 '+b.from,b.roaster].filter(Boolean).join(' · '))}${n.length?` · ${n.length} 杯`:''}${best?' · 總評 '+rk(best):''}${b.archivedAt?' · '+iso(b.archivedAt):''}</div></div>${best?`<button class="btn sm" data-act="detail" data-id="${esc(best.id)}">看紀錄</button>`:''}<button class="btn sm" data-act="unarchive" data-id="${esc(b.id)}">取回</button></div>`}).join('')}</details>`:''}`}
 function vBeans(){
-  const all=beans(),arc=all.filter(b=>b.archived),bs=all.filter(b=>!b.archived).map(b=>({b,a:beanAdvice(b)})).sort((x,y)=>y.a.rank-x.a.rank).map(x=>x.b);
+  const all=beans().filter(b=>!isSmp(b)),arc=all.filter(b=>b.archived),bs=all.filter(b=>!b.archived).map(b=>({b,a:beanAdvice(b)})).sort((x,y)=>y.a.rank-x.a.rank).map(x=>x.b);
   return demoBanner()+`<div class="between" style="align-items:center"><h2 style="margin:0">我的豆子</h2><button class="btn sm pri" data-act="newBean">＋ 新增豆子</button></div>`+
   (bs.length?bs.map((b,ix)=>{const st=beanStatus(b),d=restDay(b),rem=remaining(b),n=brews().filter(x=>x.beanId===b.id).length,adv=beanAdvice(b);
     return `<div class="card ${ix===0&&adv.rank>=60?'rec1':''}">${ix===0&&adv.rank>=60?'<div class="rec-badge">★ 推薦先喝</div>':''}<div class="between" style="align-items:flex-start;gap:10px"><div data-act="beanDetail" data-id="${esc(b.id)}" style="cursor:pointer;flex:0 0 auto">${bagSvg(b,46)}</div><div data-act="beanDetail" data-id="${esc(b.id)}" style="cursor:pointer;flex:1;min-width:0"><div class="title">${esc(b.name)} ›</div>${sameKind(b).length>1?`<span class="tag mono">批次 ${md(b.roast)} 烘</span>`:''}<div class="sub">${esc([b.origin,b.region,b.station,b.variety,b.process,b.roaster].filter(Boolean).join(' · '))}</div></div>${d!=null?`<div class="score">${d}<small>養豆天</small></div>`:''}</div>
     <div class="row"><span class="pill ${st.c}">${st.t}</span>${has(b.agtron)||has(b.agtronG)||b.roastLevel?`<button type="button" class="tag rtag" data-act="roastPop" data-id="${esc(b.id)}">${roastChip(b)}<i class="rgo">›</i></button>`:''}${rem!=null?`<span class="tag mono" ${rem<45?'style="color:var(--warn)"':''}>剩 ${rem}g${rem<45?'，快用完':''}</span>`:''}<span class="tag">${n} 杯</span></div>
     <div class="adv">${esc(adv.t)}</div>${d!=null?curveSvg(b,{h:64}):''}${b.notes?`<div class="sub">標示風味：${esc(b.notes)}</div>`:''}<div class="sub mono">烘焙日 ${esc(b.roast||'—')} · 適飲窗口 第 ${b.winStart??7}–${b.winEnd??30} 天</div>
-    ${sniffLine(b)}<div class="row"><button class="btn sm" data-act="sniff" data-id="${esc(b.id)}">${ico('sniff','bico')}聞香</button><button class="btn sm" data-act="freeze" data-id="${esc(b.id)}">${b.frozenSince?'解凍，繼續計時':'冷凍，暫停計時'}</button><button class="btn sm" data-act="editBean" data-id="${esc(b.id)}">編輯</button><button class="btn sm" data-act="new" data-bean="${esc(b.id)}">用這支記一杯</button><button class="btn sm pri" data-act="beanDetail" data-id="${esc(b.id)}">分析</button><button class="btn sm" data-act="archive" data-id="${esc(b.id)}">喝完了，收進收藏庫</button></div></div>`}).join(''):'<div class="card sub">還沒有豆子。</div>')+
+    ${sniffLine(b)}<div class="row"><button class="btn sm" data-act="sniff" data-id="${esc(b.id)}">${ico('sniff','bico')}聞香</button><button class="btn sm" data-act="freeze" data-id="${esc(b.id)}">${b.frozenSince?'解凍，繼續計時':'冷凍，暫停計時'}</button><button class="btn sm" data-act="editBean" data-id="${esc(b.id)}">編輯</button><button class="btn sm" data-act="new" data-bean="${esc(b.id)}">用這支記一杯</button><button class="btn sm pri" data-act="beanDetail" data-id="${esc(b.id)}">分析</button><button class="btn sm" data-act="archive" data-id="${esc(b.id)}">喝完了，收進收藏庫</button></div></div>`}).join(''):'<div class="card sub">還沒有豆子。</div>')+smpSection()+
   (arc.length?`<details class="card"><summary><b>收藏庫</b> <span class="sub">${arc.length} 支喝完的豆子</span></summary>${arc.slice().sort((a,c)=>(c.archivedAt||0)-(a.archivedAt||0)).map(b=>{const n=brewsOf(b.id),best=n.filter(x=>rk(x)!=null).sort((x,y)=>rk(y)-rk(x))[0];return `<div class="between" style="padding:8px 0;border-bottom:1px solid var(--line)"><div data-act="beanDetail" data-id="${esc(b.id)}" style="cursor:pointer;min-width:0"><div style="font-weight:600">${esc(b.name)}</div><div class="sub">${esc(b.roaster||'')}${b.roast?' · '+md(b.roast)+' 烘':''} · ${n.length} 杯${best?' · 最高總評 '+rk(best):''}${b.archivedAt?' · '+iso(b.archivedAt)+' 喝完':''}</div></div><button class="btn sm" data-act="unarchive" data-id="${esc(b.id)}">取回</button></div>`}).join('')}</details>`:'')+
   `<h2>備份</h2><div class="card"><div class="sub">把所有豆子與紀錄複製成文字，可以貼到別處保存。</div><div><button class="btn sm" data-act="export">複製全部資料</button></div></div>`;
 }
@@ -1754,7 +1785,7 @@ function drawForm(){setTimeout(wovDraw,0);
   openSheet(`<div class="sheet-head"><b>${F._edit?'編輯紀錄':'記一杯'}</b><button class="btn sm" data-act="close">取消</button></div><div class="sheet-body">
     ${true?`<fieldset><legend>貼上筆記</legend>${F._paste?`<label class="f">把整段沖煮筆記貼在這裡<textarea id="f-_pasteText" data-f="_pasteText" data-t="str" rows="6">${esc(F._pasteText||'')}</textarea></label><div class="row"><button type="button" class="btn sm pri" data-act="parse">自動填寫</button><span class="sub" id="parseMsg">${esc(F._parseMsg||'')}</span></div>`:`<div class="row"><button type="button" class="btn sm pri" data-act="voice">🎤 語音記一杯（有提示卡）</button><button type="button" class="btn sm" data-act="pasteToggle">貼上文字筆記，自動填寫下面的欄位</button><span class="sub">${esc(F._parseMsg||'')}</span></div>`}</fieldset>`:''}
     ${projects().length?`<fieldset><legend>實驗專案</legend><label class="f">加入實驗<select data-prjsel>${['<option value="">不加入</option>'].concat(projects().map(p=>`<option value="${esc(p.id)}" ${F._prj===p.id?'selected':''}>${esc(p.name)}（變因：${XL(p.v)}）</option>`)).join('')}</select></label>${F._prj&&prjById(F._prj)?`<div class="sub">已帶入這個實驗的固定條件，只要改「${XL(prjById(F._prj).v)}」。</div>`:''}</fieldset>`:''}
-    <fieldset><legend>豆子</legend>${blendFormHtml()}${F.blend||F._bl?'':`<label class="f">豆子<select id="f-beanId" data-f="beanId" data-t="str">${S.beans.map(b=>`<option value="${esc(b.id)}" ${b.id===F.beanId?'selected':''}>${esc(b.name)}</option>`).join('')}</select></label>`}
+    <fieldset><legend>豆子</legend>${blendFormHtml()}${F.blend||F._bl?'':`<label class="f">豆子<select id="f-beanId" data-f="beanId" data-t="str">${(()=>{const o=b=>`<option value="${esc(b.id)}" ${b.id===F.beanId?'selected':''}>${esc(b.name)}</option>`,sm=S.beans.filter(b=>isSmp(b)&&(!b.archived||b.id===F.beanId));return S.beans.filter(b=>!isSmp(b)).map(o).join('')+(sm.length?`<optgroup label="${SMP}">${sm.map(o).join('')}</optgroup>`:'')})()}</select></label>`}
       <div class="row">${(x=>x&&x.process?`<span class="tag">${esc(x.process)}</span>`:'')(F.blend||F._bl?null:beanById(F.beanId))}${rd!=null?`<span class="tag mono">養豆第 ${rd} 天</span>`:''}${st?`<span class="pill ${st.c}">${st.t}</span>`:''}</div>
       <label class="f">沖煮時間<input id="f-ts" type="datetime-local" data-f="ts" data-t="dt" value="${isoLocal(F.ts)}"></label></fieldset>
     <fieldset><legend>參數</legend>${recFormHtml()}${base&&!F._edit?'<div class="sub">已帶入上一杯的設定，只要改這次有變動的欄位。</div>':''}
@@ -2495,7 +2526,7 @@ function insightHtml(b){const bean=beanById(b.beanId),L=brewsOf(b.beanId),n=L.fi
       if(Math.abs(gap)>.035&&Math.abs(mv)>=st)t+=` 你最好喝的幾杯 TDS 約 ${tg.toFixed(2)}，下次可以試著磨${mv>0?'粗':'細'} ${+Math.abs(mv).toFixed(1)} 格（約 ${(+b.grind+mv).toFixed(st<1?1:0)}）。`;
       else if(Math.abs(gap)<=.035)t+=` 濃度已經在你最好喝的幾杯附近（約 ${tg.toFixed(2)}），可以專心調手法或水溫。`}
     out.push(`<div class="ins-b"><small>研磨線</small><div class="sub" style="color:var(--ink)">${t}</div></div>`)}
-  else if(!TF&&L.length<4)out.push(`<div class="ins-b"><div class="sub">這支豆有 TDS 的紀錄累積到 4 杯、研磨有變化，就能開始算研磨線，給你下一杯的研磨建議。</div></div>`);
+  else if(!TF&&L.length<4&&!isSmp(S.beans.find(x=>x.id===b.beanId)))out.push(`<div class="ins-b"><div class="sub">這支豆有 TDS 的紀錄累積到 4 杯、研磨有變化，就能開始算研磨線，給你下一杯的研磨建議。</div></div>`);
   return `<div class="sheet-head"><b>這杯的重點<small class="sub" style="font-weight:400;margin-left:8px">${esc(bean?bnShort(bean):'')} · 第 ${n} 杯</small></b><button class="btn sm" data-act="close">完成</button></div>
   <div class="sheet-body ins">${top}${out.join('')}</div>
   <div class="sheet-foot">${prev?`<button class="btn" data-act="cmp" data-a="${esc(prev.id)}" data-b="${esc(b.id)}">和上一杯詳細比較</button>`:''}<button class="btn pri" data-act="close">好</button></div>`}
@@ -2507,7 +2538,7 @@ async function saveBrew(){
   ['_edit','_slot','_cat','_photoMsg','_paste','_pasteText','_parseMsg','eyManual','_wopen','_ref'].forEach(k=>delete b[k]);
   blBeforeSave(b);
   const np=await savePresetFromForm();if(np){b.preKey='p:'+np.pid;b.preName=np.name}
-  const pj=F._prj;draftClear();try{await store.save('brews',b);if(pj)prjJoin(pj,b.id);draftClear();closeSheet();render();toast('已儲存');try{const ih=insightHtml(brewById(b.id)||b);if(ih&&prefInsight())setTimeout(()=>openSheet(ih),250)}catch(e){}if(S.view!=='log'&&S.view!=='recipe')location.hash='log'}catch(e){toast(e&&e.code==='quota_exceeded'?'儲存空間已滿，請先刪除舊紀錄':'儲存失敗，請再試一次')}
+  const pj=F._prj;draftClear();try{await store.save('brews',b);if(pj)prjJoin(pj,b.id);{const sb=S.beans.find(x=>x.id===b.beanId);if(isSmp(sb)&&!sb.archived){await store.save('beans',{...sb,archived:true,archivedAt:Date.now()});setTimeout(()=>toast(`這支${SMP}已收進倉庫`),1600)}}draftClear();closeSheet();render();toast('已儲存');try{const ih=insightHtml(brewById(b.id)||b);if(ih&&prefInsight())setTimeout(()=>openSheet(ih),250)}catch(e){}if(S.view!=='log'&&S.view!=='recipe')location.hash='log'}catch(e){toast(e&&e.code==='quota_exceeded'?'儲存空間已滿，請先刪除舊紀錄':'儲存失敗，請再試一次')}
 }
 async function readPhoto(file){
   const msg=m=>{F._photoMsg=m;const e=$('#photoMsg');if(e)e.textContent=m};
@@ -2759,7 +2790,7 @@ function methodSvg(m,sz){const n=+m.imm?'浸':(m.n||'?');return `<svg viewBox="0
 function itemArt(type,x,sz){if(type==='bean')return bagSvg(x,sz);if(type==='method')return methodSvg(x,sz);return sprite(iconOf(x),skinIdx(x),sz)}
 /* ---------- 沖煮桌：拖拉器材到桌上的空格 ---------- */
 const SLOTS=[['bean','咖啡豆'],['grinder','磨豆機'],['water','用水'],['dripper','濾杯'],['paper','濾紙'],['kettle','注水壺'],['method','手法']];
-const itemsOf=t=>t==='bean'?S.beans.filter(b=>!b.archived):gear(t);
+const itemsOf=t=>t==='bean'?S.beans.filter(b=>!b.archived&&!isSmp(b)):gear(t);
 const itemById=(t,id)=>itemsOf(t).find(x=>x.id===id)||null;
 function curSel(){
   const g=t=>SEL[t]&&SEL[t]!=='-'?itemById(t,SEL[t]):null;
@@ -3581,6 +3612,12 @@ document.addEventListener('click',async ev=>{
   else if(a==='editBrew'){if(!demoBlock())startBrew({editId:id})}
   else if(a==='delBrew'){if(!demoBlock()&&confirmTap(el,'brew'+id)){await store.del('brews',id);closeSheet();toast('已刪除')}}
   else if(a==='newBean')startBean();
+  else if(a==='smpAdd'){if(!demoBlock())$('#smpPics').click()}
+  else if(a==='smpEdit'){if(!demoBlock())smpEdit(id)}
+  else if(a==='smpClose'){SBF=null;closeSheet()}
+  else if(a==='smpPic')$('#smpPic1').click();
+  else if(a==='smpSave'){if(!SBF)return;if(!(SBF.name||'').trim()){toast('請填名稱');return}const b={...SBF};SBF=null;try{await store.save('beans',b);closeSheet();toast('已儲存')}catch(e){toast('儲存失敗，請再試一次')}}
+  else if(a==='smpArc'){const b=S.beans.find(x=>x.id===id);if(b)await store.save('beans',{...b,archived:true,archivedAt:Date.now()});toast(`已收進${SMP}倉庫`)}
   else if(a==='beanDetail')beanDetail(id);
   else if(a==='tourBean'){const b=S.beans.find(x=>x.id===id);if(b)startTour(beanUnit(b))}
   else if(a==='tourExp'){closeSheet();revOpen(id)}
@@ -3723,6 +3760,7 @@ document.addEventListener('input',ev=>{
   if(t.dataset.arn&&F){F.aromN={...(F.aromN||{}),[t.dataset.arn]:t.value};return}
   if(t.dataset.vtxt&&VW){VW.txt[t.dataset.vtxt]=t.value;const st=VSTEPS[VW.i],ck=vChecks(st,t.value);document.querySelectorAll('.vcard~.chips .chip').forEach((c,i)=>{c.classList.toggle('on',ck[i][1]);c.textContent=(ck[i][1]?'✓ ':'')+ck[i][0]});return}
   if(t.dataset.cond&&BF){BF.cond=BF.cond||{};BF.cond[t.dataset.cond]=t.value;return}
+  if(t.dataset.sb&&SBF){SBF[t.dataset.sb]=t.dataset.sb==='roast'?(t.value||null):t.value;return}
   if(t.dataset.b&&BF){BF[t.dataset.b]=t.value;if(t.dataset.b==='agtron'||t.dataset.b==='agtronG'){const e=document.getElementById('rsLive');if(e)e.innerHTML=roastScale(num(BF.agtron),num(BF.agtronG))+`<div class="sub">${roastNote(num(BF.agtron),num(BF.agtronG))}</div>`}if(t.dataset.b==='roastLevel')document.querySelectorAll('[data-act="rlv"]').forEach(x=>x.classList.toggle('on',x.dataset.v===t.value));return}
   if(t.dataset.scfg){setScfg(t.dataset.scfg,t.value);return}
   if(t.dataset.libq!==undefined){LIBQ=t.value;const p=t.selectionStart;render();const n=document.querySelector('[data-libq]');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(e){}}return}
@@ -3752,6 +3790,8 @@ document.addEventListener('change',ev=>{
   if(t.dataset.sel){S[t.dataset.sel]=t.value;if(t.dataset.sel==='aBean'){S.cmpA=S.cmpB=null}render();return}
   if(t.id==='condPic'){const fs=[...(t.files||[])];t.value='';if(fs.length)readCondPics(fs);return}
   if(t.id==='beanPic'){const f=t.files&&t.files[0];t.value='';if(f)readBeanPic(f);return}
+  if(t.id==='smpPics'){const fs=[...(t.files||[])].slice(0,12);t.value='';if(fs.length)smpAddPhotos(fs);return}
+  if(t.id==='smpPic1'){const f=t.files&&t.files[0];t.value='';if(f&&SBF)picResize(f).then(p=>{SBF.pic=p;drawSmp()}).catch(()=>toast('讀不到這張照片'));return}
   if(t.id==='beanPhoto'){const fs=[...(t.files||[])].slice(0,4);t.value='';if(fs.length)readBeanPhoto(fs);return}
   if(t.id==='photo'){const f=t.files&&t.files[0];t.value='';if(f)readPhoto(f);return}
   if(F&&(t.dataset.f==='beanId'||t.dataset.f==='ts')){
