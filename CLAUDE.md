@@ -47,6 +47,6 @@
 
 ## stomach-care（護胃咖啡手帖）：兩個版本（2026-12-05 起）
 
-- Claude App 版 https://claude.ai/artifact/5HrMyc4MM4yhwPaohqWCrk（slug 22bee00a-7ee9-4476-a36a-269d16a7c259）用 db 存 Roke 的胃況紀錄：Roke 回報時用 db_write 寫 `log/YYYY-MM-DD`（date、pain 0–10、cups、when[]、sym[]、food、med、note、advice）與 `meta/plan`（phase 0/1/2、title、coffee、summary、eat[]、updated）。
+- Claude App 版 https://claude.ai/artifact/5HrMyc4MM4yhwPaohqWCrk（slug 22bee00a-7ee9-4476-a36a-269d16a7c259）用 db 存 Roke 的胃況紀錄：Roke 回報時用 db_write 寫 `log/YYYY-MM-DD`（date、pain 0–10、cups、when[]、sym[]、food、med、note、advice）與 `meta/plan`（phase 0/1/2、title、coffee、summary、next[]、eat[]、updated）。Roke 給看診單據時寫 `visits/YYYY-MM-DD`（date、title、clinic、dept、doctor、dx[]（第一個是主診斷）、meds[{n,how,for,days}]、tests[{n,note,status:todo|done|pos,result,icon}]、next[]、note），不記身分證字號、生日等個資。
 - 這是健康資料，repo 是公開的：紀錄與建議一律只寫進 Artifact 的 db，不要寫進 repo 任何檔案。GitHub 版沒有 db，會自動改用手機 localStorage。
 - 每次改 stomach-care/index.html 推上 GitHub 後，也用 publish_files（mode patch）把 index.html、icon.svg 發布到上面的 Artifact，不要改掉已宣告的 db／user 能力。
