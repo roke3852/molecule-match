@@ -1818,9 +1818,10 @@ async function brewCanvas(b){
   /* ④ 結果測量 */
   Hc(4,'結果測量');
   /* 金杯圖 */
-  H('金杯圖（TDS × 萃取率）');{const cs=cupSvgPdf(b);if(cs){const im=await svgImg(cs);if(im){x.drawImage(im,M,y,520,401);const z=zoneOf(+b.ey,+b.tds);x.font=`800 30px ${F}`;x.fillStyle=z==='金杯'?'#c8902a':C.acc;x.fillText(z,M+560,y+60);x.font=`500 24px ${MONO}`;x.fillStyle=C.ink;x.fillText(`萃取率 ${b.ey}%`,M+560,y+110);x.fillText(`TDS ${b.tds}`,M+560,y+148);x.font=`400 22px ${F}`;x.fillStyle=C.mut;
-      const r=+b.tds>1.45?0:+b.tds<1.15?2:1,c=+b.ey<18?0:+b.ey>22?2:1;wrapText(x,'預期口感：'+GTASTE[r][c],W-M-(M+560)).forEach((l,i)=>x.fillText(l,M+560,y+196+i*32));y+=412}}
-    else{x.font=`400 24px ${F}`;x.fillStyle=C.mut;x.fillText('這杯沒有 TDS 和萃取率（或液重），沒辦法畫金杯圖。',M,y);y+=40}}
+  H('萃取風味圖（TDS × 萃取率，2023 新版沖煮控制圖）');{const cs=cupSvgPdf(b);if(cs){const im=await svgImg(cs);if(im){x.drawImage(im,M,y,520,401);const z=zoneOf(+b.ey,+b.tds);x.font=`800 30px ${F}`;x.fillStyle=z==='金杯'?'#c8902a':C.acc;x.fillText(z,M+560,y+60);x.font=`500 24px ${MONO}`;x.fillStyle=C.ink;x.fillText(`萃取率 ${b.ey}%`,M+560,y+110);x.fillText(`TDS ${b.tds}`,M+560,y+148);x.font=`400 22px ${F}`;x.fillStyle=C.mut;
+      const r=+b.tds>1.45?0:+b.tds<1.15?2:1,c=+b.ey<18?0:+b.ey>22?2:1;let ly=y+196;wrapText(x,'這區常見風味：'+GTASTE[r][c],W-M-(M+560)).forEach(l=>{x.fillText(l,M+560,ly);ly+=32});const pf=prefOf(b.ey,b.tds);if(pf){ly+=12;x.fillStyle='#2b7a57';wrapText(x,pf,W-M-(M+560)).forEach(l=>{x.fillText(l,M+560,ly);ly+=32})}
+      ly+=12;x.font=`400 19px ${F}`;x.fillStyle=C.mut;wrapText(x,'框外不代表失敗，只是風味走向不同；分區依 UC Davis × SCA 新版沖煮控制圖。',W-M-(M+560)).forEach(l=>{x.fillText(l,M+560,ly);ly+=28});y+=Math.max(412,ly-y+10)}}
+    else{x.font=`400 24px ${F}`;x.fillStyle=C.mut;x.fillText('這杯沒有 TDS 和萃取率（或液重），沒辦法畫萃取風味圖。',M,y);y+=40}}
   /* ⑤ 風味品嚐 */
   FB.push(y);Hc(5,'風味品嚐');
   /* 香氣 */
@@ -2031,7 +2032,7 @@ function brewSummary(b){const bean=b.blend?null:beanById(b.beanId),out=[],avgK=k
   const nm=b.blend?'混豆「'+b.blend.name+'」':bean?beanOnly(bean):'這支豆子',tr=bean?beanTraits(bean):null;
   const gear=[b.dripper,b.method].filter(Boolean).join('、'),ratio=has(b.dose)&&has(b.water)&&b.dose>0?'1:'+(b.water/b.dose).toFixed(1):'',by=+b.bypass||0;
   out.push({h:'豆子與沖法',t:`${nm}${tr?`（${[bean.process||PL[tr.proc],RL[tr.roast]].filter(Boolean).join('・')}）`:''}${has(b.restDay)?`，養豆第 ${b.restDay} 天`:''}，這杯用 ${gear||'未記錄的手法'}：${[has(b.dose)&&has(b.water)?`${b.dose}g 粉、${b.water}g 水（${ratio}${by?`，另加 Bypass ${by}g`:''}）`:'',has(b.temp)?b.temp+'°C':'',b.grinder&&has(b.grind)?b.grinder+' '+b.grind+' 格':'',has(b.time)?'總時間 '+fmtTime(b.time):''].filter(Boolean).join('、')}。`});
-  if(has(b.ey)&&has(b.tds)){const ey=+b.ey,tds=+b.tds,z=zoneOf(ey,tds),ta=GTASTE[tds>1.45?0:tds<1.15?2:1][ey<18?0:ey>22?2:1];out.push({h:'萃取結果',t:`萃取率 ${ey}%、TDS ${tds}，落在「${z}」區，這個位置的典型口感是${ta}。${z==='金杯'?'濃度和萃取都在理想範圍。':ey<18?'萃取偏低，風味容易偏尖酸、單薄。':ey>22?'萃取偏高，容易出現苦、澀。':''}${tds>1.45?'濃度偏高，口感較重。':tds<1.15?'濃度偏低，喝起來會水。':''}`})}
+  if(has(b.ey)&&has(b.tds)){const ey=+b.ey,tds=+b.tds,z=zoneOf(ey,tds),ta=GTASTE[tds>1.45?0:tds<1.15?2:1][ey<18?0:ey>22?2:1];out.push({h:'萃取結果',t:`萃取率 ${ey}%、TDS ${tds}，落在「${z}」區，這區常見的風味是${ta}。${prefOf(ey,tds)?prefOf(ey,tds)+'。':''}`})}
   if(bean&&bean.notes){const exp=String(bean.notes).replace(/（.*?）|\(.*?\)/g,'').split(/[、,，\/]/).map(x=>x.trim()).filter(Boolean),got=(()=>{const FS0=flavorSets(b),G=new Set(flavorWords(b).map(x=>x.w));FS0.T.forEach(z=>z.w.forEach(w=>G.add(String(w).split('/').pop())));(b.flavors||[]).forEach(w=>G.add(String(w).split('/').pop()));return[...G]})(),FM=(e,g)=>g.includes(e)||e.includes(g)||FLFAM.some(f=>f.includes(e)&&f.includes(g)),hit=exp.filter(e=>got.some(g=>FM(e,g))),miss=exp.filter(e=>!hit.includes(e)),extra=got.filter(g=>!exp.some(e=>FM(e,g))&&FLW(g)).slice(0,5);
     out.push({h:'預期風味 vs 實際',t:!got.length?`包裝標示 ${exp.join('、')}；這杯沒有記風味詞，沒辦法對照。`:`包裝標示 ${exp.join('、')}。${hit.length?`喝到了 ${hit.join('、')}`:'標示的風味都沒有明確喝到'}${miss.length&&hit.length?`；${miss.join('、')} 沒有出現`:''}${extra.length?`；另外喝到 ${extra.join('、')}`:''}。${exp.length?`標示風味表現約 ${Math.round(hit.length/exp.length*100)}%。`:''}`})}
   const R=tempRank(b);if(R){const FS=flavorSets(b),ch=FS.chg.map(c=>`${c.a}→${c.b}${c.add.length?' 多了 '+c.add.join('、'):''}${c.gone.length?' 少了 '+c.gone.join('、'):''}`).join('；');out.push({h:'溫度變化',t:`${R.tie?'三個溫度分數差不多':`${R.bs.map(x=>x.l).join('、')}最好喝`}。${R.seq.map(({f,t,it})=>{const u=it.filter(x=>x.good>0).slice(0,2).map(x=>x.l),d=it.filter(x=>x.good<0).slice(-2).map(x=>x.l);return `${f.l}→${t.l}：${u.length?u.join('、')+'變好':''}${u.length&&d.length?'，':''}${d.length?d.join('、')+'變差':''}${!u.length&&!d.length?'差不多':''}`}).join('；')}。${ch?'風味上，'+ch+'。':''}`})}
@@ -3454,8 +3455,15 @@ function tilesHtml(r){const ratio=r.dose?r.water/r.dose:null,ds=doneSec(r.done),
     ${tl('滴完',ds?fmtTime(ds):'—',meter(ds,60,300,'var(--good)'),['快','慢'],'')}</div>`}
 /* 配方地圖＝金杯圖：橫軸萃取率 EY、縱軸濃度 TDS（手沖咖啡實驗室模擬值），中間金框＝金杯，切成 9 區 */
 const GCX=[13,27],GCY=[0.8,1.8];
-const GNAME=[['濃・萃取不足','濃','濃・過度萃取'],['萃取不足','金杯','過度萃取'],['淡・萃取不足','淡','淡・過度萃取']];
-const GTASTE=[['酸、鹹、刺','厚重','苦、厚重'],['酸、薄、青','平衡','苦、澀'],['水、酸','水、淡','水、苦澀']];
+/* 2023 新版沖煮控制圖（UC Davis × SCA，Guinard et al., J. Food Sci.）：每區只描述「喝起來偏向什麼」，不再寫好壞 */
+const GNAME=[['濃・酸果香','濃郁','濃・苦烘焙'],['莓果果乾','金杯','厚實焦烤'],['清甜柔和','清甜','淡・烘焙']];
+const GTASTE=[['酸、柑橘、紅色水果','果香與厚度並存','苦、澀、烘焙'],['莓果、果乾、明亮酸','均衡','厚、焦烤、紅茶'],['甜感香氣、輕柔','甜感、清爽','清淡、微烘焙']];
+/* 消費者偏好（同一研究）：約 57% 偏好低濃度、萃取 18% 左右的甜感型；約 43% 有兩個高點：低萃取＋中高濃度（果酸型）、高萃取＋中濃度（厚烘型） */
+function prefOf(ey,tds){ey=+ey;tds=+tds;
+  if(tds<1.2&&ey>=15.5&&ey<=21)return '甜感型偏好區：約 57% 的受測者最喜歡這種低濃度、萃取 18% 左右的杯子';
+  if(ey<18.5&&tds>=1.25)return '果酸型偏好區：約 43% 的受測者喜歡的高點之一（低萃取＋中高濃度，酸、柑橘、莓果、果乾明顯）';
+  if(ey>21.5&&tds>=1.15&&tds<=1.42)return '厚烘型偏好區：約 43% 的受測者喜歡的另一個高點（高萃取＋中濃度，厚、焦烤、紅茶感）';
+  return ''}
 const zoneOf=(ey,tds)=>GNAME[tds>1.45?0:tds<1.15?2:1][ey<18?0:ey>22?2:1];
 function cupGrid(lbl,rng){const W=340,H=262,x0=36,y0=8,w=W-x0-8,h=H-y0-36,RX=rng?rng.x:GCX,RY=rng?rng.y:GCY;
   const cl=(v,a)=>Math.max(a[0],Math.min(a[1],v)),X=v=>x0+(cl(v,RX)-RX[0])/(RX[1]-RX[0])*w,Y=v=>y0+h-(cl(v,RY)-RY[0])/(RY[1]-RY[0])*h;
@@ -3478,9 +3486,9 @@ function libMap(L){const {s:s0,X,Y,x0,w}=cupGrid();let s=s0;
     if(on){const right=cx<x0+w*.6;s+=`<text x="${(right?cx+10:cx-10).toFixed(1)}" y="${(cy+3).toFixed(1)}" class="tk lbl" text-anchor="${right?'start':'end'}">${esc(r.name)}${out?`（${r.ey}%・${r.tds}%）`:''}</text>`}});
   return s+'</svg>'}
 /* 單杯金杯圖：這杯＝大圓點，同支豆其他杯＝淡點，上一杯→這杯畫箭頭 */
-const CUPTIP={'萃取不足':'萃取率偏低：磨細一點、水溫高一點或拉長時間','過度萃取':'萃取率偏高：磨粗一點、水溫低一點或縮短時間','濃':'濃度偏高：粉水比放寬（多加水或少用粉）','淡':'濃度偏低：粉水比收緊（多用粉或少加水）'};
+const CUPTIP={'L':'想要少一點酸、多一點厚與甜：往右移（磨細、水溫高一點或拉長時間）','R':'想要少一點苦澀烘焙感：往左移（磨粗、水溫低一點或縮短時間）','H':'想要更輕柔、甜感更明顯：往下移（粉水比放寬）','Lo':'想要更有存在感：往上移（粉水比收緊）'};
 function brewCup(b){
-  if(!has(b.ey)||!has(b.tds))return `<fieldset><legend>金杯圖</legend><div class="sub">填了 TDS 和萃取率（或 TDS＋液重＋粉重）就會畫出這杯在金杯圖的位置。</div></fieldset>`;
+  if(!has(b.ey)||!has(b.tds))return `<fieldset><legend>萃取風味圖</legend><div class="sub">填了 TDS 和萃取率（或 TDS＋液重＋粉重）就會畫出這杯在金杯圖的位置。</div></fieldset>`;
   const {s:s0,X,Y,x0,w}=cupGrid('這杯的金杯圖');let s=s0;
   const ok=x=>has(x.ey)&&has(x.tds),same=b.beanId&&!b.blend?brewsOf(b.beanId).filter(ok):[b];
   const k=same.findIndex(x=>x.id===b.id),prev=k>0?same[k-1]:null;
@@ -3493,10 +3501,10 @@ function brewCup(b){
   s+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7" fill="${col}" stroke="var(--ink)" stroke-width="2"/>`;
   const right=cx<x0+w*.6;s+=`<text x="${(right?cx+11:cx-11).toFixed(1)}" y="${(cy+4).toFixed(1)}" class="tk lbl" text-anchor="${right?'start':'end'}">這杯 ${b.ey}%・${b.tds}</text></svg>`;
   const r=+b.tds>1.45?0:+b.tds<1.15?2:1,c=+b.ey<18?0:+b.ey>22?2:1;
-  const tips=gold?['在金杯範圍內，接下來照味道微調就好']:[c===0?CUPTIP['萃取不足']:c===2?CUPTIP['過度萃取']:'',r===0?CUPTIP['濃']:r===2?CUPTIP['淡']:''].filter(Boolean);
+  const tips=gold?['在經典金杯框內，接下來照味道微調就好']:[c===0?CUPTIP.L:c===2?CUPTIP.R:'',r===0?CUPTIP.H:r===2?CUPTIP.Lo:''].filter(Boolean),pf=prefOf(b.ey,b.tds);
   let mv='';if(prev){const de=+b.ey-prev.ey,dt=+b.tds-prev.tds;mv=`<div class="sub">比上一杯（${when(prev.ts)}）：萃取率 ${de>=0?'+':''}${de.toFixed(2)}%、TDS ${dt>=0?'+':''}${dt.toFixed(2)}</div>`}
-  return `<fieldset class="lmapc"><legend>金杯圖</legend><div class="simz"><span class="zb ${gold?'zg':''}">${z}</span><span>預期口感：${GTASTE[r][c]}</span></div>${s}
-    ${tips.map(t=>`<div class="sub">→ ${t}</div>`).join('')}${mv}${same.length>1?`<div class="sub" style="font-size:11.5px">灰點＝這支豆的其他杯（點了可看），虛線箭頭＝上一杯到這杯。金框＝金杯 EY 18–22%、TDS 1.15–1.45%。</div>`:`<div class="sub" style="font-size:11.5px">金框＝金杯 EY 18–22%、TDS 1.15–1.45%。</div>`}</fieldset>`}
+  return `<fieldset class="lmapc"><legend>萃取風味圖</legend><div class="simz"><span class="zb ${gold?'zg':''}">${z}</span><span>這區常見風味：${GTASTE[r][c]}</span></div>${pf?`<div class="sub" style="color:#2b7a57">${pf}</div>`:''}${s}
+    ${tips.map(t=>`<div class="sub">→ ${t}</div>`).join('')}${mv}${same.length>1?`<div class="sub" style="font-size:11.5px">灰點＝這支豆的其他杯（點了可看），虛線箭頭＝上一杯到這杯。金框＝經典金杯 EY 18–22%、TDS 1.15–1.45%。</div>`:`<div class="sub" style="font-size:11.5px">金框＝經典金杯 EY 18–22%、TDS 1.15–1.45%。</div>`}<div class="sub" style="font-size:11px">分區風味依 2023 新版沖煮控制圖（UC Davis × SCA）：框外不代表失敗，只是風味走向不同；只要你喜歡就是好杯。</div></fieldset>`}
 function simLine(r){return has(r.ey)&&has(r.tds)?`<div class="simz"><span class="zb z${zoneOf(r.ey,r.tds)==='金杯'?'g':''}">${zoneOf(r.ey,r.tds)}</span><span class="mono">模擬 EY ${r.ey}%・TDS ${r.tds}%</span></div>`:''}
 /* 注水區塊：一塊＝一注，寬度＝這注的水量，顏色深淺＝水溫 */
 function blockCol(t){if(!has(t))return '#c99a6e';if(t<86){const k=Math.max(0,Math.min(1,(t-70)/16));return `hsl(205,${30+k*5}%,${72-k*6}%)`}const k=Math.max(0,Math.min(1,(t-86)/13));return `hsl(${30-k*12},${48+k*14}%,${68-k*14}%)`}
