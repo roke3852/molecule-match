@@ -83,7 +83,8 @@
 .rviz{display:flex;flex-direction:column;gap:10px}.rv-r{display:flex;align-items:center;justify-content:space-around;gap:6px}.rv-n{display:flex;flex-direction:column;align-items:center}.rv-n b{font-size:22px;font-family:var(--mono)}.rv-n b small{font-size:12px;margin-left:1px}.rv-n span,.rv-x span{font-size:11px;color:var(--muted)}.rv-x{display:flex;flex-direction:column;align-items:center;color:var(--muted)}.rv-x b{font-size:18px;color:var(--accent);font-family:var(--mono)}
 .rv-gs{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}.rv-g{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column}.rv-g small{color:var(--muted);font-size:11px}.rv-g b{font-family:var(--mono);font-size:17px}.rv-c{flex-direction:row;align-items:center;gap:8px}.rv-tt{height:6px;border-radius:3px;background:var(--line);margin-top:4px;overflow:hidden}.rv-tt i{display:block;height:100%;border-radius:3px}.rv-ts{display:flex;justify-content:space-between;font-size:9px;color:var(--muted);font-family:var(--mono)}
 .pbars{width:100%;height:auto;overflow:visible;margin-top:2px}.pbars .ptx{font-size:9px;fill:var(--muted);font-family:var(--mono)}.pbars .pbv{font-size:10.5px;fill:var(--ink);font-family:var(--mono);font-weight:700}
-.bbrief .bb-chips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0}.bb-chips span{background:var(--accent-soft);border-radius:999px;padding:2px 9px;font-size:12px}.bb-tr{margin:6px 0;font-size:14px;line-height:1.6}.bb-fl>b{display:block;font-size:13px;margin:4px 0 2px}.bb-fl p{margin:2px 0;font-size:14px}
+.bb-id{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 6px}.bb-id>div{background:var(--accent-soft);border-radius:12px;padding:8px 12px;min-width:0}.bb-id small{display:block;color:var(--accent);font-size:11.5px;font-weight:700}.bb-id b{font-size:16px;line-height:1.35;word-break:break-word}
+.bbrief .bb-chips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0}.bb-chips span{border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12px}.bb-tr{margin:6px 0;font-size:14px;line-height:1.6}.bb-fl>b{display:block;font-size:13px;margin:4px 0 2px}.bb-fl p{margin:2px 0;font-size:14px}
 .psvg{width:100%;height:auto;margin-top:4px;overflow:visible}.psvg .pgl{stroke:var(--line);stroke-width:1}.psvg .ptx{font-size:9px;fill:var(--muted);font-family:var(--mono)}.psvg .pwv{font-size:10px;fill:var(--ink);font-family:var(--mono);font-weight:600}
 
 .ico{width:20px;height:20px;display:block}.ico.sm{width:13px;height:13px;display:inline-block;vertical-align:-2px;margin-right:3px}
@@ -1652,9 +1653,10 @@ function pdfPill(x,t,px,py,F,bg,fg){x.font=`500 23px ${F}`;const tw=x.measureTex
 async function pdfBean(x,b,M,W,y,F,C){const bean=b.blend?null:beanById(b.beanId);
   if(b.blend){x.font=`400 25px ${F}`;x.fillStyle=C.ink;wrapText(x,'混豆：'+b.blend.parts.map(p=>(p.beanId&&beanById(p.beanId)?beanById(p.beanId).name:p.name)+' '+p.pct+'%').join('＋'),W-M*2).forEach(l=>{x.fillText(l,M,y);y+=36});return y}
   if(!bean){x.font=`400 24px ${F}`;x.fillStyle=C.mut;x.fillText('豆子已刪除',M,y);return y+40}
-  if(bean.roaster){x.font=`600 25px ${F}`;x.fillStyle=C.mut;x.fillText(bean.roaster,M,y);y+=24}
+  {const bx=[['豆子',beanOnly(bean)],['店家',bean.roaster||'—']],gw=(W-M*2-20)/2;let hh=0;x.font=`800 30px ${F}`;const L=bx.map(z=>wrapText(x,z[1],gw-48).slice(0,2));hh=Math.max(...L.map(l=>l.length))*40+62;
+    bx.forEach((z,i)=>{const gx=M+i*(gw+20);x.fillStyle=i?'#f3ece2':'#efe6da';x.beginPath();x.roundRect(gx,y-10,gw,hh,16);x.fill();x.fillStyle=C.acc;x.font=`700 21px ${F}`;x.fillText(z[0],gx+24,y+22);x.fillStyle=C.ink;x.font=`800 30px ${F}`;L[i].forEach((l,k)=>x.fillText(l,gx+24,y+64+k*40))});y+=hh+16}
   const ch=[[bean.origin,bean.region].filter(Boolean).join(' '),bean.station,bean.variety,bean.process,bean.altitude&&(String(bean.altitude)+(/m|公尺/i.test(String(bean.altitude))?'':' m')),bean.roast&&('烘焙日 '+bean.roast)].filter(Boolean);
-  if(ch.length){let px=M,py=y;ch.forEach(c=>{x.font=`500 23px ${F}`;const tw=x.measureText(c).width+30;if(px+tw>W-M){px=M;py+=50}pdfPill(x,c,px,py,F,'#efe6da',C.ink);px+=tw+10});y=py+64}
+  if(ch.length){let px=M,py=y;ch.forEach(c=>{x.font=`500 23px ${F}`;const tw=x.measureText(c).width+30;if(px+tw>W-M){px=M;py+=50}pdfPill(x,c,px,py,F,'#fff',C.ink);x.strokeStyle=C.line;x.lineWidth=1.5;x.beginPath();x.roundRect(px,py,tw,40,20);x.stroke();px+=tw+10});y=py+82}
   const S2=ivSections(bean.intro),pk=k=>(S2.find(z=>z.k===k)||{}).t||[],bg=pk('豆子背景').join(' '),one=t=>{const m=t.match(/^[^。！？]*[。！？]?[^。！？]*[。！？]?/);return (m?m[0]:t).slice(0,160)};
   const tr=bg?one(bg):bean.desc?String(bean.desc).slice(0,160):'';
   if(tr){x.font=`400 25px ${F}`;x.fillStyle=C.ink;wrapText(x,tr,W-M*2).forEach(l=>{x.fillText(l,M,y);y+=36});y+=6}
@@ -1865,7 +1867,7 @@ function beanBrief(b){if(b.blend)return'';const bean=beanById(b.beanId);if(!bean
   const chips=[bean.origin&&[bean.origin,bean.region].filter(Boolean).join(' '),bean.variety,bean.process,bean.altitude&&(String(bean.altitude).replace(/\s*m(asl)?$/i,'')+(/m|公尺/.test(String(bean.altitude))?'':' m'))].filter(Boolean);
   const fw=ivFlavor(bean);
   if(!chips.length&&!tr&&!fw&&!fl.length)return'';
-  return `<fieldset class="bbrief"><legend>這支豆子</legend>${bean.roaster?`<div class="sub">${esc(bean.roaster)}</div>`:''}${chips.length?`<div class="bb-chips">${chips.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`:''}${tr?`<p class="bb-tr">${esc(tr)}</p>`:''}
+  return `<fieldset class="bbrief"><legend>這支豆子</legend><div class="bb-id"><div><small>豆子</small><b>${esc(beanOnly(bean))}</b></div><div><small>店家</small><b>${esc(bean.roaster||'—')}</b></div></div>${chips.length?`<div class="bb-chips">${chips.map(c=>`<span>${esc(c)}</span>`).join('')}</div>`:''}${tr?`<p class="bb-tr">${esc(tr)}</p>`:''}
     <div class="bb-fl"><b>預期風味</b>${fw||(fl.length?`<p>${esc(one(fl))}</p>`:'<span class="sub">還沒填風味描述</span>')}</div></fieldset>`}
 function detail(id){
   const b=brewById(id);if(!b)return;const bean=beanById(b.beanId);
@@ -2962,6 +2964,7 @@ function placeItem(t,id){
   keepSel();S.ai=null;render();
   const miss=missing();if(!miss.length)setTimeout(()=>{const e=$('#recOut');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},60);
 }
+const beanOnly=b=>{let n=String(b.name);const rw=String(b.roaster||'').replace(/（.*?）|\(.*?\)/g,'').trim().split(/\s+/).filter(Boolean);for(let k=rw.length;k>0;k--){const r=rw.slice(0,k).join(' ');if(n.toLowerCase().startsWith(r.toLowerCase()+' ')){n=n.slice(r.length).trim();break}}return n||b.name};
 const shortBean=b=>{let n=String(b.name);const rw=String(b.roaster||'').replace(/（.*?）|\(.*?\)/g,'').trim().split(/\s+/).filter(Boolean);for(let k=rw.length;k>0;k--){const r=rw.slice(0,k).join(' ');if(n.toLowerCase().startsWith(r.toLowerCase()+' ')){n=n.slice(r.length).trim();break}}if(b.origin)n=n.replace(new RegExp('^'+String(b.origin).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*'),'');return n||b.name};
 function silhouette(t,sz){const col='rgba(255,244,225,.38)';
   if(t==='bean')return `<svg viewBox="0 0 60 72" width="${sz}" height="${sz*1.2}" aria-hidden="true"><path d="M10 8h40l4 58c0 3-2 5-5 5H11c-3 0-5-2-5-5z" fill="${col}"/></svg>`;
