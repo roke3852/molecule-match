@@ -50,3 +50,11 @@
 - Claude App 版 https://claude.ai/artifact/5HrMyc4MM4yhwPaohqWCrk（slug 22bee00a-7ee9-4476-a36a-269d16a7c259）用 db 存 Roke 的胃況紀錄：Roke 回報時用 db_write 寫 `log/YYYY-MM-DD`（date、pain 0–10、cups、when[]、sym[]、food、med、note、advice）與 `meta/plan`（phase 0/1/2、title、coffee、summary、next[]、eat[]、updated）。Roke 給看診單據時寫 `visits/YYYY-MM-DD`（date、title、clinic、dept、doctor、dx[]（第一個是主診斷）、meds[{n,how,for,days}]、tests[{n,note,status:todo|done|pos,result,icon}]、next[]、note），不記身分證字號、生日等個資。
 - 這是健康資料，repo 是公開的：紀錄與建議一律只寫進 Artifact 的 db，不要寫進 repo 任何檔案。GitHub 版沒有 db，會自動改用手機 localStorage。
 - 每次改 stomach-care/index.html 推上 GitHub 後，也用 publish_files（mode patch）把 index.html、icon.svg 發布到上面的 Artifact，不要改掉已宣告的 db／user 能力。
+
+## gtd（GTD 搞定清單）：兩個版本（2026-12-05 起）
+
+- Claude App 版 https://claude.ai/artifact/7HURfH6yvjbB1YHnBhf6bw（slug 32e3a236-655e-4713-af0e-ec6268b2668e）用 db 同步待辦；GitHub 版沒有 db，只用手機 localStorage，Claude 寫不進去。
+- Roke 在對話裡說要做的事、請 Claude「加到 GTD」時，用 db_write 對上面的 slug 寫 `items/<id>`（op set，id 用英數字）：`{title, note:"", list, ctx, projectId:"", due, who:"", created: 毫秒時間戳, doneAt:0}`。list 為 inbox／next／waiting／calendar／someday／reference／done；有明確日期的放 calendar 並填 due（YYYY-MM-DD），沒有就放 inbox；ctx 為 @家裡／@電腦／@手機／@外出／@公司／@隨時 或空字串。專案是 `projects/<id>`：`{name, outcome:"", done:false, created}`。改已存在的文件要先 db_list 取得版本再帶 ifVersion。
+- 待辦內容是 Roke 的私人資料，repo 是公開的：只寫進 Artifact 的 db，不要寫進 repo 任何檔案。
+- 每次改 gtd/index.html 推上 GitHub 後，也用 publish_files（mode patch）把 index.html、icon.svg 發布到上面的 Artifact，不要改掉已宣告的 db／user 能力。
+- 設計：極簡風（黑白灰、細線 SVG 圖示），不用 emoji。

@@ -106,7 +106,7 @@ textarea.f{min-height:76px;resize:vertical}
 <div class="toast" id="toast"><span id="toastT"></span><button id="toastB">復原</button></div>
 <script>
 "use strict";
-var KEY="gtd-v1", VER="1.2";
+var KEY="gtd-v1", VER="1.3";
 var CTX=["@家裡","@電腦","@手機","@外出","@公司","@隨時"];
 var IC={inbox:'<path d="M3.5 13.5 6 5h12l2.5 8.5V19h-17z"/><path d="M3.5 13.5h5l1.2 2.5h4.6l1.2-2.5h5"/>',next:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v4.8l3.2 2"/>',proj:'<path d="M12 3.5 20.5 8 12 12.5 3.5 8z"/><path d="M3.5 12 12 16.500 20.500 12"/><path d="M3.5 16 12 20.500 20.500 16"/>',lists:'<path d="M6 3.500h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 11.500h6M9 15h3.5"/>',review:'<path d="M12 3.800a8.200 8.200 0 1 0 7.300 4.400"/><path d="M19.800 4v4.400h-4.400"/>'};
 var TABS=[["inbox","","收件匣"],["next","","下一步"],["proj","","專案"],["lists","","清單"],["review","","回顧"]];
@@ -118,7 +118,7 @@ var S=load(), ui={tab:"inbox",ctx:"",list:"waiting"}, undoSnap=null, toastTimer=
 function load(){var d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   if(!d||!Array.isArray(d.items))d={items:[],projects:[],review:{last:"",ticks:{}}};
   d.projects=d.projects||[];d.review=d.review||{last:"",ticks:{}};d.review.ticks=d.review.ticks||{};return d}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}syncUp()}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function today(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
@@ -182,7 +182,7 @@ function vReview(){var r=S.review,days=r.last?Math.floor((new Date(today())-new 
     h+='<div class="rv"><button class="ck'+(r.ticks[k]?" done":"")+'" data-a="tick" data-v="'+k+'"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></button><button class="bd" data-a="jump" data-v="'+k+'"><b>'+x[1]+' <span>'+extra+'</span></b><span>'+x[2]+'</span></button></div>'});
   h+='<button class="btn" data-a="finishreview">完成本週回顧</button>';
   h+='<div class="box"><h4>GTD 五步驟</h4><div class="flow"><div><i>1</i><b>收集</b>想到就寫</div><div><i>2</i><b>釐清</b>下一步是？</div><div><i>3</i><b>整理</b>放對清單</div><div><i>4</i><b>回顧</b>每週一次</div><div><i>5</i><b>執行</b>依情境做</div></div></div>';
-  h+='<div class="box"><h4>資料備份</h4><p class="hint" style="margin:0">資料只存在這支手機的瀏覽器裡，建議偶爾匯出備份。</p><div class="two"><button class="btn o" data-a="export">匯出備份</button><button class="btn o" data-a="import">匯入備份</button></div><input type="file" id="imp" accept=".json,application/json" hidden></div>';
+  h+='<div class="box"><h4>資料備份</h4><p class="hint" style="margin:0">'+(DB?"資料已同步保存在 Claude，換裝置也看得到。也可以直接請 Claude 幫你加待辦。":"資料只存在這支手機的瀏覽器裡，建議偶爾匯出備份。")+'</p><div class="two">'+(DB?"":'<button class="btn o" data-a="export">匯出備份</button>')+'<button class="btn o" data-a="import">匯入備份</button></div><input type="file" id="imp" accept=".json,application/json" hidden></div>';
   return h+'<div class="sig">搞定清單 v'+VER+' · Jim Lu</div>'}
 function render(){var v={inbox:vInbox,next:vNext,proj:vProj,lists:vLists,review:vReview}[ui.tab]();$("main").innerHTML=v;
   var nI=inList("inbox").length;
@@ -270,6 +270,32 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-a]")
   else if(a==="import"){$("imp").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!d||!Array.isArray(d.items))throw 0;snap();S=d;S.projects=S.projects||[];S.review=S.review||{last:"",ticks:{}};S.review.ticks=S.review.ticks||{};save();render();toast("已匯入備份",true)}catch(e){toast("這個檔案不是 GTD 備份檔")}};r.readAsText(f)};$("imp").click()}
 });
 render();
+
+/* ---------- Claude App 版：資料同步（GitHub 版沒有，只用 localStorage） ---------- */
+var DB=null, KINDS=["items","projects"], synced={items:{},projects:{}}, ready={items:false,projects:false}, syncedRv=null, rvReady=false, chain=Promise.resolve();
+function norm(kind,id,d){var o={};for(var k in d)o[k]=d[k];o.id=id;
+  if(kind==="items"){o.title=String(o.title||"");o.note=o.note||"";o.list=LNAME[o.list]?o.list:"inbox";o.ctx=o.ctx||"";o.projectId=o.projectId||"";o.due=o.due||"";o.who=o.who||"";o.created=+o.created||Date.now();o.doneAt=+o.doneAt||0}
+  else{o.name=String(o.name||"");o.outcome=o.outcome||"";o.done=!!o.done;o.created=+o.created||Date.now()}
+  return o}
+function enqueue(fn){chain=chain.then(fn).catch(function(){})}
+function syncUp(){if(!DB)return;
+  KINDS.forEach(function(kind){if(!ready[kind])return;var seen={};
+    S[kind].forEach(function(o){seen[o.id]=1;var j=JSON.stringify(o);if(synced[kind][o.id]===j)return;synced[kind][o.id]=j;var data=JSON.parse(j);enqueue(function(){return DB.doc(kind+"/"+o.id).set(data)})});
+    Object.keys(synced[kind]).forEach(function(id){if(seen[id])return;delete synced[kind][id];enqueue(function(){return DB.doc(kind+"/"+id).delete()})})});
+  if(rvReady){var j=JSON.stringify(S.review);if(j!==syncedRv){syncedRv=j;var d=JSON.parse(j);enqueue(function(){return DB.doc("meta/review").set(d)})}}}
+function onRemote(kind,snap){var remote={};
+  snap.docs.forEach(function(d){var o=norm(kind,d.id,d.data()||{});remote[o.id]=o});
+  var out=S[kind].filter(function(o){return!remote[o.id]&&!synced[kind][o.id]});
+  Object.keys(remote).forEach(function(id){out.push(remote[id]);synced[kind][id]=JSON.stringify(remote[id])});
+  Object.keys(synced[kind]).forEach(function(id){if(!remote[id])delete synced[kind][id]});
+  out.sort(function(a,b){return b.created-a.created});S[kind]=out;ready[kind]=true;
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  syncUp();if(!$("mask").classList.contains("on"))render()}
+function startSync(db){DB=db;
+  KINDS.forEach(function(kind){db.collection(kind).onSnapshot(function(snap){onRemote(kind,snap)},function(){})});
+  db.doc("meta/review").onSnapshot(function(d){if(d.exists){var r=d.data()||{};var mine=JSON.stringify(S.review);if(!rvReady||syncedRv===mine){S.review={last:r.last||"",ticks:r.ticks?JSON.parse(JSON.stringify(r.ticks)):{}};syncedRv=JSON.stringify(S.review)}}rvReady=true;syncUp();if(ui.tab==="review"&&!$("mask").classList.contains("on"))render()},function(){});
+  render()}
+try{if(window.claude&&window.claude.use)window.claude.use("db").then(function(db){if(db)startSync(db)}).catch(function(){})}catch(e){}
 </script>
 <script>/*offline*/if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});</script>
 </body>
