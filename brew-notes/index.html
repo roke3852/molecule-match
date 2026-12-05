@@ -1816,8 +1816,6 @@ async function brewCanvas(b){
         const a=r.on.indexOf(true),z=r.on.lastIndexOf(true),t=a>0&&z===n-1?['降溫後出現',C.good]:a===0&&z<n-1?['降溫後消失','#b0754a']:['只在'+T.filter((_,i)=>r.on[i]).map(q=>q.l).join('、'),C.mut];x.font=`500 19px ${F}`;x.fillStyle=t[1];x.fillText(t[0],G0+n*GW+14,cy+7);y+=40});
       if(stay.length){y+=12;x.font=`500 20px ${F}`;x.fillStyle=C.mut;x.fillText(n===3?'三個溫度都有':'每個溫度都有',M,y+26);let px=M+150,py=y;stay.forEach(r=>{x.font=`500 21px ${F}`;const tw=x.measureText(r.w).width+44;if(px+tw>W-M){px=M+150;py+=46}x.strokeStyle=C.line;x.lineWidth=1.5;x.beginPath();x.roundRect(px,py,tw,38,19);x.stroke();x.fillStyle=r.c;x.beginPath();x.arc(px+18,py+19,6,0,7);x.fill();x.fillStyle=C.ink;x.fillText(r.w,px+30,py+27);px+=tw+10});y=py+56}}
     y+=10}}
-  /* 哪個溫度最好喝 */
-  if(tempRank(b)){H('哪個溫度最好喝');y=tempBestCanvas(x,b,M,W,y+4,F,C)}
   /* 感官刻度 */
   if(scaleRows(b).rows.length){H('感官刻度');y=await scaleCanvas(x,b,M,W,y+10,F,C,BR)}
   /* ⑥ 總結 */
@@ -1832,6 +1830,8 @@ async function brewCanvas(b){
     if(qk.length){x.font=`700 24px ${F}`;x.fillStyle=C.mut;x.fillText('品質（三溫平均）',rx,ry);ry+=20;const bx=rx+120,bw=rw-210,z=bx+bw/3;
       qk.forEach(([k])=>{const v=qa[k];x.font=`400 22px ${F}`;x.fillStyle=C.ink;x.fillText(QLBF[k]||QL[k],rx,ry+24);x.fillStyle='#e8e2d8';x.fillRect(bx,ry+8,bw,20);x.fillStyle=v<0?C.neg:C.good;const w=Math.abs(v)/3*bw;x.fillRect(v<0?z-w:z,ry+8,Math.max(w,3),20);x.fillStyle=C.ink;x.fillRect(z-1,ry+4,2,28);x.font=`600 22px ${MONO}`;x.fillText((v>0?'+':'')+v+' '+qWord(v),bx+bw+12,ry+25);ry+=40})}
     y=Math.max(y0+(rsvg?510:0)+dH,ry)+10}
+  /* 哪個溫度最好喝 */
+  if(tempRank(b)){H('哪個溫度最好喝');y=tempBestCanvas(x,b,M,W,y+4,F,C)}
   {const L=brewSummary(b);if(L.length){H('文字總結分析');L.forEach(z=>{x.font=`700 24px ${F}`;x.fillStyle=C.acc;x.fillText(z.h,M,y);y+=36;x.font=`400 24px ${F}`;x.fillStyle=C.ink;wrapText(x,z.t,W-M*2).forEach(l=>{x.fillText(l,M,y);y+=36});y+=14});x.font=`400 18px ${F}`;x.fillStyle=C.mut;x.fillText('依這杯記錄的數據自動整理。',M,y);y+=30}}
   /* ⑥ 檢討 */
   const txt=(title,v)=>{if(!v)return;H(title);x.font=`400 25px ${F}`;x.fillStyle=C.ink;String(v).split('\n').filter(Boolean).forEach(p=>{wrapText(x,p,W-M*2).forEach(l=>{x.fillText(l,M,y);y+=36});y+=6})};
@@ -1869,7 +1869,7 @@ function sensScale(b){const{T,rows}=scaleRows(b);if(!rows.length)return'';let h=
   G.forEach(g=>{const IR=rows.filter(r=>r.g===g&&!r.q),QR=rows.filter(r=>r.g===g&&r.q);
     h+=`<div class="ssgrp"><div class="ssg"><span>${g}</span></div><div class="ssgb" style="--qw:${maxQ?Math.round(150*(46+maxQ*96)/212)+8:0}px"><div class="ssgi">${IR.length?`<div class="ssr ax iwr"><span class="ssl"></span><span class="ssv"></span><div class="ssa iwa">${['微弱','輕','中等','明顯','強烈'].map((t,v)=>`<span style="left:${v*25}%" class="${v===2?'mid':''}">${t}</span>`).join('')}</div></div>`:''}${IR.map(irow).join('')}</div>${QR.length?`<div class="ssgq">${qScaleSvg()}${QR.map(r=>qThermSvg(r)).join('')}</div>`:maxQ?'<div class="ssgq e"></div>':''}</div></div>`});
   const ax=`<div class="ssgb hd" style="--qw:${maxQ?Math.round(150*(46+maxQ*96)/212)+8:0}px"><div class="ssgi"><div class="ssr ax"><span class="ssl"></span><span class="ssv">${TEMPS.map(([t,l])=>`<em class="${t}">${l[0]}</em>`).join('')}</span><div class="ssa">${[1,2,3,4,5].map(v=>`<span style="left:${(v-1)*25}%">${v}</span>`).join('')}</div></div></div>${maxQ?'<div class="ssgq hq">品質（越上面越好）</div>':''}</div>`;
-  return tempBestHtml(b)+`<fieldset class="sscale s2"><legend>感官刻度</legend><div class="sslg">${T.map(([t,l])=>`<span><b class="dot ${t}"></b>${l}</span>`).join('')}<span><b class="dot hot inh"></b>沿用高溫</span><span class="rgk"><i></i>溫度間變化</span></div>
+  return `<fieldset class="sscale s2"><legend>感官刻度</legend><div class="sslg">${T.map(([t,l])=>`<span><b class="dot ${t}"></b>${l}</span>`).join('')}<span><b class="dot hot inh"></b>沿用高溫</span><span class="rgk"><i></i>溫度間變化</span></div>
     <details class="sshint"><summary>怎麼看</summary>每一組（嗅覺、味覺…）左邊是強度：三欄是高、中、常溫的數字，刻度 0–5 越右越強；苦、澀的線是棕色，越右缺點越明顯；灰色膠囊是三個溫度之間的落差。右邊綠底是同一組的品質，直立刻度越上面越好，粗線是「普通」，菱形是三個溫度，灰色膠囊是三溫落差。</details>${ax}${h}</fieldset>`}
 /* 哪個溫度最好喝 */
 function tempRank(b){const est=brewTotal(b),NEG=/bitter|astr/;
@@ -2007,7 +2007,7 @@ function detail(id){
     ${disturbed(b)?`<fieldset class="condf"><legend>品飲狀態</legend><div>${esc(condTxt(b))}${b.condN?'：'+esc(b.condN):''}</div><div class="sub">這杯的感受可能受干擾，分數僅供參考。用相同參數再沖一次，比較準。</div><div class="row" style="margin-top:6px"><button class="btn sm pri" data-act="retest" data-id="${esc(b.id)}">相同參數重測</button></div></fieldset>`:(b.cond||[]).includes('ok')?'<div class="sub" style="margin:4px 0">品飲狀態：正常</div>':''}
     ${b.target||b.met?`<fieldset><legend>測試目的</legend><div>${esc(b.target||'')}</div>${b.met?`<div><span class="pill ${b.met==='yes'?'good':b.met==='part'?'warn':'muted'}">${MET[b.met]}</span></div>`:''}</fieldset>`:''}
     ${(b.flavors||[]).length?`<fieldset><legend>風味</legend><div class="row">${flavHtml(b.flavors)}</div></fieldset>`:''}${temps}
-    ${brewSummaryHtml(b)}
+    ${tempBestHtml(b)}${brewSummaryHtml(b)}
     ${b.note?`<fieldset><legend>整體敘述</legend><div>${esc(b.note)}</div></fieldset>`:''}${b.next?`<fieldset><legend>下次調整方向</legend><div style="white-space:pre-line">${esc(b.next)}</div></fieldset>`:''}
     ${(b.calLog||[]).filter(l=>l.ch&&l.ch.length).map(l=>`<fieldset class="calf"><legend>尺度校正紀錄</legend><div class="sub">${new Date(l.at).toLocaleDateString('zh-TW')}　${esc(l.label)}</div><table class="calt"><tr><th></th><th>項目</th><th>原始</th><th>修正後</th></tr>${l.ch.map(c=>`<tr><td>${(TEMPS.find(t=>t[0]===c.t)||[,c.t])[1]}</td><td>${SCL[c.k]||c.k}</td><td class="mono">${c.from}</td><td class="mono"><b>${c.to}</b></td></tr>`).join('')}</table></fieldset>`).join('')}
   </div><div class="sheet-foot"><button class="btn danger" data-act="delBrew" data-id="${esc(b.id)}">刪除</button><button class="btn" data-act="editBrew" data-id="${esc(b.id)}">編輯</button><button class="btn pri" data-act="new" data-base="${esc(b.id)}">以此再沖一杯</button></div>`);
