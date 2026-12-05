@@ -1765,7 +1765,7 @@ async function brewCanvas(b){
   /* ⑤ 風味品嚐 */
   Hc(5,'風味品嚐');
   /* 香氣 */
-  const ar=AROM.filter(([k])=>has(b.arom?.[k])||b.aromN?.[k]);if(ar.length){H('香氣');ar.forEach(([k,l])=>{x.font=`400 24px ${F}`;x.fillStyle=C.mut;x.fillText(l,M,y);x.fillStyle=C.ink;x.font=`700 24px ${MONO}`;x.fillText(has(b.arom?.[k])?String(b.arom[k]):'—',M+90,y);x.font=`400 24px ${F}`;x.fillText(b.aromN?.[k]||'',M+160,y);y+=38})}
+  const ar=AROM.filter(([k])=>has(b.arom?.[k])||b.aromN?.[k]);if(ar.length&&!(flavorSets(b).T.length>=2&&flavorSets(b).pre.length)){H('香氣');ar.forEach(([k,l])=>{x.font=`400 24px ${F}`;x.fillStyle=C.mut;x.fillText(l,M,y);x.fillStyle=C.ink;x.font=`700 24px ${MONO}`;x.fillText(has(b.arom?.[k])?String(b.arom[k]):'—',M+90,y);x.font=`400 24px ${F}`;x.fillText(b.aromN?.[k]||'',M+160,y);y+=38})}
   {const qr=qRadarSvg(b,{w:300,h:290,ink:'#3d4744',acc:'#b08a5a',bg:'#fbf8f3'});if(qr){H('品質雷達（三溫平均）');const im=await svgImg(qr);if(im)x.drawImage(im,(W-520)/2,y,520,503);y+=515;x.font=`400 21px ${F}`;x.fillStyle=C.mut;x.textAlign='center';x.fillText('越大越好；虛線圈是「普通」，中間是總評',W/2,y);x.textAlign='left';y+=40}}
   const rsvg=radarSvg(b,{w:300,h:270,ink:'#5c6965',axes:RAXP}),dsvg=defectSvg(b,{w:320,ink:'#3d4744',bg:'#fbf8f3',id:'p'});const fw=flavorWords(b),qa=qualAvg(b),qk=QI.filter(([k])=>has(qa[k]));
   if(rsvg||fw.length||qk.length){H('風味特性與缺點');const y0=y;let dH=0;if(rsvg){const im=await svgImg(rsvg);if(im)x.drawImage(im,M,y,560,500)}if(dsvg){const im=await svgImg(dsvg);if(im){const ih=560*im.height/im.width;x.font=`700 22px ${F}`;x.fillStyle=C.mut;x.fillText('缺點（越短越好）',M,y+530);x.drawImage(im,M,y+545,560,ih);dH=ih+70}}
@@ -1776,15 +1776,17 @@ async function brewCanvas(b){
     if(qk.length){x.font=`700 24px ${F}`;x.fillStyle=C.mut;x.fillText('品質（三溫平均）',rx,ry);ry+=20;const bx=rx+120,bw=rw-210,z=bx+bw/3;
       qk.forEach(([k])=>{const v=qa[k];x.font=`400 22px ${F}`;x.fillStyle=C.ink;x.fillText(QLBF[k]||QL[k],rx,ry+24);x.fillStyle='#e8e2d8';x.fillRect(bx,ry+8,bw,20);x.fillStyle=v<0?C.neg:C.good;const w=Math.abs(v)/3*bw;x.fillRect(v<0?z-w:z,ry+8,Math.max(w,3),20);x.fillStyle=C.ink;x.fillRect(z-1,ry+4,2,28);x.font=`600 22px ${MONO}`;x.fillText((v>0?'+':'')+v+' '+qWord(v),bx+bw+12,ry+25);ry+=40})}
     y=Math.max(y0+(rsvg?510:0)+dH,ry)+10}
-  {const FS=flavorSets(b);if(FS.T.length>=2){H('風味輪（分溫度）');const hasP=FS.pre.length>0,G=[...(hasP?[['乾濕香',FS.pre]]:[]),...FS.T.map(z=>[z.l,z.w])],n=G.length,gap=24,pad=18,bgap=hasP?30:0,nb=hasP?2:1,sz=Math.min(360,(W-M*2-bgap-nb*pad*2-gap*(n-nb))/n);
-    const boxes=hasP?[[0,1,'聞香（乾香・濕香）'],[1,n,'試飲（高溫→中溫→常溫）']]:[[0,n,'試飲（高溫→中溫→常溫）']];let bx=M;const pos=[];
-    const fr0=G.map(([l,L])=>L.filter(w=>!FS.isW(w)));x.font=`400 21px ${F}`;const extra=Math.max(0,...fr0.map(fr=>fr.length?wrapText(x,'其他：'+fr.join('、'),sz).length*28+10:0)),bh=60+44+sz+extra+20;
-    boxes.forEach(([a,c,t])=>{const k=c-a,bw=pad*2+k*sz+(k-1)*gap;x.strokeStyle=C.acc;x.lineWidth=3;x.beginPath();x.roundRect(bx,y,bw,bh,22);x.stroke();x.fillStyle=C.acc;x.font=`800 24px ${F}`;x.fillText(t,bx+pad,y+36);for(let i=a;i<c;i++)pos[i]=bx+pad+(i-a)*(sz+gap);bx+=bw+bgap});
-    const y0=y;y+=56;
-    for(let i=0;i<n;i++){const[l,L]=G[i],cx=pos[i],inW=L.filter(FS.isW);x.font=`700 24px ${F}`;x.fillStyle=C.ink;x.textAlign='center';x.fillText(`${l}（${L.length} 種）`,cx+sz/2,y+28);x.textAlign='left';
-      if(inW.length){const im=await svgImg(resultWheel(inW,true));if(im)x.drawImage(im,cx,y+44,sz,sz)}else{x.font=`400 22px ${F}`;x.fillStyle=C.mut;x.textAlign='center';x.fillText('沒有風味輪上的風味',cx+sz/2,y+44+sz/2);x.textAlign='left'}
-      const fr=fr0[i];if(fr.length){x.font=`400 21px ${F}`;x.fillStyle=C.mut;wrapText(x,'其他：'+fr.join('、'),sz).forEach((ln,k)=>x.fillText(ln,cx,y+44+sz+28+k*28))}}
-    y=y0+bh+40;
+  {const FS=flavorSets(b);if(FS.T.length>=2){H('風味輪（分溫度）');const hasP=FS.pre.length>0,pad=22,gap=24,BW=W-M*2,wheel=async(l,L,cx,cy,sz)=>{const inW=L.filter(FS.isW);x.font=`700 26px ${F}`;x.fillStyle=C.ink;x.textAlign='center';x.fillText(`${l}（${L.length} 種）`,cx+sz/2,cy+28);x.textAlign='left';
+      if(inW.length){const im=await svgImg(resultWheel(inW,true));if(im)x.drawImage(im,cx,cy+44,sz,sz)}else{x.font=`400 22px ${F}`;x.fillStyle=C.mut;x.textAlign='center';x.fillText('沒有風味輪上的風味',cx+sz/2,cy+44+sz/2);x.textAlign='left'}
+      const fr=L.filter(w=>!FS.isW(w));let h=44+sz;if(fr.length){x.font=`400 21px ${F}`;x.fillStyle=C.mut;wrapText(x,'其他：'+fr.join('、'),sz).forEach((ln,k)=>{x.fillText(ln,cx,cy+44+sz+28+k*28);h=44+sz+28+k*28+10})}return h};
+    const box=(yy,h,t)=>{x.strokeStyle=C.acc;x.lineWidth=3;x.beginPath();x.roundRect(M,yy,BW,h,22);x.stroke();x.fillStyle=C.acc;x.font=`800 26px ${F}`;x.fillText(t,M+pad,yy+40)};
+    if(hasP){const sz=440,y0=y;const hh=await wheel('乾濕香',FS.pre,M+pad,y+58,sz);
+      // 右邊列出乾香／濕香分數與描述
+      let ry=y+110;const rx=M+pad+sz+40,rw=W-M-pad-rx,ar=AROM.filter(([k])=>has(b.arom?.[k])||b.aromN?.[k]);
+      ar.forEach(([k,l])=>{x.font=`700 24px ${F}`;x.fillStyle=C.ink;x.fillText(l,rx,ry);if(has(b.arom?.[k])){x.font=`800 30px ${MONO}`;x.fillStyle=C.acc;x.fillText(String(b.arom[k]),rx+110,ry+2)}ry+=34;if(b.aromN?.[k]){x.font=`400 22px ${F}`;x.fillStyle=C.mut;wrapText(x,b.aromN[k],rw).forEach(ln=>{x.fillText(ln,rx,ry);ry+=30})}ry+=18});
+      const bh=Math.max(58+hh,ry-y)+20;box(y0,bh,'聞香（乾香・濕香）');y=y0+bh+26}
+    {const n=FS.T.length,sz=Math.min(460,(BW-pad*2-gap*(n-1))/n),y0=y;let hm=0;for(let i=0;i<n;i++){const z=FS.T[i];const h=await wheel(z.l,z.w,M+pad+i*(sz+gap),y+58,sz);hm=Math.max(hm,h)}
+      const bh=58+hm+20;box(y0,bh,'試飲（高溫→中溫→常溫）');y=y0+bh+40}
     if(FS.chg.length){x.font=`700 22px ${F}`;x.fillStyle=C.mut;x.fillText('降溫時的風味變化',M,y);y+=36;FS.chg.forEach(c=>{x.font=`700 23px ${F}`;x.fillStyle=C.ink;const h0=c.a+'→'+c.b+'　';x.fillText(h0,M,y);let tx=M+x.measureText(h0).width;x.font=`500 23px ${F}`;
       const segs=[...(c.add.length?[['＋'+c.add.join('、')+'　',C.good]]:[]),...(c.gone.length?[['－'+c.gone.join('、'),C.mut]]:[])];segs.forEach(([t,col])=>{wrapText(x,t,W-M-tx).forEach((ln,k)=>{if(k){y+=32;tx=M+40}x.fillStyle=col;x.fillText(ln,tx,y);tx+=x.measureText(ln).width})});y+=40})}
     y+=10}}
