@@ -280,6 +280,7 @@
 .fdx{border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:14px;padding:12px;margin:10px 0;background:color-mix(in srgb,var(--ink) 3%,transparent)}.fdxh{font-size:12px;letter-spacing:.08em;color:var(--muted);font-weight:700;margin-bottom:8px}.fdxt{display:flex;flex-wrap:wrap;gap:6px}.fdxt span{font-size:14px;font-weight:700;padding:4px 12px;border-radius:9px}.fdxt .bad{background:color-mix(in srgb,#d0786a 20%,transparent);color:#e39a8d}.fdxt .good{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
 .fdx ul{margin:8px 0 0;padding-left:18px;font-size:12.5px;color:color-mix(in srgb,var(--ink) 85%,var(--muted));line-height:1.6}.fdxhint{margin-top:8px;font-size:12.5px;line-height:1.6;color:var(--ink);border-top:1px dashed color-mix(in srgb,var(--line) 80%,transparent);padding-top:8px}.fdxhint b{color:var(--accent)}
 .fwseg{margin:12px 0 4px}.fwseg button small{font-size:10px;opacity:.6;margin-left:3px}.fwchg{margin-top:10px;border-top:1px dashed color-mix(in srgb,var(--line) 80%,transparent);padding-top:8px;font-size:12.5px;line-height:1.7}.fwchg small{display:block;font-size:11px;color:var(--muted);letter-spacing:.08em;margin-bottom:2px}.fwchg b{margin-right:8px;font-weight:600}.fwchg .fwn{color:var(--accent);margin-right:8px}.fwchg .fwg{color:var(--muted)}
+.fwgrp{border:1.5px solid var(--accent);border-radius:16px;padding:8px 8px 10px;margin-top:12px}.fwgrp .fw3{margin-top:6px}.fwgh{font-size:13px;font-weight:700;color:var(--accent);padding:0 4px}
 .fw3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}.fw3b{border:1px solid color-mix(in srgb,var(--line) 60%,transparent);border-radius:14px;padding:8px 6px;background:color-mix(in srgb,var(--ink) 2.5%,transparent)}.fw3h{font-size:14px;font-weight:700;text-align:center;margin-bottom:4px}.fw3h small{font-size:11px;color:var(--muted);font-weight:400;margin-left:6px}.fw3b .ftw{max-width:300px;margin:0 auto}
 .bagpic{object-fit:cover;border-radius:8px;display:block;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .bpic{display:flex;gap:12px;align-items:center}.bpic img{width:84px;height:100px;object-fit:cover;border-radius:10px;flex:none}.bpic0{width:84px;height:100px;display:grid;place-items:center;border:1px dashed var(--line);border-radius:10px;flex:none}.bpic .btn{margin:0 6px 6px 0}
@@ -1646,7 +1647,7 @@ function flavorSets(b){const lf=w=>w.split('/').pop(),T=TEMPS.map(([t,l])=>({t,l
 function flavorTabs(b,fw){const{T,pre,chg,isW}=flavorSets(b);
   const one=(L,ttl)=>{const inW=L.filter(isW),fr=L.filter(w=>!isW(w));return `<div class="fw3b">${ttl?`<div class="fw3h">${ttl}</div>`:''}${inW.length?`<div class="ftw">${resultWheel(inW)}</div>`:''}${fr.length?`<div class="fwnote"><small>其他描述</small>${fr.map(x=>`<span>${esc(x)}</span>`).join('、')}</div>`:''}</div>`};
   if(T.length<2)return one(fw.map(x=>x.w));
-  return `<div class="fw3">${pre.length?one(pre,`乾濕香<small>${pre.length} 種</small>`):''}${T.map(z=>one(z.w,`${z.l}<small>${z.w.length} 種</small>`)).join('')}</div>
+  return `${pre.length?`<div class="fwgrp"><div class="fwgh">👃 聞香（乾香・濕香）</div><div class="fw3">${one(pre,`乾濕香<small>${pre.length} 種</small>`)}</div></div>`:''}<div class="fwgrp"><div class="fwgh">☕ 試飲（高溫→中溫→常溫）</div><div class="fw3">${T.map(z=>one(z.w,`${z.l}<small>${z.w.length} 種</small>`)).join('')}</div></div>
     ${chg.length?`<div class="fwchg"><small>降溫時的風味變化</small>${chg.map(c=>`<div><b>${c.a}→${c.b}</b>${c.add.length?`<span class="fwn">＋${c.add.map(esc).join('、')}</span>`:''}${c.gone.length?`<span class="fwg">－${c.gone.map(esc).join('、')}</span>`:''}</div>`).join('')}</div>`:''}`}
 /* 品質雷達：越大越好（像豆卡上的那種），三溫平均 */
 const QRAD=[['q_flavor','香氣風味'],['q_acid','酸質'],['q_sweet','甜'],['q_mouth','口感'],['q_bal','平衡'],['q_fin','餘韻']];
@@ -1771,11 +1772,15 @@ async function brewCanvas(b){
     if(qk.length){x.font=`700 24px ${F}`;x.fillStyle=C.mut;x.fillText('品質（三溫平均）',rx,ry);ry+=20;const bx=rx+120,bw=rw-210,z=bx+bw/3;
       qk.forEach(([k])=>{const v=qa[k];x.font=`400 22px ${F}`;x.fillStyle=C.ink;x.fillText(QLBF[k]||QL[k],rx,ry+24);x.fillStyle='#e8e2d8';x.fillRect(bx,ry+8,bw,20);x.fillStyle=v<0?C.neg:C.good;const w=Math.abs(v)/3*bw;x.fillRect(v<0?z-w:z,ry+8,Math.max(w,3),20);x.fillStyle=C.ink;x.fillRect(z-1,ry+4,2,28);x.font=`600 22px ${MONO}`;x.fillText((v>0?'+':'')+v+' '+qWord(v),bx+bw+12,ry+25);ry+=40})}
     y=Math.max(y0+(rsvg?510:0)+dH,ry)+10}
-  {const FS=flavorSets(b);if(FS.T.length>=2){H('風味輪（分溫度）');const G=[...(FS.pre.length?[['乾濕香',FS.pre]]:[]),...FS.T.map(z=>[z.l,z.w])],n=G.length,gap=30,sz=Math.min(420,(W-M*2-gap*(n-1))/n);
-    for(let i=0;i<n;i++){const[l,L]=G[i],cx=M+i*(sz+gap),inW=L.filter(FS.isW);x.font=`700 26px ${F}`;x.fillStyle=C.ink;x.textAlign='center';x.fillText(`${l}（${L.length} 種）`,cx+sz/2,y+28);x.textAlign='left';
+  {const FS=flavorSets(b);if(FS.T.length>=2){H('風味輪（分溫度）');const hasP=FS.pre.length>0,G=[...(hasP?[['乾濕香',FS.pre]]:[]),...FS.T.map(z=>[z.l,z.w])],n=G.length,gap=24,pad=18,bgap=hasP?30:0,nb=hasP?2:1,sz=Math.min(360,(W-M*2-bgap-nb*pad*2-gap*(n-nb))/n);
+    const boxes=hasP?[[0,1,'聞香（乾香・濕香）'],[1,n,'試飲（高溫→中溫→常溫）']]:[[0,n,'試飲（高溫→中溫→常溫）']];let bx=M;const pos=[];
+    const fr0=G.map(([l,L])=>L.filter(w=>!FS.isW(w)));x.font=`400 21px ${F}`;const extra=Math.max(0,...fr0.map(fr=>fr.length?wrapText(x,'其他：'+fr.join('、'),sz).length*28+10:0)),bh=60+44+sz+extra+20;
+    boxes.forEach(([a,c,t])=>{const k=c-a,bw=pad*2+k*sz+(k-1)*gap;x.strokeStyle=C.acc;x.lineWidth=3;x.beginPath();x.roundRect(bx,y,bw,bh,22);x.stroke();x.fillStyle=C.acc;x.font=`800 24px ${F}`;x.fillText(t,bx+pad,y+36);for(let i=a;i<c;i++)pos[i]=bx+pad+(i-a)*(sz+gap);bx+=bw+bgap});
+    const y0=y;y+=56;
+    for(let i=0;i<n;i++){const[l,L]=G[i],cx=pos[i],inW=L.filter(FS.isW);x.font=`700 24px ${F}`;x.fillStyle=C.ink;x.textAlign='center';x.fillText(`${l}（${L.length} 種）`,cx+sz/2,y+28);x.textAlign='left';
       if(inW.length){const im=await svgImg(resultWheel(inW,true));if(im)x.drawImage(im,cx,y+44,sz,sz)}else{x.font=`400 22px ${F}`;x.fillStyle=C.mut;x.textAlign='center';x.fillText('沒有風味輪上的風味',cx+sz/2,y+44+sz/2);x.textAlign='left'}
-      const fr=L.filter(w=>!FS.isW(w));if(fr.length){x.font=`400 21px ${F}`;x.fillStyle=C.mut;wrapText(x,'其他：'+fr.join('、'),sz).forEach((ln,k)=>x.fillText(ln,cx,y+44+sz+28+k*28))}}
-    y+=44+sz+60;
+      const fr=fr0[i];if(fr.length){x.font=`400 21px ${F}`;x.fillStyle=C.mut;wrapText(x,'其他：'+fr.join('、'),sz).forEach((ln,k)=>x.fillText(ln,cx,y+44+sz+28+k*28))}}
+    y=y0+bh+40;
     if(FS.chg.length){x.font=`700 22px ${F}`;x.fillStyle=C.mut;x.fillText('降溫時的風味變化',M,y);y+=36;FS.chg.forEach(c=>{x.font=`700 23px ${F}`;x.fillStyle=C.ink;const h0=c.a+'→'+c.b+'　';x.fillText(h0,M,y);let tx=M+x.measureText(h0).width;x.font=`500 23px ${F}`;
       const segs=[...(c.add.length?[['＋'+c.add.join('、')+'　',C.good]]:[]),...(c.gone.length?[['－'+c.gone.join('、'),C.mut]]:[])];segs.forEach(([t,col])=>{wrapText(x,t,W-M-tx).forEach((ln,k)=>{if(k){y+=32;tx=M+40}x.fillStyle=col;x.fillText(ln,tx,y);tx+=x.measureText(ln).width})});y+=40})}
     y+=10}}
