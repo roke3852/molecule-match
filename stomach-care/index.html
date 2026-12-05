@@ -248,6 +248,14 @@ nav.scroll a{justify-content:center;padding:6px 8px;min-height:40px;white-space:
 .trace svg{width:100%;height:auto;display:block;max-width:360px;margin:0 auto}
 .trace .t1{font-family:var(--mono);font-size:14px;fill:var(--ink)}.trace .t2{font-family:var(--mono);font-size:13px;font-weight:700;fill:#fff}
 .trace .c13{fill:var(--coral)}.trace .tr{fill:none;stroke:var(--coral);stroke-width:1.6;stroke-dasharray:4 3}.trace .t3{font-size:11px;fill:var(--mute)}
+
+/* 看診紀錄小分頁 */
+.vseg{display:flex;flex-wrap:wrap;gap:8px}
+.vseg button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);padding:7px 12px;min-height:40px;font-size:15px;cursor:pointer}
+.vseg button i{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--mute);background:var(--sunken);border-radius:99px;padding:0 7px}
+.vseg button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.vseg button[aria-selected=true] i{background:rgba(0,0,0,.15);color:var(--accent-ink)}
+.vsec[hidden]{display:none}
 /* 三步驟：左右滑動 */
 .steps,.ubt{display:flex!important;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:4px 2px 8px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .steps::-webkit-scrollbar,.ubt::-webkit-scrollbar{display:none}
@@ -750,7 +758,7 @@ dialog.guide::backdrop{background:rgba(20,12,8,.55)}
 
 <script>
 {
-const VER='2.2';
+const VER='2.3';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -807,7 +815,7 @@ function fill(d){$('#fDate').value=d.date;fPain.value=d.pain??3;$('#pv').textCon
   location.hash='log';$('#fMsg').textContent='已載入 '+d.date+' 的紀錄，修改後再按儲存。'}
 
 
-let visits=[];
+let visits=[];const VTAB={};
 const DAY=864e5,dOf=t=>{const [y,m,d]=t.split('-').map(Number);return new Date(y,m-1,d)};
 function renderVisits(){const V=$('#visits');
   if(!visits.length){V.innerHTML=`<div class="empty">${ic('steth','g')}<span>${store===local?'這個版本沒有看診紀錄。Claude 幫你記的看診紀錄在 <a href="https://claude.ai/artifact/5HrMyc4MM4yhwPaohqWCrk">Claude App 版</a>。':'還沒有看診紀錄。把看診單據拍給 Claude，就會記在這裡。'}</span></div>`;$('#lastV').innerHTML='';return}
@@ -816,12 +824,16 @@ function renderVisits(){const V=$('#visits');
     const meds=(v.meds||[]).map(m=>{const n=+m.days||0;let prog='';if(n){const k=Math.floor((now-d)/DAY)+1;prog=`<div class="prog"><div class="pb">${Array.from({length:n},(_,i)=>`<i class="${k>n||i<k-1?'on':i===k-1?'now':''}"></i>`).join('')}</div><span>${k>n?'已吃完':k<1?'還沒開始':`第 ${k} 天／${n}`}</span></div>`}
       return `<div class="med"><div class="top2">${ic('pill','a','sm')}<b>${esc(m.n)}</b></div><div class="how">${esc(m.how||'')}</div>${m.for?`<div class="for">${esc(m.for)}</div>`:''}${prog}</div>`}).join('');
     const tests=(v.tests||[]).map(t=>{const c=t.status==='done'?'done':t.status==='pos'?'pos':'todo';const lab={todo:'待做',done:'已完成',pos:'陽性'}[c];return `<div class="test">${ic(t.icon||'balloon','g')}<div><b>${esc(t.n)}</b>${t.note?`<small>${esc(t.note)}</small>`:''}${t.result?`<small>結果：${esc(t.result)}</small>`:''}${/呼氣/.test(t.n)?`<button type="button" class="gbtn" data-guide="ubtDlg"><svg class="ic"><use href="#i-spark"/></svg>看圖解</button>`:''}</div><span class="st ${c}">${esc(t.label||lab)}</span></div>`}).join('');
-    return `<article class="visit"><div class="vhd"><div class="vdate"><span>${d.getFullYear()}</span><b>${d.getMonth()+1}/${d.getDate()}</b><span>週${'日一二三四五六'[d.getDay()]}</span></div><div><h3>${esc(v.title||'門診')}</h3><p>${esc([v.clinic,v.dept,v.doctor].filter(Boolean).join('・'))}</p></div></div>
-      ${(v.dx||[]).length?`<div class="vsec"><h4>${ic('steth','b','sm')}醫師診斷</h4><div class="dxs">${v.dx.map((x,i)=>`<span class="dx ${i===0?'main':''}">${ic(i===0?'stomach':'steth',i===0?'r':'b','sm')}${esc(x)}</span>`).join('')}</div></div>`:''}
-      ${meds?`<div class="vsec"><h4>${ic('pill','a','sm')}用藥</h4><div class="meds">${meds}</div></div>`:''}
-      ${tests?`<div class="vsec"><h4>${ic('balloon','g','sm')}檢查</h4><div class="tests">${tests}</div></div>`:''}
-      ${(v.next||[]).length?`<div class="vsec"><h4>${ic('cal','g','sm')}醫囑與接下來</h4><ul class="nexts">${v.next.map(x=>`<li>${ic('shield','g','sm')}<span>${esc(x)}</span></li>`).join('')}</ul></div>`:''}
-      ${v.note?`<div class="vsec"><h4>${ic('pen','b','sm')}備註</h4><p style="margin:0;font-size:15px">${esc(v.note)}</p></div>`:''}
+    const secs=[];
+    if((v.dx||[]).length)secs.push(['dx','診斷',v.dx.length,`<div class="dxs">${v.dx.map((x,i)=>`<span class="dx ${i===0?'main':''}">${ic(i===0?'stomach':'steth',i===0?'r':'b','sm')}${esc(x)}</span>`).join('')}</div>`]);
+    if(meds)secs.push(['med','用藥',(v.meds||[]).length,`<div class="meds">${meds}</div>`]);
+    if(tests)secs.push(['test','檢查',(v.tests||[]).length,`<div class="tests">${tests}</div>`]);
+    if((v.next||[]).length)secs.push(['next','醫囑',v.next.length,`<ul class="nexts">${v.next.map(x=>`<li>${ic('shield','g','sm')}<span>${esc(x)}</span></li>`).join('')}</ul>`]);
+    if(v.note)secs.push(['note','備註',0,`<p style="margin:0;font-size:15px">${esc(v.note)}</p>`]);
+    const cur=VTAB[v.date]&&secs.some(x=>x[0]===VTAB[v.date])?VTAB[v.date]:(secs[0]||[''])[0];
+    return `<article class="visit" data-d="${esc(v.date)}"><div class="vhd"><div class="vdate"><span>${d.getFullYear()}</span><b>${d.getMonth()+1}/${d.getDate()}</b><span>週${'日一二三四五六'[d.getDay()]}</span></div><div><h3>${esc(v.title||'門診')}</h3><p>${esc([v.clinic,v.dept,v.doctor].filter(Boolean).join('・'))}</p></div></div>
+      ${secs.length>1?`<div class="vseg" role="tablist">${secs.map(([k,t,n])=>`<button type="button" role="tab" data-k="${k}" aria-selected="${k===cur}">${t}${n?`<i>${n}</i>`:''}</button>`).join('')}</div>`:''}
+      ${secs.map(([k,t,n,h])=>`<div class="vsec" data-k="${k}"${k===cur?'':' hidden'}>${h}</div>`).join('')}
     </article>`}).join('');
   updStats();const v=visits[0];$('#lastV').innerHTML=`<a class="lastv" href="#visit">${ic('steth','g')}<span><b>最近一次看診：${esc(v.date.slice(5).replace('-','/'))}</b><span class="small">${esc((v.dx||[])[0]||v.title||'')}　看完整紀錄 →</span></span></a>`}
 
@@ -879,6 +891,8 @@ const local={get(){try{return JSON.parse(localStorage.getItem('gut-log')||'{}')}
   async save(d){const o=this.get();o[d.date]=d;localStorage.setItem('gut-log',JSON.stringify(o));this.start()}};
 
 renderVisits();
+$('#visits').addEventListener('click',e=>{const b=e.target.closest('.vseg button');if(!b)return;const art=b.closest('.visit');const k=b.dataset.k;VTAB[art.dataset.d]=k;
+  art.querySelectorAll('.vseg button').forEach(x=>x.setAttribute('aria-selected',x===b));art.querySelectorAll('.vsec').forEach(x=>x.hidden=x.dataset.k!==k)});
 $('#f').addEventListener('submit',async e=>{e.preventDefault();if(!store){$('#fMsg').textContent='紀錄庫還在連線，請稍後再試。';return}
   const date=$('#fDate').value||today();const old=rows.find(r=>r.date===date)||{};
   const data={...old,date,pain:+fPain.value,cups:cupN,when:[...sel.when],sym:[...sel.sym],food:$('#fFood').value.trim(),med:$('#fMed').value.trim(),note:$('#fNote').value.trim(),ts:Date.now()};
