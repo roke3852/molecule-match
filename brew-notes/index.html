@@ -1667,7 +1667,7 @@ function flavorSets(b){const lf=w=>w.split('/').pop(),T=TEMPS.map(([t,l])=>({t,l
 /* 降溫時的風味變化：每個風味一列，畫出在哪些溫度出現（像時間軸） */
 /* 分溫度風味輪：每個溫度都有的淡化，新出現的加粗框＋「+」，比上一個溫度少掉的畫虛線「−」 */
 function tempMarks(T){const lf=w=>String(w).split('/').pop(),S=T.map(z=>z.w.map(lf)),stay=new Set(S[0].filter(w=>S.every(a=>a.includes(w))));
-  return T.map((z,i)=>{if(!i)return{stay};const pv=S[i-1],cw=S[i];return{stay,add:new Set(cw.filter(w=>!pv.includes(w))),gone:T[i-1].w.filter(w=>!cw.includes(lf(w))&&FLW(w))}})}
+  return T.map((z,i)=>{if(!i)return null;const pv=S[i-1],cw=S[i];return{stay:new Set(cw.filter(w=>pv.includes(w))),add:new Set(cw.filter(w=>!pv.includes(w))),gone:T[i-1].w.filter(w=>!cw.includes(lf(w))&&FLW(w))}})}
 const FLW=w=>!!(wCat(String(w).split('/').pop())||WHEEL[String(w).split('/')[0]]);
 function flavFlowData(FS){const lf=w=>w.split('/').pop(),T=FS.T,sets=T.map(z=>z.w.map(lf)),all=[];sets.forEach(a=>a.forEach(w=>{if(!all.includes(w))all.push(w)}));
   const rows=all.map(w=>({w,on:sets.map(a=>a.includes(w)),c:WCOL[flavCat(w)]||'#9a9a9a'}));const stay=rows.filter(r=>r.on.every(Boolean)),mov=rows.filter(r=>!r.on.every(Boolean));
@@ -1681,7 +1681,7 @@ function flavFlowHtml(FS){if(FS.T.length<2)return'';const{T,stay,mov}=flavFlowDa
 function flavorTabs(b,fw){const{T,pre,chg,isW}=flavorSets(b);
   const one=(L,ttl,mk)=>{const inW=L.filter(isW),fr=L.filter(w=>!isW(w));return `<div class="fw3b">${ttl?`<div class="fw3h">${ttl}</div>`:''}${inW.length?`<div class="ftw">${resultWheel(inW,false,mk)}</div>`:''}${fr.length?`<div class="fwnote"><small>其他描述</small>${fr.map(x=>`<span>${esc(x)}</span>`).join('、')}</div>`:''}</div>`};
   if(T.length<2)return one(fw.map(x=>x.w));
-  return `${pre.length?`<div class="fwgrp"><div class="fwgh">${ico('sniff')}聞香（乾香・濕香）</div><div class="fw3">${one(pre,`乾濕香<small>${pre.length} 種</small>`)}</div></div>`:''}<div class="fwgrp"><div class="fwgh">${ico('mouth')}試飲（高溫→中溫→常溫）</div>${(()=>{const MK=tempMarks(T);return `<div class="fwlg"><span><i class="d"></i>淡色：每個溫度都有</span><span><i class="a"></i>粗框：有變化（+ 新出現）</span><span><i class="g"></i>虛線 −：比上一個溫度少掉</span></div><div class="fw3">${T.map((z,i)=>one(z.w,`${z.l}<small>${z.w.length} 種</small>`,MK[i])).join('')}</div>`})()}</div>
+  return `${pre.length?`<div class="fwgrp"><div class="fwgh">${ico('sniff')}聞香（乾香・濕香）</div><div class="fw3">${one(pre,`乾濕香<small>${pre.length} 種</small>`)}</div></div>`:''}<div class="fwgrp"><div class="fwgh">${ico('mouth')}試飲（高溫→中溫→常溫）</div>${(()=>{const MK=tempMarks(T);return `<div class="fwlg"><span>以高溫為基準</span><span><i class="d"></i>淡色：跟上一個溫度一樣</span><span><i class="a"></i>粗框 +：新出現</span><span><i class="g"></i>虛線 −：少掉</span></div><div class="fw3">${T.map((z,i)=>one(z.w,`${z.l}<small>${z.w.length} 種</small>`,MK[i])).join('')}</div>`})()}</div>
     ${chg.length?flavFlowHtml({T,pre,chg,isW}):''}`}
 /* 品質雷達：越大越好（像豆卡上的那種），三溫平均 */
 const QRAD=[['q_flavor','香氣風味'],['q_acid','酸質'],['q_sweet','甜'],['q_mouth','口感'],['q_bal','平衡'],['q_fin','餘韻']];
@@ -1816,7 +1816,7 @@ async function brewCanvas(b){
       ar.forEach(([k,l])=>{x.font=`700 24px ${F}`;x.fillStyle=C.ink;x.fillText(l,rx,ry);if(has(b.arom?.[k])){x.font=`800 30px ${MONO}`;x.fillStyle=C.acc;x.fillText(String(b.arom[k]),rx+110,ry+2)}ry+=34;if(b.aromN?.[k]){x.font=`400 22px ${F}`;x.fillStyle=C.mut;wrapText(x,b.aromN[k],rw).forEach(ln=>{x.fillText(ln,rx,ry);ry+=30})}ry+=18});
       const bh=Math.max(58+hh,ry-y)+20;box(y0,bh,'聞香（乾香・濕香）');y=y0+bh+26}
     {const n=FS.T.length,sz=Math.min(460,(BW-pad*2-gap*(n-1))/n),y0=y;let hm=0;const MK=tempMarks(FS.T);for(let i=0;i<n;i++){const z=FS.T[i];const h=await wheel(z.l,z.w,M+pad+i*(sz+gap),y+58,sz,MK[i]);hm=Math.max(hm,h)}
-      const bh=58+hm+20;box(y0,bh,'試飲（高溫→中溫→常溫）');x.font=`400 18px ${F}`;x.fillStyle=C.mut;x.textAlign='right';x.fillText('淡色＝每個溫度都有・粗框＝有變化（+ 新出現）・虛線 −＝比上一個溫度少掉',W-M-pad,y0+40);x.textAlign='left';y=y0+bh+40}
+      const bh=58+hm+20;box(y0,bh,'試飲（高溫→中溫→常溫）');x.font=`400 18px ${F}`;x.fillStyle=C.mut;x.textAlign='right';x.fillText('以高溫為基準・淡色＝跟上一個溫度一樣・粗框 +＝新出現・虛線 −＝少掉',W-M-pad,y0+40);x.textAlign='left';y=y0+bh+40}
     if(FS.chg.length){const{T,stay,mov}=flavFlowData(FS),n=T.length,TC={hot:'#d9534f',warm:'#e09a2b',room:'#3f8fc9'},NW=240,TW=150,G0=M+NW,GW=(W-M*2-NW-TW)/n;
       x.font=`800 24px ${F}`;x.fillStyle=C.ink;x.fillText('降溫時的風味變化',M,y);y+=40;
       x.font=`700 21px ${F}`;x.textAlign='center';T.forEach((t,i)=>{x.fillStyle=TC[t.t];x.fillText(t.l,G0+i*GW+GW/2,y)});x.textAlign='left';y+=20;
