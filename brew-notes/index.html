@@ -566,6 +566,7 @@ details>summary{cursor:pointer;list-style:none}details>summary::-webkit-details-
 .shelf{display:flex;flex-wrap:wrap;gap:8px}.shelf-row{margin-bottom:6px}
 .tool{width:76px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;border:1px solid var(--line);border-radius:12px;background:var(--bg);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;text-align:center}
 .tool span{font-size:10.5px;line-height:1.2;color:var(--ink);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tool.fit{border-color:var(--good);box-shadow:0 0 0 1px var(--good)}.tool.fit.used{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.rect-t{display:block;font-size:10px;color:var(--good);line-height:1.2}.tool.rect .rect-t{color:var(--muted)}.tool.rect.fit .rect-t{color:var(--good)}.rect-i{display:flex;justify-content:center;height:42px;align-items:center}.rect-i .ico{width:26px;height:26px}
 .tool.used{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}.tool.bad{opacity:.35}
 .tool.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.35);opacity:.95}
 svg.px{image-rendering:pixelated}svg.dk{filter:drop-shadow(1px 0 0 #9aa3ad) drop-shadow(-1px 0 0 #9aa3ad) drop-shadow(0 1px 0 #9aa3ad) drop-shadow(0 -1px 0 #9aa3ad);overflow:visible}
@@ -3168,12 +3169,13 @@ function curSel(){
 const needSlot=t=>t!=='method'&&itemsOf(t).length>0;
 const missing=()=>SLOTS.filter(([t])=>needSlot(t)&&!curSel()[{bean:'bean',grinder:'g',dripper:'d',paper:'p',kettle:'k',water:'w'}[t]]).map(s=>s[1]);
 function placeItem(t,id){
+  if(t==='method'&&String(id).startsWith('rec:')){const rid=id.slice(4);if(!myRecs().some(r=>r.id===rid))return;S.deskRec={id:rid,key:'base'};delete SEL.method;keepSel();S.ai=null;render();return}
   const x=itemById(t,id);if(!x)return;const c=curSel();
   if(t==='paper'&&c.d&&!fitPaper(x,c.d)){toast(`${x.name}不適用${c.d.name}`);return}
-  if(t==='method'&&c.d&&!fitMethod(x,c.d)){toast(`「${x.name}」不是用在${c.d.name}的手法`);return}
+  if(t==='method')S.deskRec=null;
   SEL[t]=id;
-  if(t==='dripper'){if(c.p&&!fitPaper(c.p,x)){delete SEL.paper;toast(`${c.p.name}不適用，已拿下桌`)}if(c.m&&!fitMethod(c.m,x)){delete SEL.method}
-    const ms=gear('method').filter(m=>m.drippers&&m.drippers.includes(x.id));if(!SEL.method&&ms.length===1)SEL.method=ms[0].id;
+  if(t==='dripper'){if(c.p&&!fitPaper(c.p,x)){delete SEL.paper;toast(`${c.p.name}不適用，已拿下桌`)}
+    const ms=gear('method').filter(m=>m.drippers&&m.drippers.includes(x.id));if(!SEL.method&&!S.deskRec&&ms.length===1)SEL.method=ms[0].id;
     const ps=gear('paper').filter(p=>fitPaper(p,x));if(!SEL.paper&&ps.length===1)SEL.paper=ps[0].id}
   keepSel();S.ai=null;render();
   const miss=missing();if(!miss.length)setTimeout(()=>{const e=$('#recOut');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})},60);
@@ -3201,9 +3203,11 @@ function deskHtml(){
 function shelfHtml(){
   const c=curSel(),on={bean:c.bean,grinder:c.g,dripper:c.d,paper:c.p,kettle:c.k,water:c.w,method:c.m};
   const nS=S.beans.filter(b=>!b.archived&&isSmp(b)).length;
-  return SLOTS.filter(([t])=>itemsOf(t).length||(t==='bean'&&nS)).map(([t,l])=>`<div class="shelf-row"><div class="grp">${t==='bean'&&nS?`<span class="seg shtab"><button type="button" class="${S.shelfSmp?'':'on'}" data-act="shelfSmp" data-v="0">咖啡豆</button><button type="button" class="${S.shelfSmp?'on':''}" data-act="shelfSmp" data-v="1">${SMP} ${nS}</button></span>`:l}</div><div class="shelf">${shelfOf(t).map(x=>{
-    const bad=(t==='paper'&&c.d&&!fitPaper(x,c.d))||(t==='method'&&c.d&&!fitMethod(x,c.d));
-    return `<div class="tool ${on[t]&&on[t].id===x.id?'used':''} ${bad?'bad':''}" data-drag="${t}" data-id="${esc(x.id)}">${itemArt(t,x,t==='bean'?34:42)}<span>${esc(t==='bean'?shortBean(x):x.name)}</span>${t==='bean'?batchLine(x)+miniRest(x):t==='grinder'?dirtBar(x,1):''}</div>`}).join('')}</div></div>`).join('');
+  const recFit=rec=>{const P=recSource(rec,'base')||{},g=gearByName('dripper',P.dripper);return !!(c.d&&g&&g.id===c.d.id)};
+  const recTools=()=>myRecs().map(rec=>{const on=S.deskRec&&S.deskRec.id===rec.id,fit=recFit(rec);return `<div class="tool rect ${on?'used':''} ${fit?'fit':''}" data-drag="method" data-id="rec:${esc(rec.id)}"><span class="rect-i">${ico('flask')}</span><span>${esc(rec.name)}</span><small class="rect-t">我的配方${fit?'・建議':''}</small></div>`}).join('');
+  return SLOTS.filter(([t])=>itemsOf(t).length||(t==='bean'&&nS)||(t==='method'&&myRecs().length)).map(([t,l])=>`<div class="shelf-row"><div class="grp">${t==='bean'&&nS?`<span class="seg shtab"><button type="button" class="${S.shelfSmp?'':'on'}" data-act="shelfSmp" data-v="0">咖啡豆</button><button type="button" class="${S.shelfSmp?'on':''}" data-act="shelfSmp" data-v="1">${SMP} ${nS}</button></span>`:l}</div><div class="shelf">${shelfOf(t).map(x=>{
+    const bad=(t==='paper'&&c.d&&!fitPaper(x,c.d)),fit=t==='method'&&c.d&&x.drippers&&x.drippers.includes(c.d.id);
+    return `<div class="tool ${on[t]&&on[t].id===x.id&&!(t==='method'&&S.deskRec)?'used':''} ${bad?'bad':''} ${fit?'fit':''}" data-drag="${t}" data-id="${esc(x.id)}">${itemArt(t,x,t==='bean'?34:42)}<span>${esc(t==='bean'?shortBean(x):x.name)}</span>${t==='bean'?batchLine(x)+miniRest(x):t==='grinder'?dirtBar(x,1):''}${fit?'<small class="rect-t">建議</small>':''}</div>`}).join('')}${t==='method'?recTools():''}</div></div>`).join('');
 }
 /* 拖拉：滑鼠與觸控都走 pointer events；點一下也會直接放上桌 */
 let DR=null;
@@ -3235,7 +3239,7 @@ function vRecipe(){
 function gearByName(t,n){if(!n)return null;const L=gear(t),s=String(n).toLowerCase();return L.find(x=>x.name.toLowerCase()===s)||L.find(x=>s.includes(x.name.toLowerCase())||x.name.toLowerCase().includes(s))||null}
 function deskApplyRec(id,key){const rec=myRecs().find(x=>x.id===id);if(!rec)return;const P=recSource(rec,key);
   ['grinder','dripper','paper'].forEach(t=>{const g=gearByName(t,P[t]);if(g)SEL[t]=g.id});
-  const c=curSel();if(c.m&&c.d&&!fitMethod(c.m,c.d))delete SEL.method;
+  delete SEL.method;
   S.deskRec={id,key};keepSel();S.rtab='desk';render();const m=$('#main');if(m)m.scrollTop=0;window.scrollTo(0,0);toast('已把「'+rec.name+'」擺上沖煮桌')}
 function deskRecHtml(c){const dr=S.deskRec;if(!dr)return'';const rec=myRecs().find(x=>x.id===dr.id);if(!rec)return'';const P=recSource(rec,dr.key)||{},pn=!dr.key||dr.key==='base'?'配方預設':dr.key.startsWith('p:')?((rec.presets||[]).find(p=>'p:'+p.pid===dr.key)||{}).name||'參數組':'沖過的參數';
   const bean=c.bean,mine=bean?brews().filter(b=>b.recId===rec.id&&b.beanId===bean.id):[],sc=mine.map(rk).filter(x=>x!=null),last=mine.slice().sort((a,b)=>b.ts-a.ts)[0],all=recBrews(rec),allS=all.map(rk);
@@ -4192,7 +4196,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='catOwn')catOwn(v);
   else if(a==='catDrop'){if(confirmTap(el,'cd'+id))catDrop(id)}
   else if(a==='pickCombo'){const[b,g,d,p,k,m,w]=v.split(',');SEL={bean:b,grinder:g,dripper:d,paper:p,kettle:k,method:m,water:w};Object.keys(SEL).forEach(x=>{if(!SEL[x])delete SEL[x]});keepSel();S.ai=null;render();$('#main').scrollTop=0}
-  else if(a==='unslot'){delete SEL[v];keepSel();S.ai=null;render()}
+  else if(a==='unslot'){delete SEL[v];if(v==='method')S.deskRec=null;keepSel();S.ai=null;render()}
   else if(a==='clearDesk'){SEL={};keepSel();S.ai=null;render()}
   else if(a==='beanPhoto')$('#beanPhoto').click();
   else if(a==='beanPic')$('#beanPic').click();
