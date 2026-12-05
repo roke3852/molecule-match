@@ -123,7 +123,7 @@
 .wov-in{position:relative;width:100%;max-width:480px;max-height:94vh;overflow:auto;background:var(--surface);border-radius:18px 18px 0 0;padding:12px 12px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.4)}
 .wov-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.wov-h b{font-size:16px}
 .wheel{width:100%;max-width:440px;display:block;margin:0 auto}.wheel .wseg{cursor:pointer}.wl-c{fill:#fff;font-weight:700;paint-order:stroke;stroke:rgba(0,0,0,.25);stroke-width:2px}
-.wl-w{fill:var(--ink)}.wl-w.on{fill:#fff;font-weight:700}.wl-hub{fill:var(--surface)}.wl-t{fill:var(--ink);font-size:14px;font-weight:700}.wl-n{fill:var(--muted);font-size:11px}
+.wl-w{fill:var(--ink)}.wl-w.on{fill:#fff;font-weight:700}.wl-w.on.wl-dim{fill:var(--ink);opacity:.6;font-weight:500}.wl-w.on.wl-gone{fill:var(--muted)}.wl-hub{fill:var(--surface)}.wl-t{fill:var(--ink);font-size:14px;font-weight:700}.wl-n{fill:var(--muted);font-size:11px}
 .wov-sel{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;min-height:30px}
 .ftw{display:flex;flex-direction:column;align-items:center;gap:8px;margin:8px 0}.rwheel{max-width:300px}
 .srow.q .sld{grid-template-columns:1fr 46px 22px}.sldv.qv{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}.sldv.qv .qwd{font-size:15px;color:var(--ink)}.sldv.qv .qwd.p{color:var(--good)}.sldv.qv .qwd.n{color:#c99a76}.sldv.qv small{font-size:10px;color:var(--muted);font-weight:500}
@@ -299,6 +299,7 @@
 .ffb{height:12px;position:relative}.ffb::after{content:'';position:absolute;left:0;right:0;top:50%;border-top:1.5px dashed color-mix(in srgb,var(--muted) 35%,transparent)}.ffb.on{background:var(--c)}.ffb.on::after{display:none}.ffb.s{border-radius:6px 0 0 6px;margin-left:6px}.ffb.e{border-radius:0 6px 6px 0;margin-right:6px}.ffb.s.e{border-radius:6px}
 .ffg em{font-style:normal;font-size:11px;color:var(--muted);padding-left:8px;white-space:nowrap}.ffg em.ffa{color:var(--good)}.ffg em.ffz{color:#b0754a}
 .ffs{margin-top:10px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}.ffs small{color:var(--muted);font-size:11.5px;margin-right:4px}.ffs span{display:flex;align-items:center;gap:4px;font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:1px 9px}.ffs i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.fwlg{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:11px;color:var(--muted);padding:4px 4px 0}.fwlg span{display:flex;align-items:center;gap:4px}.fwlg i{width:14px;height:10px;border-radius:3px;display:inline-block}.fwlg i.d{background:#e0719c;opacity:.3}.fwlg i.a{background:#e0719c;outline:2px solid var(--ink)}.fwlg i.g{border:1.5px dashed #e0719c}
 .fwgrp{border:1.5px solid var(--accent);border-radius:16px;padding:8px 8px 10px;margin-top:12px}.fwgrp .fw3{margin-top:6px}.fwgh{font-size:13px;font-weight:700;color:var(--accent);padding:0 4px;display:flex;align-items:center;gap:5px}.fwgh .ico,.lt-h .ico{width:15px;height:15px;flex:none}.lt-h{display:flex;align-items:center;gap:4px}
 .fw3{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}.fw3b{border:1px solid color-mix(in srgb,var(--line) 60%,transparent);border-radius:14px;padding:8px 6px;background:color-mix(in srgb,var(--ink) 2.5%,transparent)}.fw3h{font-size:14px;font-weight:700;text-align:center;margin-bottom:4px}.fw3h small{font-size:11px;color:var(--muted);font-weight:400;margin-left:6px}.fw3b .ftw{max-width:300px;margin:0 auto}
 .bagpic{object-fit:cover;border-radius:8px;display:block;box-shadow:0 2px 6px rgba(0,0,0,.35)}
@@ -1664,6 +1665,10 @@ function flavorSets(b){const lf=w=>w.split('/').pop(),T=TEMPS.map(([t,l])=>({t,l
   const chg=T.slice(1).map((z,i)=>{const pv=T[i].w.map(lf),cw=z.w.map(lf);return{a:T[i].l,b:z.l,add:cw.filter(w=>!pv.includes(w)),gone:pv.filter(w=>!cw.includes(w))}}).filter(c=>c.add.length||c.gone.length);
   const isW=w=>!!(wCat(lf(w))||WHEEL[w.split('/')[0]]);return{T,pre,chg,isW}}
 /* 降溫時的風味變化：每個風味一列，畫出在哪些溫度出現（像時間軸） */
+/* 分溫度風味輪：每個溫度都有的淡化，新出現的加粗框＋「+」，比上一個溫度少掉的畫虛線「−」 */
+function tempMarks(T){const lf=w=>String(w).split('/').pop(),S=T.map(z=>z.w.map(lf)),stay=new Set(S[0].filter(w=>S.every(a=>a.includes(w))));
+  return T.map((z,i)=>{if(!i)return{stay};const pv=S[i-1],cw=S[i];return{stay,add:new Set(cw.filter(w=>!pv.includes(w))),gone:T[i-1].w.filter(w=>!cw.includes(lf(w))&&FLW(w))}})}
+const FLW=w=>!!(wCat(String(w).split('/').pop())||WHEEL[String(w).split('/')[0]]);
 function flavFlowData(FS){const lf=w=>w.split('/').pop(),T=FS.T,sets=T.map(z=>z.w.map(lf)),all=[];sets.forEach(a=>a.forEach(w=>{if(!all.includes(w))all.push(w)}));
   const rows=all.map(w=>({w,on:sets.map(a=>a.includes(w)),c:WCOL[flavCat(w)]||'#9a9a9a'}));const stay=rows.filter(r=>r.on.every(Boolean)),mov=rows.filter(r=>!r.on.every(Boolean));
   const fi=r=>r.on.indexOf(true);mov.sort((a,b)=>fi(a)-fi(b)||(a.on.lastIndexOf(true)-b.on.lastIndexOf(true)));return{T,stay,mov}}
@@ -1674,9 +1679,9 @@ function flavFlowHtml(FS){if(FS.T.length<2)return'';const{T,stay,mov}=flavFlowDa
     ${mov.map(r=>`<span class="ffn"><i style="background:${r.c}"></i>${esc(r.w)}</span>${r.on.map((o,i)=>`<span class="ffb${o?' on':''}${o&&!r.on[i-1]?' s':''}${o&&!r.on[i+1]?' e':''}" style="${o?'--c:'+r.c:''}"></span>`).join('')}${tag(r)}`).join('')}
   </div>${stay.length?`<div class="ffs"><small>${T.length===3?'三個溫度':'每個溫度'}都有</small>${stay.map(r=>`<span style="--c:${r.c}"><i></i>${esc(r.w)}</span>`).join('')}</div>`:''}</div>`}
 function flavorTabs(b,fw){const{T,pre,chg,isW}=flavorSets(b);
-  const one=(L,ttl)=>{const inW=L.filter(isW),fr=L.filter(w=>!isW(w));return `<div class="fw3b">${ttl?`<div class="fw3h">${ttl}</div>`:''}${inW.length?`<div class="ftw">${resultWheel(inW)}</div>`:''}${fr.length?`<div class="fwnote"><small>其他描述</small>${fr.map(x=>`<span>${esc(x)}</span>`).join('、')}</div>`:''}</div>`};
+  const one=(L,ttl,mk)=>{const inW=L.filter(isW),fr=L.filter(w=>!isW(w));return `<div class="fw3b">${ttl?`<div class="fw3h">${ttl}</div>`:''}${inW.length?`<div class="ftw">${resultWheel(inW,false,mk)}</div>`:''}${fr.length?`<div class="fwnote"><small>其他描述</small>${fr.map(x=>`<span>${esc(x)}</span>`).join('、')}</div>`:''}</div>`};
   if(T.length<2)return one(fw.map(x=>x.w));
-  return `${pre.length?`<div class="fwgrp"><div class="fwgh">${ico('sniff')}聞香（乾香・濕香）</div><div class="fw3">${one(pre,`乾濕香<small>${pre.length} 種</small>`)}</div></div>`:''}<div class="fwgrp"><div class="fwgh">${ico('mouth')}試飲（高溫→中溫→常溫）</div><div class="fw3">${T.map(z=>one(z.w,`${z.l}<small>${z.w.length} 種</small>`)).join('')}</div></div>
+  return `${pre.length?`<div class="fwgrp"><div class="fwgh">${ico('sniff')}聞香（乾香・濕香）</div><div class="fw3">${one(pre,`乾濕香<small>${pre.length} 種</small>`)}</div></div>`:''}<div class="fwgrp"><div class="fwgh">${ico('mouth')}試飲（高溫→中溫→常溫）</div>${(()=>{const MK=tempMarks(T);return `<div class="fwlg"><span><i class="d"></i>淡色：每個溫度都有</span><span><i class="a"></i>粗框：有變化（+ 新出現）</span><span><i class="g"></i>虛線 −：比上一個溫度少掉</span></div><div class="fw3">${T.map((z,i)=>one(z.w,`${z.l}<small>${z.w.length} 種</small>`,MK[i])).join('')}</div>`})()}</div>
     ${chg.length?flavFlowHtml({T,pre,chg,isW}):''}`}
 /* 品質雷達：越大越好（像豆卡上的那種），三溫平均 */
 const QRAD=[['q_flavor','香氣風味'],['q_acid','酸質'],['q_sweet','甜'],['q_mouth','口感'],['q_bal','平衡'],['q_fin','餘韻']];
@@ -1801,8 +1806,8 @@ async function brewCanvas(b){
     if(qk.length){x.font=`700 24px ${F}`;x.fillStyle=C.mut;x.fillText('品質（三溫平均）',rx,ry);ry+=20;const bx=rx+120,bw=rw-210,z=bx+bw/3;
       qk.forEach(([k])=>{const v=qa[k];x.font=`400 22px ${F}`;x.fillStyle=C.ink;x.fillText(QLBF[k]||QL[k],rx,ry+24);x.fillStyle='#e8e2d8';x.fillRect(bx,ry+8,bw,20);x.fillStyle=v<0?C.neg:C.good;const w=Math.abs(v)/3*bw;x.fillRect(v<0?z-w:z,ry+8,Math.max(w,3),20);x.fillStyle=C.ink;x.fillRect(z-1,ry+4,2,28);x.font=`600 22px ${MONO}`;x.fillText((v>0?'+':'')+v+' '+qWord(v),bx+bw+12,ry+25);ry+=40})}
     y=Math.max(y0+(rsvg?510:0)+dH,ry)+10}
-  {const FS=flavorSets(b);if(FS.T.length>=2){H('風味輪（分溫度）');const hasP=FS.pre.length>0,pad=22,gap=24,BW=W-M*2,wheel=async(l,L,cx,cy,sz)=>{const inW=L.filter(FS.isW);x.font=`700 26px ${F}`;x.fillStyle=C.ink;x.textAlign='center';x.fillText(`${l}（${L.length} 種）`,cx+sz/2,cy+28);x.textAlign='left';
-      if(inW.length){const im=await svgImg(resultWheel(inW,true));if(im)x.drawImage(im,cx,cy+44,sz,sz)}else{x.font=`400 22px ${F}`;x.fillStyle=C.mut;x.textAlign='center';x.fillText('沒有風味輪上的風味',cx+sz/2,cy+44+sz/2);x.textAlign='left'}
+  {const FS=flavorSets(b);if(FS.T.length>=2){H('風味輪（分溫度）');const hasP=FS.pre.length>0,pad=22,gap=24,BW=W-M*2,wheel=async(l,L,cx,cy,sz,mk)=>{const inW=L.filter(FS.isW);x.font=`700 26px ${F}`;x.fillStyle=C.ink;x.textAlign='center';x.fillText(`${l}（${L.length} 種）`,cx+sz/2,cy+28);x.textAlign='left';
+      if(inW.length){const im=await svgImg(resultWheel(inW,true,mk));if(im)x.drawImage(im,cx,cy+44,sz,sz)}else{x.font=`400 22px ${F}`;x.fillStyle=C.mut;x.textAlign='center';x.fillText('沒有風味輪上的風味',cx+sz/2,cy+44+sz/2);x.textAlign='left'}
       const fr=L.filter(w=>!FS.isW(w));let h=44+sz;if(fr.length){x.font=`400 21px ${F}`;x.fillStyle=C.mut;wrapText(x,'其他：'+fr.join('、'),sz).forEach((ln,k)=>{x.fillText(ln,cx,cy+44+sz+28+k*28);h=44+sz+28+k*28+10})}return h};
     const box=(yy,h,t)=>{x.strokeStyle=C.acc;x.lineWidth=3;x.beginPath();x.roundRect(M,yy,BW,h,22);x.stroke();x.fillStyle=C.acc;x.font=`800 26px ${F}`;x.fillText(t,M+pad,yy+40)};
     if(hasP){const sz=440,y0=y;const hh=await wheel('乾濕香',FS.pre,M+pad,y+58,sz);
@@ -1810,8 +1815,8 @@ async function brewCanvas(b){
       let ry=y+110;const rx=M+pad+sz+40,rw=W-M-pad-rx,ar=AROM.filter(([k])=>has(b.arom?.[k])||b.aromN?.[k]);
       ar.forEach(([k,l])=>{x.font=`700 24px ${F}`;x.fillStyle=C.ink;x.fillText(l,rx,ry);if(has(b.arom?.[k])){x.font=`800 30px ${MONO}`;x.fillStyle=C.acc;x.fillText(String(b.arom[k]),rx+110,ry+2)}ry+=34;if(b.aromN?.[k]){x.font=`400 22px ${F}`;x.fillStyle=C.mut;wrapText(x,b.aromN[k],rw).forEach(ln=>{x.fillText(ln,rx,ry);ry+=30})}ry+=18});
       const bh=Math.max(58+hh,ry-y)+20;box(y0,bh,'聞香（乾香・濕香）');y=y0+bh+26}
-    {const n=FS.T.length,sz=Math.min(460,(BW-pad*2-gap*(n-1))/n),y0=y;let hm=0;for(let i=0;i<n;i++){const z=FS.T[i];const h=await wheel(z.l,z.w,M+pad+i*(sz+gap),y+58,sz);hm=Math.max(hm,h)}
-      const bh=58+hm+20;box(y0,bh,'試飲（高溫→中溫→常溫）');y=y0+bh+40}
+    {const n=FS.T.length,sz=Math.min(460,(BW-pad*2-gap*(n-1))/n),y0=y;let hm=0;const MK=tempMarks(FS.T);for(let i=0;i<n;i++){const z=FS.T[i];const h=await wheel(z.l,z.w,M+pad+i*(sz+gap),y+58,sz,MK[i]);hm=Math.max(hm,h)}
+      const bh=58+hm+20;box(y0,bh,'試飲（高溫→中溫→常溫）');x.font=`400 18px ${F}`;x.fillStyle=C.mut;x.textAlign='right';x.fillText('淡色＝每個溫度都有・粗框＝有變化（+ 新出現）・虛線 −＝比上一個溫度少掉',W-M-pad,y0+40);x.textAlign='left';y=y0+bh+40}
     if(FS.chg.length){const{T,stay,mov}=flavFlowData(FS),n=T.length,TC={hot:'#d9534f',warm:'#e09a2b',room:'#3f8fc9'},NW=240,TW=150,G0=M+NW,GW=(W-M*2-NW-TW)/n;
       x.font=`800 24px ${F}`;x.fillStyle=C.ink;x.fillText('降溫時的風味變化',M,y);y+=40;
       x.font=`700 21px ${F}`;x.textAlign='center';T.forEach((t,i)=>{x.fillStyle=TC[t.t];x.fillText(t.l,G0+i*GW+GW/2,y)});x.textAlign='left';y+=20;
@@ -2086,16 +2091,18 @@ function wheelSvg(key,cur,act){const FT=key==='__ft',ftl=FT?flavTarget():null,ca
     a=a1}
   const n=FT?ftl.length:L.filter(w=>WHEEL[wCat(w)]).length;
   return `<svg viewBox="0 0 400 400" class="wheel">${h}<circle cx="${C}" cy="${C}" r="${R0-3}" class="wl-hub"/><text x="${C}" y="${C-6}" text-anchor="middle" class="wl-t">${esc(wovLabel(key))}</text><text x="${C}" y="${C+14}" text-anchor="middle" class="wl-n">${n?'已選 '+n:'點外圈選'}</text></svg>`}
-function resultWheel(list,pdf){const by={};list.forEach(x=>{const p=String(x).split('/'),c=WHEEL[p[0]]?p[0]:wCat(p[p.length-1]);if(!c)return;(by[c]=by[c]||[]);const w=p.length>1?p[p.length-1]:(WHEEL[p[0]]?p[0]:p[0]);if(!by[c].includes(w))by[c].push(w)});
-  const cats=Object.keys(WHEEL).filter(c=>by[c]),N=cats.reduce((a,c)=>a+by[c].length,0);if(!N)return '';const C=200,R0=62,R1=118,R2=194;
+function resultWheel(list,pdf,mk){const GN=new Set();if(mk&&mk.gone)mk.gone.forEach(x=>{list=[...list,x];GN.add(String(x).split('/').pop())});const by={};list.forEach(x=>{const p=String(x).split('/'),c=WHEEL[p[0]]?p[0]:wCat(p[p.length-1]);if(!c)return;(by[c]=by[c]||[]);const w=p.length>1?p[p.length-1]:(WHEEL[p[0]]?p[0]:p[0]);if(!by[c].includes(w))by[c].push(w)});
+  const cats=Object.keys(WHEEL).filter(c=>by[c]),N=cats.reduce((a,c)=>a+by[c].length,0),NS=N-GN.size;if(!N)return '';const C=200,R0=62,R1=118,R2=194;
   const pt=(r,a)=>[C+r*Math.cos(a),C+r*Math.sin(a)],arc=(r1,r2,a0,a1)=>{if(a1-a0>=Math.PI*2-1e-6){const m=a0+Math.PI;return arc(r1,r2,a0,m)+arc(r1,r2,m,a0+Math.PI*2)}const lg=a1-a0>Math.PI?1:0,[x0,y0]=pt(r2,a0),[x1,y1]=pt(r2,a1),[x2,y2]=pt(r1,a1),[x3,y3]=pt(r1,a0);return `M${x0.toFixed(1)},${y0.toFixed(1)}A${r2},${r2} 0 ${lg} 1 ${x1.toFixed(1)},${y1.toFixed(1)}L${x2.toFixed(1)},${y2.toFixed(1)}A${r1},${r1} 0 ${lg} 0 ${x3.toFixed(1)},${y3.toFixed(1)}Z`};
   const lab=(t,r,a,fs,cls)=>{const d=a*180/Math.PI,flip=Math.cos(a)<-1e-6,[x,y]=pt(r,a);return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" transform="rotate(${(flip?d+180:d).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})" text-anchor="middle" dominant-baseline="central" font-size="${fs}" class="${cls}">${esc(t)}</text>`};
   const tan=(t,r,a,fs,cls)=>{const d=a*180/Math.PI,[x,y]=pt(r,a),rot0=((d+90)%360+540)%360-180,rot=Math.abs(rot0)>90?rot0-180*Math.sign(rot0):rot0;return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" transform="rotate(${rot.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})" text-anchor="middle" dominant-baseline="central" style="font-size:${fs.toFixed(1)}px" class="${cls}">${esc(t)}</text>`};
   const step=Math.PI*2/N;let a=-Math.PI/2,h='';
   for(const c of cats){const ws=by[c],a0=a,a1=a+ws.length*step,col=WCOL[c];h+=`<path d="${arc(R0,R1,a0,a1)}" fill="${col}" stroke="${pdf?'#fbf8f3':'var(--surface)'}" stroke-width="2.5"/>`;
     h+=(a1-a0)*((R0+R1)/2)>30?((a1-a0)*90/c.length>=12?tan(c,(R0+R1)/2,(a0+a1)/2,Math.min(17,(a1-a0)*90*.85/c.length),'wl-c'):lab(c,(R0+R1)/2,(a0+a1)/2,c.length>3?12:15,'wl-c')):'';
-    ws.forEach((w,i)=>{const b0=a0+i*step,b1=b0+step;h+=`<path d="${arc(R1+2,R2,b0,b1)}" fill="${col}" fill-opacity=".78" stroke="${pdf?'#fbf8f3':'var(--surface)'}" stroke-width="2"/>${(step*156/Math.max(2,w.length)>=13?tan(w,(R1+R2)/2,(b0+b1)/2,Math.min(22,step*156*.85/Math.max(2,w.length)),'wl-w on'):lab(w,(R1+R2)/2,(b0+b1)/2,Math.min(15,Math.max(9,step*156*.72)),'wl-w on'))}`});a=a1}
-  return `<svg ${pdf?'xmlns="http://www.w3.org/2000/svg" width="800" height="800" ':''}viewBox="0 0 400 400" class="wheel rwheel">${pdf?'<style>.wl-c,.wl-w{fill:#fff;font-weight:700;font-family:sans-serif}.wl-hub{fill:#fbf8f3}.wl-t{fill:#2a2520;font-family:sans-serif;font-weight:700}.wl-n{fill:#8a8178;font-family:sans-serif}</style>':''}${h}<circle cx="${C}" cy="${C}" r="${R0-3}" class="wl-hub"/><text x="${C}" y="${C-4}" text-anchor="middle" class="wl-t" style="font-size:34px">${N}</text><text x="${C}" y="${C+22}" text-anchor="middle" class="wl-n" style="font-size:14px">種風味</text></svg>`}
+    ws.forEach((w,i)=>{const b0=a0+i*step,b1=b0+step,st=!mk?'':GN.has(w)?'g':mk.add&&mk.add.has(w)?'a':mk.stay&&mk.stay.has(w)?'s':'v',tw=st==='a'?'+'+w:st==='g'?'−'+w:w,bg=pdf?'#fbf8f3':'var(--surface)';
+      h+=st==='g'?`<path d="${arc(R1+4,R2-2,b0,b1)}" fill="${bg}" stroke="${col}" stroke-width="2.5" stroke-dasharray="6 4"/>`:`<path d="${arc(R1+2,R2,b0,b1)}" fill="${col}" fill-opacity="${st==='s'?.28:.88}" stroke="${bg}" stroke-width="2"/>`+(st==='a'||st==='v'?`<path d="${arc(R1+4,R2-2,b0,b1)}" fill="none" stroke="#1b2421" stroke-width="3"/>`:'');
+      const cls='wl-w on'+(st==='s'?' wl-dim':st==='g'?' wl-gone':'');h+=(step*156/Math.max(2,tw.length)>=13?tan(tw,(R1+R2)/2,(b0+b1)/2,Math.min(22,step*156*.85/Math.max(2,tw.length)),cls):lab(tw,(R1+R2)/2,(b0+b1)/2,Math.min(15,Math.max(9,step*156*.72)),cls))});a=a1}
+  return `<svg ${pdf?'xmlns="http://www.w3.org/2000/svg" width="800" height="800" ':''}viewBox="0 0 400 400" class="wheel rwheel">${pdf?'<style>.wl-c,.wl-w{fill:#fff;font-weight:700;font-family:sans-serif}.wl-w.wl-dim{fill:#5c5650}.wl-w.wl-gone{fill:#8a8178}.wl-hub{fill:#fbf8f3}.wl-t{fill:#2a2520;font-family:sans-serif;font-weight:700}.wl-n{fill:#8a8178;font-family:sans-serif}</style>':''}${h}<circle cx="${C}" cy="${C}" r="${R0-3}" class="wl-hub"/><text x="${C}" y="${C-4}" text-anchor="middle" class="wl-t" style="font-size:34px">${NS}</text><text x="${C}" y="${C+22}" text-anchor="middle" class="wl-n" style="font-size:14px">種風味</text></svg>`}
 function wovDraw(){let o=document.getElementById('wov');if(!WOV||!F||!document.getElementById('sheet').classList.contains('on')){WOV=null;if(o)o.remove();return}
   if(!o){o=document.createElement('div');o.id='wov';o.className='wov';document.body.appendChild(o)}
   const cur=wovCur(),L=String(cur).split(/[、,，\s]+/).map(x=>x.trim()).filter(Boolean);
