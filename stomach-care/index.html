@@ -175,7 +175,7 @@ nav .tile.sm{width:28px;height:28px;border-radius:9px}nav .tile.sm .ic{width:16p
   <a href="#coffee" data-t="coffee" role="tab"><span class="tile sm b"><svg class="ic"><use href="#i-cup"/></svg></span>咖啡</a>
   <a href="#food" data-t="food" role="tab"><span class="tile sm g"><svg class="ic"><use href="#i-bowl"/></svg></span>飲食</a>
   <a href="#hp" data-t="hp" role="tab"><span class="tile sm a"><svg class="ic"><use href="#i-bug"/></svg></span>幽門桿菌</a>
-  <a href="#visit" data-t="visit" role="tab"><span class="tile sm g"><svg class="ic"><use href="#i-steth"/></svg></span>看診</a>
+  <a href="#visit" data-t="visit" role="tab"><span class="tile sm g"><svg class="ic"><use href="#i-steth"/></svg></span>看診紀錄</a>
   <a href="#alarm" data-t="alarm" role="tab"><span class="tile sm r"><svg class="ic"><use href="#i-alert"/></svg></span>警訊</a>
 </nav>
 
@@ -297,7 +297,8 @@ input[type=range]{width:100%;accent-color:var(--coral);height:44px}
   <div class="wrap">
     <h2>Claude 目前的建議</h2>
     <p class="lede">依照你回報的狀況更新。醫師的指示永遠優先。</p>
-    <div class="adv" id="adv"><span class="tile g lg"><svg class="ic"><use href="#i-spark"/></svg></span><p class="small">尚無建議，跟 Claude 回報胃況後會出現在這裡。</p></div>
+    <div id="lastV"></div>
+    <div class="adv" id="adv" style="margin-top:14px"><span class="tile g lg"><svg class="ic"><use href="#i-spark"/></svg></span><p class="small">尚無建議，跟 Claude 回報胃況後會出現在這裡。</p></div>
   </div>
 </section>
 
@@ -499,18 +500,36 @@ input[type=range]{width:100%;accent-color:var(--coral);height:44px}
 
 <style>
 #visit{background:var(--card)}
-.ck{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
-.ck h3{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.ck label{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:14px;cursor:pointer;font-size:15px;background:var(--bg);margin-bottom:8px}
-.ck input{width:22px;height:22px;flex:none;accent-color:var(--mint)}
-.ck label:has(input:checked){opacity:.5;text-decoration:line-through}
-@media(max-width:760px){.ck{grid-template-columns:1fr}}
+.vlist{display:grid;gap:18px}
+.visit{background:var(--bg);border-radius:22px;padding:18px;border:1px solid var(--line);display:grid;gap:16px}
+.vhd{display:flex;gap:14px;align-items:center}
+.vdate{flex:none;width:64px;height:68px;border-radius:16px;background:var(--brew);color:#f6ece6;display:grid;place-items:center;text-align:center;line-height:1.05;padding:6px 0}
+.vdate b{font-family:"LXGW WenKai TC",serif;font-size:26px;display:block}.vdate span{font-size:12px;opacity:.8}
+.vhd h3{font-size:19px}.vhd p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.vsec h4{margin:0 0 8px;font-size:15px;display:flex;align-items:center;gap:8px;color:var(--mute);font-weight:500}
+.dxs{display:flex;flex-wrap:wrap;gap:8px}
+.dx{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:14px;background:var(--card);font-size:15px}
+.dx.main{background:color-mix(in srgb,var(--coral) 14%,var(--card));font-weight:700}
+.meds{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.med{background:var(--card);border-radius:16px;padding:12px 14px;display:grid;gap:6px}
+.med .top2{display:flex;gap:10px;align-items:center}.med b{font-size:15px;line-height:1.25}
+.med .how{font-size:14px}.med .for{font-size:13px;color:var(--mute)}
+.prog{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}
+.prog .pb{flex:1;display:flex;gap:3px}.prog .pb i{flex:1;height:8px;border-radius:4px;background:var(--line)}.prog .pb i.on{background:var(--mint)}.prog .pb i.now{background:var(--amber)}
+.tests{display:grid;gap:8px}
+.test{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:16px;padding:12px 14px}
+.test .st{margin-left:auto;flex:none;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px}
+.st.todo{background:color-mix(in srgb,var(--amber) 22%,transparent);color:#7a5410}.st.done{background:color-mix(in srgb,var(--mint) 22%,transparent);color:#1c5f4e}.st.pos{background:color-mix(in srgb,var(--coral) 22%,transparent);color:#8e2a22}
+.test small{display:block;color:var(--mute);font-size:13px}
+.nexts{display:grid;gap:8px;margin:0;padding:0;list-style:none}.nexts li{display:flex;gap:10px;align-items:flex-start;font-size:15px}
+.lastv{margin-top:14px;display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--bg);text-decoration:none;color:var(--ink);border:1px solid var(--line)}
+.lastv span.small{display:block}
 </style>
 <section class="band" id="visit" data-tab="visit">
   <div class="wrap">
-    <h2>看診清單</h2>
-    <p class="lede">看診時間很短，照著清單講比較不會漏。勾選只會存在這台手機。</p>
-    <div class="ck" id="ck"></div>
+    <h2>看診紀錄</h2>
+    <p class="lede">每次看診的診斷、藥、檢查和醫囑。把單據拍給 Claude，就會幫你記上來。</p>
+    <div class="vlist" id="visits"></div>
   </div>
 </section>
 
@@ -534,7 +553,7 @@ input[type=range]{width:100%;accent-color:var(--coral);height:44px}
 
 <script>
 {
-const VER='1.6';
+const VER='1.7';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -569,12 +588,6 @@ $('#al').innerHTML=[['dropd','解出黑色、像柏油一樣黏亮的大便','d'
   lg.forEach(([c,t],i)=>{const x=40+i*235;s+=`<rect x="${x}" y="${Y0+62}" width="14" height="14" rx="3" fill="${c}"/><text x="${x+20}" y="${Y0+74}" font-size="12.5" fill="var(--ink)">${t}</text>`});
   $('#tl').innerHTML=s})();
 
-/* 看診清單 */
-const CK=[['先告訴醫師','steth','g',[['一年前胃鏡發現幽門桿菌，治療後轉好','bug'],['症狀從日本旅行期間開始、每天大概喝幾杯咖啡','cup'],['痛的時間點：空腹？飯後？半夜痛醒？','clock'],['旅行中有沒有吃止痛藥（EVE、Loxonin）或喝酒','pill'],['有沒有黑便、嘔吐、體重下降','alert'],['最近有沒有自己吃胃藥或制酸劑','pill']]],['想問醫師','ask','a',[['需要再驗幽門桿菌嗎？（呼氣試驗）','balloon'],['需要再照一次胃鏡嗎？','stomach'],['藥要吃多久？飯前還是飯後吃？','cal'],['什麼時候可以恢復喝咖啡？一天幾杯？','cup'],['頭痛或痠痛可以吃哪一種止痛藥？','ask']]]];
-let ckState={};try{ckState=JSON.parse(localStorage.getItem('gut-ck')||'{}')}catch(e){}
-$('#ck').innerHTML=CK.map(([h,hi,ht,items],g)=>`<div><h3>${ic(hi,ht)}${h}</h3>`+items.map(([t,i],j)=>`<label><input type="checkbox" data-k="${g}-${j}" ${ckState[g+'-'+j]?'checked':''}>${ic(i,'b','sm')}<span>${t}</span></label>`).join('')+'</div>').join('');
-$('#ck').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;ckState[k]=e.target.checked;try{localStorage.setItem('gut-ck',JSON.stringify(ckState))}catch(_){}});
-
 /* 表單 */
 const sel={when:new Set(),sym:new Set()};
 const opts=(id,arr,set)=>{const el=$(id);el.innerHTML=arr.map(([n,i,t])=>`<button type="button" aria-pressed="false" data-v="${n}">${ic(i,t)}<span>${n}</span></button>`).join('');el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=b.dataset.v;set.has(v)?set.delete(v):set.add(v);b.setAttribute('aria-pressed',set.has(v))})};
@@ -596,6 +609,24 @@ function fill(d){$('#fDate').value=d.date;fPain.value=d.pain??3;$('#pv').textCon
   for(const [k,id] of [['when','#oWhen'],['sym','#oSym']]){sel[k]=new Set(d[k]||[]);document.querySelectorAll(id+' button').forEach(b=>b.setAttribute('aria-pressed',sel[k].has(b.dataset.v)))}
   location.hash='log';$('#fMsg').textContent='已載入 '+d.date+' 的紀錄，修改後再按儲存。'}
 
+
+let visits=[];
+const DAY=864e5,dOf=t=>{const [y,m,d]=t.split('-').map(Number);return new Date(y,m-1,d)};
+function renderVisits(){const V=$('#visits');
+  if(!visits.length){V.innerHTML=`<div class="empty">${ic('steth','g')}<span>${store===local?'這個版本沒有看診紀錄。Claude 幫你記的看診紀錄在 <a href="https://claude.ai/artifact/5HrMyc4MM4yhwPaohqWCrk">Claude App 版</a>。':'還沒有看診紀錄。把看診單據拍給 Claude，就會記在這裡。'}</span></div>`;$('#lastV').innerHTML='';return}
+  const now=dOf(today());
+  V.innerHTML=visits.map(v=>{const d=dOf(v.date);
+    const meds=(v.meds||[]).map(m=>{const n=+m.days||0;let prog='';if(n){const k=Math.floor((now-d)/DAY)+1;prog=`<div class="prog"><div class="pb">${Array.from({length:n},(_,i)=>`<i class="${k>n||i<k-1?'on':i===k-1?'now':''}"></i>`).join('')}</div><span>${k>n?'已吃完':k<1?'還沒開始':`第 ${k} 天／${n}`}</span></div>`}
+      return `<div class="med"><div class="top2">${ic('pill','a','sm')}<b>${esc(m.n)}</b></div><div class="how">${esc(m.how||'')}</div>${m.for?`<div class="for">${esc(m.for)}</div>`:''}${prog}</div>`}).join('');
+    const tests=(v.tests||[]).map(t=>{const c=t.status==='done'?'done':t.status==='pos'?'pos':'todo';const lab={todo:'待做',done:'已完成',pos:'陽性'}[c];return `<div class="test">${ic(t.icon||'balloon','g')}<div><b>${esc(t.n)}</b>${t.note?`<small>${esc(t.note)}</small>`:''}${t.result?`<small>結果：${esc(t.result)}</small>`:''}</div><span class="st ${c}">${esc(t.label||lab)}</span></div>`}).join('');
+    return `<article class="visit"><div class="vhd"><div class="vdate"><span>${d.getFullYear()}</span><b>${d.getMonth()+1}/${d.getDate()}</b><span>週${'日一二三四五六'[d.getDay()]}</span></div><div><h3>${esc(v.title||'門診')}</h3><p>${esc([v.clinic,v.dept,v.doctor].filter(Boolean).join('・'))}</p></div></div>
+      ${(v.dx||[]).length?`<div class="vsec"><h4>${ic('steth','b','sm')}醫師診斷</h4><div class="dxs">${v.dx.map((x,i)=>`<span class="dx ${i===0?'main':''}">${ic(i===0?'stomach':'steth',i===0?'r':'b','sm')}${esc(x)}</span>`).join('')}</div></div>`:''}
+      ${meds?`<div class="vsec"><h4>${ic('pill','a','sm')}用藥</h4><div class="meds">${meds}</div></div>`:''}
+      ${tests?`<div class="vsec"><h4>${ic('balloon','g','sm')}檢查</h4><div class="tests">${tests}</div></div>`:''}
+      ${(v.next||[]).length?`<div class="vsec"><h4>${ic('cal','g','sm')}醫囑與接下來</h4><ul class="nexts">${v.next.map(x=>`<li>${ic('shield','g','sm')}<span>${esc(x)}</span></li>`).join('')}</ul></div>`:''}
+      ${v.note?`<div class="vsec"><h4>${ic('pen','b','sm')}備註</h4><p style="margin:0;font-size:15px">${esc(v.note)}</p></div>`:''}
+    </article>`}).join('');
+  const v=visits[0];$('#lastV').innerHTML=`<a class="lastv" href="#visit">${ic('steth','g')}<span><b>最近一次看診：${esc(v.date.slice(5).replace('-','/'))}</b><span class="small">${esc((v.dx||[])[0]||v.title||'')}　看完整紀錄 →</span></span></a>`}
 function render(){
   const last=rows[0];
   $('#sDays').textContent=rows.length;
@@ -636,6 +667,7 @@ const local={get(){try{return JSON.parse(localStorage.getItem('gut-log')||'{}')}
   start(){const o=this.get();rows=Object.values(o).sort((a,b)=>b.date<a.date?-1:1);try{plan=JSON.parse(localStorage.getItem('gut-plan')||'null')}catch(e){plan=null}render()},
   async save(d){const o=this.get();o[d.date]=d;localStorage.setItem('gut-log',JSON.stringify(o));this.start()}};
 
+renderVisits();
 $('#f').addEventListener('submit',async e=>{e.preventDefault();if(!store){$('#fMsg').textContent='紀錄庫還在連線，請稍後再試。';return}
   const date=$('#fDate').value||today();const old=rows.find(r=>r.date===date)||{};
   const data={...old,date,pain:+fPain.value,cups:cupN,when:[...sel.when],sym:[...sel.sym],food:$('#fFood').value.trim(),med:$('#fMed').value.trim(),note:$('#fNote').value.trim(),ts:Date.now()};
@@ -686,10 +718,11 @@ $('#share').addEventListener('click',async()=>{try{await navigator.clipboard.wri
 
 (async()=>{let db=null;
   if(window.claude&&typeof window.claude.use==='function'){try{db=await window.claude.use('db')}catch(e){db=null}}
-  if(!db){store=local;$('#localNote').hidden=false;local.start();return}
+  if(!db){store=local;$('#localNote').hidden=false;local.start();try{visits=JSON.parse(localStorage.getItem('gut-visits')||'[]')}catch(e){visits=[]}renderVisits();return}
   store={save:d=>db.doc('log/'+d.date).set(d)};
   const tm=setTimeout(()=>{$('#fMsg').textContent='紀錄還連不上，可能是網路問題。'},10000);
   db.collection('log').orderBy('date','desc').limit(200).onSnapshot(snap=>{rows=snap.docs.map(d=>d.data()).filter(d=>d&&d.date);if(!snap.metadata.fromCache){clearTimeout(tm);if($('#fMsg').textContent.startsWith('紀錄還'))$('#fMsg').textContent=''}render()},()=>{clearTimeout(tm);$('#fMsg').textContent='讀取紀錄失敗。'});
+  db.collection('visits').orderBy('date','desc').limit(100).onSnapshot(sn=>{visits=sn.docs.map(d=>d.data()).filter(d=>d&&d.date);renderVisits()},()=>{});
   db.doc('meta/plan').onSnapshot(s=>{plan=s.exists?s.data():null;render()},()=>{});
 })();
 render();
