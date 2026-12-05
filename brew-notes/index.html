@@ -1876,23 +1876,26 @@ function tempRank(b){const est=brewTotal(b),NEG=/bitter|astr/;
   const why=o=>{const it=[];for(const k in SCL){if(k==='overall')continue;const a=w.s[k],c=o.s[k];if(has(a)&&has(c)&&a!==c){const d=a-c,good=NEG.test(k)?-d:d;it.push({l:SCL[k]+(/^fin_|huigan/.test(k)?'（後韻）':''),d:r1(d),good,neg:NEG.test(k)})}}
     for(const k in QLBF){const a=w.q[k],c=o.q[k];if(has(a)&&has(c)&&a!==c){const d=r1(a-c);it.push({l:QLBF[k],d,good:d*1.5})}}
     return it.sort((x,y)=>y.good-x.good)};
-  return{R,w,bs,tie,byOv,cmp:S.filter(o=>!bs.includes(o)).map(o=>({o,it:why(o)}))}}
+  const why2=(f,t)=>{const it=[];for(const k in SCL){if(k==='overall')continue;const a=t.s[k],c=f.s[k];if(has(a)&&has(c)&&a!==c){const d=a-c,good=NEG.test(k)?-d:d;it.push({l:SCL[k]+(/^fin_|huigan/.test(k)?'（後韻）':''),d:r1(d),good,neg:NEG.test(k)})}}
+    for(const k in QLBF){const a=t.q[k],c=f.q[k];if(has(a)&&has(c)&&a!==c){const d=r1(a-c);it.push({l:QLBF[k],d,good:d*1.5})}}return it.sort((x,y)=>y.good-x.good)};
+  const seq=R.slice(1).map((t,i)=>({f:R[i],t,it:why2(R[i],t)}));
+  return{R,w,bs,tie,byOv,seq,cmp:S.filter(o=>!bs.includes(o)).map(o=>({o,it:why(o)}))}}
 const trSg=v=>(v>0?'+':'−')+Math.abs(v),trT=x=>x.l+' '+trSg(x.d)+(x.neg?(x.d<0?'・較少':'・較多'):'');
-function tempBestHtml(b){const T=tempRank(b);if(!T)return '';const{R,w,bs,tie,byOv,cmp}=T,wl=bs.map(r=>r.l).join('、');
+function tempBestHtml(b){const T=tempRank(b);if(!T)return '';const{R,w,bs,tie,byOv,cmp,seq}=T,wl=bs.map(r=>r.l).join('、');
   const cards=TEMPS.map(([t,l])=>{const r=R.find(x=>x.t===t);if(!r)return `<div class="tb-c off"><small>${l}</small><b>—</b><span>沒記錄</span></div>`;
     const best=!tie&&bs.includes(r);return `<div class="tb-c ${t} ${best?'best':''}">${best?`<em>${bs.length>1?'並列':''}最好喝</em>`:''}<small>${l}</small><b>${byOv?(r.ov??'—'):(r.qs??'—')}</b><span>${byOv?`整體${r.qs!=null?` · 品質 ${r.qs}`:''}`:'品質分數'}</span></div>`}).join('');
-  const lines=tie?`<div class="sub">三個溫度${byOv?'整體分數':'品質分數'}一樣，看不出哪個明顯比較好喝。</div>`:cmp.map(({o,it})=>{const up=it.filter(x=>x.good>0).slice(0,4),dn=it.filter(x=>x.good<0).slice(-3).reverse(),L=[...up,...dn],mx=Math.max(1,...L.map(x=>Math.abs(x.good)));
-      return `<div class="tbv"><div class="tbvh"><b>${wl}</b> 比 <b>${o.l}</b></div>${L.length?`<div class="tbvl"><span></span><small class="tbvk dn">較差</small><small class="tbvk up">較好</small><span></span>${L.map(x=>`<span class="tbvn">${esc(x.l)}</span><span class="tbvb dn">${x.good<0?`<i style="width:${Math.abs(x.good)/mx*100}%"></i>`:''}</span><span class="tbvb up">${x.good>0?`<i style="width:${x.good/mx*100}%"></i>`:''}</span><span class="tbvv ${x.good>0?'up':'dn'}">${trSg(x.d)}${x.neg?(x.d<0?' 較少':' 較多'):''}</span>`).join('')}</div>`:'<div class="sub">各項差不多</div>'}</div>`}).join('');
-  return `<fieldset class="tbest"><legend>哪個溫度最好喝</legend><div class="tb-r">${cards}</div>${lines}<div class="sub tb-n">以${byOv?'「整體」分數排名，同分再看品質分數':'各溫度的品質分數排名（填了「整體」就改用整體）'}；往右的金色長條＝這個溫度比較好的地方，往左的灰色＝比較差的地方；越長差越多。</div></fieldset>`}
+  const lines=(tie?`<div class="sub">三個溫度${byOv?'整體分數':'品質分數'}一樣，看不出哪個明顯比較好喝。</div>`:'')+seq.map(({f,t,it})=>{const up=it.filter(x=>x.good>0).slice(0,4),dn=it.filter(x=>x.good<0).slice(-3).reverse(),L=[...up,...dn],mx=Math.max(1,...L.map(x=>Math.abs(x.good)));
+      return `<div class="tbv"><div class="tbvh"><b>${f.l}</b> → <b>${t.l}</b></div>${L.length?`<div class="tbvl"><span></span><small class="tbvk dn">變差</small><small class="tbvk up">變好</small><span></span>${L.map(x=>`<span class="tbvn">${esc(x.l)}</span><span class="tbvb dn">${x.good<0?`<i style="width:${Math.abs(x.good)/mx*100}%"></i>`:''}</span><span class="tbvb up">${x.good>0?`<i style="width:${x.good/mx*100}%"></i>`:''}</span><span class="tbvv ${x.good>0?'up':'dn'}">${trSg(x.d)}${x.neg?(x.d<0?' 較少':' 較多'):''}</span>`).join('')}</div>`:'<div class="sub">各項差不多</div>'}</div>`}).join('');
+  return `<fieldset class="tbest"><legend>哪個溫度最好喝</legend><div class="tb-r">${cards}</div>${lines}<div class="sub tb-n">以${byOv?'「整體」分數排名，同分再看品質分數':'各溫度的品質分數排名（填了「整體」就改用整體）'}；下面依降溫順序比較：往右的金色長條＝降溫後變好的地方，往左的灰色＝變差的地方；越長差越多。</div></fieldset>`}
 function tempBestCanvas(x,b,M,W,y,F,C){const T=tempRank(b);if(!T)return y;const{R,w,bs,tie,cmp,byOv}=T,wl=bs.map(r=>r.l).join('、'),cw=(W-M*2-40)/3;
   TEMPS.forEach(([t,l],i)=>{const r=R.find(z=>z.t===t),cx=M+i*(cw+20),best=r&&!tie&&bs.includes(r);x.fillStyle=best?'#f4ead8':'#f1ede6';x.beginPath();x.roundRect(cx,y,cw,150,18);x.fill();if(best){x.strokeStyle=C.acc;x.lineWidth=3;x.stroke()}
     x.textAlign='center';x.fillStyle=C.mut;x.font=`600 24px ${F}`;x.fillText(l+(best?' · 最好喝':''),cx+cw/2,y+40);x.fillStyle=best?C.acc:C.ink;x.font=`800 54px ${F}`;x.fillText(r?String(byOv?(r.ov??'—'):(r.qs??'—')):'—',cx+cw/2,y+100);
     x.fillStyle=C.mut;x.font=`400 20px ${F}`;x.fillText(r?(byOv?'整體'+(r.qs!=null?' · 品質 '+r.qs:''):'品質分數'):'沒記錄',cx+cw/2,y+134);x.textAlign='left'});
   y+=180;x.font=`400 24px ${F}`;
-  if(tie){x.fillStyle=C.mut;x.fillText('三個溫度分數一樣，看不出哪個明顯比較好喝。',M,y);return y+40}
-  const NW=260,CX=M+NW+(W-M*2-NW-200)/2,HW=(W-M*2-NW-200)/2;cmp.forEach(({o,it})=>{const up=it.filter(z=>z.good>0).slice(0,4),dn=it.filter(z=>z.good<0).slice(-3).reverse(),L=[...up,...dn],mx=Math.max(1,...L.map(z=>Math.abs(z.good)));
-    y+=20;x.fillStyle=C.ink;x.font=`700 24px ${F}`;x.fillText(wl+'比'+o.l,M,y);y+=14;if(!L.length){x.font=`400 22px ${F}`;x.fillStyle=C.mut;x.fillText('各項差不多',M,y+26);y+=50;return}
-    x.font=`400 17px ${F}`;x.fillStyle=C.mut;x.textAlign='right';x.fillText('較差',CX-8,y+18);x.textAlign='left';x.fillText('較好',CX+8,y+18);y+=26;const y0=y;
+  if(tie){x.fillStyle=C.mut;x.fillText('三個溫度分數一樣，看不出哪個明顯比較好喝。',M,y);y+=20}
+  const NW=260,CX=M+NW+(W-M*2-NW-200)/2,HW=(W-M*2-NW-200)/2;T.seq.forEach(({f,t:o,it})=>{const up=it.filter(z=>z.good>0).slice(0,4),dn=it.filter(z=>z.good<0).slice(-3).reverse(),L=[...up,...dn],mx=Math.max(1,...L.map(z=>Math.abs(z.good)));
+    y+=20;x.fillStyle=C.ink;x.font=`700 24px ${F}`;x.fillText(f.l+' → '+o.l,M,y);y+=14;if(!L.length){x.font=`400 22px ${F}`;x.fillStyle=C.mut;x.fillText('各項差不多',M,y+26);y+=50;return}
+    x.font=`400 17px ${F}`;x.fillStyle=C.mut;x.textAlign='right';x.fillText('變差',CX-8,y+18);x.textAlign='left';x.fillText('變好',CX+8,y+18);y+=26;const y0=y;
     L.forEach(z=>{const cy=y+16;x.font=`500 22px ${F}`;x.fillStyle=C.ink;x.fillText(z.l,M,cy+8);const w=Math.abs(z.good)/mx*HW;if(z.good>0){x.fillStyle='#c8a24a';x.beginPath();x.roundRect(CX,cy-10,w,20,[0,10,10,0]);x.fill()}else{x.fillStyle='#c9c3b8';x.beginPath();x.roundRect(CX-w,cy-10,w,20,[10,0,0,10]);x.fill()}
       x.font=`600 20px monospace`;x.fillStyle=z.good>0?'#b08a2e':C.mut;x.fillText(trSg(z.d)+(z.neg?(z.d<0?' 較少':' 較多'):''),CX+HW+14,cy+7);y+=36});
     x.fillStyle=C.ink;x.fillRect(CX-1,y0,2,y-y0);y+=22});
