@@ -1778,8 +1778,8 @@ async function brewCanvas(b){
   let my=y+30+Math.min(3,nl.length)*46;x.font=`400 24px ${F}`;x.fillStyle=C.mut;[bean&&bean.process,has(b.restDay)?`養豆第 ${b.restDay} 天`:'',disturbed(b)?'品飲受干擾：'+condTxt(b):''].filter(Boolean).forEach(l=>{x.fillText(l,M+140,my);my+=32});
   const t=brewTotal(b),r=rk(b);if(r!=null){x.fillStyle=r>=65?C.acc:'#e8e2d8';x.beginPath();x.roundRect(W-M-150,y,150,120,18);x.fill();x.fillStyle=r>=65?'#fff':C.ink;x.textAlign='center';x.font=`800 60px ${F}`;x.fillText(String(r),W-M-75,y+72);x.font=`400 20px ${F}`;x.fillText(t&&t.q?'總評':'推算',W-M-75,y+104);x.textAlign='left'}
   y=Math.max(y+140,my)+10;
-  const H=(title)=>{y+=18;x.fillStyle=C.acc;x.fillRect(M,y+4,6,28);x.fillStyle=C.ink;x.font=`800 28px ${F}`;x.fillText(title,M+20,y+29);y+=74};
-  const Hc=(n,title)=>{y+=40;x.fillStyle=C.acc;x.beginPath();x.arc(M+30,y+26,30,0,7);x.fill();x.fillStyle='#fff';x.font=`800 32px ${F}`;x.textAlign='center';x.fillText(String(n),M+30,y+38);x.textAlign='left';x.fillStyle=C.ink;x.font=`800 40px ${F}`;x.fillText(title,M+78,y+40);x.fillStyle=C.line;x.fillRect(M,y+68,W-M*2,3);y+=100};
+  const BR=[];let lastHc=-999;const H=(title)=>{if(y-lastHc>140)BR.push(y);y+=18;x.fillStyle=C.acc;x.fillRect(M,y+4,6,28);x.fillStyle=C.ink;x.font=`800 28px ${F}`;x.fillText(title,M+20,y+29);y+=74};
+  const Hc=(n,title)=>{BR.push(y);lastHc=y+100;y+=40;x.fillStyle=C.acc;x.beginPath();x.arc(M+30,y+26,30,0,7);x.fill();x.fillStyle='#fff';x.font=`800 32px ${F}`;x.textAlign='center';x.fillText(String(n),M+30,y+38);x.textAlign='left';x.fillStyle=C.ink;x.font=`800 40px ${F}`;x.fillText(title,M+78,y+40);x.fillStyle=C.line;x.fillRect(M,y+68,W-M*2,3);y+=100};
   /* ① 決定豆子 */
   Hc(1,'決定豆子');y=await pdfBean(x,b,M,W,y,F,C);
   /* ② 研磨參數與器具 */
@@ -1796,16 +1796,6 @@ async function brewCanvas(b){
   Hc(5,'風味品嚐');
   /* 香氣 */
   const ar=AROM.filter(([k])=>has(b.arom?.[k])||b.aromN?.[k]);if(ar.length&&!(flavorSets(b).T.length>=2&&flavorSets(b).pre.length)){H('香氣');ar.forEach(([k,l])=>{x.font=`400 24px ${F}`;x.fillStyle=C.mut;x.fillText(l,M,y);x.fillStyle=C.ink;x.font=`700 24px ${MONO}`;x.fillText(has(b.arom?.[k])?String(b.arom[k]):'—',M+90,y);x.font=`400 24px ${F}`;x.fillText(b.aromN?.[k]||'',M+160,y);y+=38})}
-  {const qr=qRadarSvg(b,{w:300,h:290,ink:'#3d4744',acc:'#b08a5a',bg:'#fbf8f3'});if(qr){H('品質雷達（三溫平均）');const im=await svgImg(qr);if(im)x.drawImage(im,(W-520)/2,y,520,503);y+=515;x.font=`400 21px ${F}`;x.fillStyle=C.mut;x.textAlign='center';x.fillText('越大越好；虛線圈是「普通」，中間是總評',W/2,y);x.textAlign='left';y+=40}}
-  const rsvg=radarSvg(b,{w:300,h:270,ink:'#5c6965',axes:RAXP}),dsvg=defectSvg(b,{w:320,ink:'#3d4744',bg:'#fbf8f3',id:'p'});const fw=flavorWords(b),qa=qualAvg(b),qk=QI.filter(([k])=>has(qa[k]));
-  if(rsvg||fw.length||qk.length){H('風味特性與缺點');const y0=y;let dH=0;if(rsvg){const im=await svgImg(rsvg);if(im)x.drawImage(im,M,y,560,500)}if(dsvg){const im=await svgImg(dsvg);if(im){const ih=560*im.height/im.width;x.font=`700 22px ${F}`;x.fillStyle=C.mut;x.fillText('缺點（越短越好）',M,y+530);x.drawImage(im,M,y+545,560,ih);dH=ih+70}}
-    let ry=y0+10;const rx=rsvg?M+600:M,rw=W-M-rx;
-    const FS=flavorSets(b),multi=FS.T.length>=2;
-    if(fw.length){const inW=multi?[]:fw.filter(w=>wCat(w.w)),fr=fw.filter(w=>!wCat(w.w));if(inW.length){const im=await svgImg(resultWheel(inW.map(w=>w.w),true));if(im){const sz=Math.min(rw,460);x.drawImage(im,rx+(rw-sz)/2,ry,sz,sz);ry+=sz+20}}
-      if(fr.length){x.font=`700 22px ${F}`;x.fillStyle=C.mut;x.fillText('其他描述',rx,ry);ry+=10}let lx=rx,ly=ry+10;x.font=`500 24px ${F}`;fr.forEach(w=>{const tw=x.measureText(w.w).width+28;if(lx+tw>rx+rw){lx=rx;ly+=46}x.fillStyle=w.c==='香'?'#f3dfe4':w.c==='缺'?'#eadfd3':'#e2efe7';x.beginPath();x.roundRect(lx,ly,tw,38,19);x.fill();x.fillStyle=C.ink;x.fillText(w.w,lx+14,ly+27);lx+=tw+10});ry=ly+70}
-    if(qk.length){x.font=`700 24px ${F}`;x.fillStyle=C.mut;x.fillText('品質（三溫平均）',rx,ry);ry+=20;const bx=rx+120,bw=rw-210,z=bx+bw/3;
-      qk.forEach(([k])=>{const v=qa[k];x.font=`400 22px ${F}`;x.fillStyle=C.ink;x.fillText(QLBF[k]||QL[k],rx,ry+24);x.fillStyle='#e8e2d8';x.fillRect(bx,ry+8,bw,20);x.fillStyle=v<0?C.neg:C.good;const w=Math.abs(v)/3*bw;x.fillRect(v<0?z-w:z,ry+8,Math.max(w,3),20);x.fillStyle=C.ink;x.fillRect(z-1,ry+4,2,28);x.font=`600 22px ${MONO}`;x.fillText((v>0?'+':'')+v+' '+qWord(v),bx+bw+12,ry+25);ry+=40})}
-    y=Math.max(y0+(rsvg?510:0)+dH,ry)+10}
   {const FS=flavorSets(b);if(FS.T.length>=2){H('風味輪（分溫度）');const hasP=FS.pre.length>0,pad=22,gap=24,BW=W-M*2,wheel=async(l,L,cx,cy,sz,mk)=>{const inW=L.filter(FS.isW);x.font=`700 26px ${F}`;x.fillStyle=C.ink;x.textAlign='center';x.fillText(`${l}（${L.length} 種）`,cx+sz/2,cy+28);x.textAlign='left';
       if(inW.length){const im=await svgImg(resultWheel(inW,true,mk));if(im)x.drawImage(im,cx,cy+44,sz,sz)}else{x.font=`400 22px ${F}`;x.fillStyle=C.mut;x.textAlign='center';x.fillText('沒有風味輪上的風味',cx+sz/2,cy+44+sz/2);x.textAlign='left'}
       const fr=L.filter(w=>!FS.isW(w));let h=44+sz;if(fr.length){x.font=`400 21px ${F}`;x.fillStyle=C.mut;wrapText(x,'其他：'+fr.join('、'),sz).forEach((ln,k)=>{x.fillText(ln,cx,cy+44+sz+28+k*28);h=44+sz+28+k*28+10})}return h};
@@ -1828,14 +1818,26 @@ async function brewCanvas(b){
   /* 哪個溫度最好喝 */
   if(tempRank(b)){H('哪個溫度最好喝');y=tempBestCanvas(x,b,M,W,y+4,F,C)}
   /* 感官刻度 */
-  if(scaleRows(b).rows.length){H('感官刻度');y=await scaleCanvas(x,b,M,W,y+10,F,C)}
+  if(scaleRows(b).rows.length){H('感官刻度');y=await scaleCanvas(x,b,M,W,y+10,F,C,BR)}
+  /* ⑥ 總結 */
+  Hc(6,'總結');
+  {const qr=qRadarSvg(b,{w:300,h:290,ink:'#3d4744',acc:'#b08a5a',bg:'#fbf8f3'});if(qr){H('品質雷達（三溫平均）');const im=await svgImg(qr);if(im)x.drawImage(im,(W-520)/2,y,520,503);y+=515;x.font=`400 21px ${F}`;x.fillStyle=C.mut;x.textAlign='center';x.fillText('越大越好；虛線圈是「普通」，中間是總評',W/2,y);x.textAlign='left';y+=40}}
+  const rsvg=radarSvg(b,{w:300,h:270,ink:'#5c6965',axes:RAXP}),dsvg=defectSvg(b,{w:320,ink:'#3d4744',bg:'#fbf8f3',id:'p'});const fw=flavorWords(b),qa=qualAvg(b),qk=QI.filter(([k])=>has(qa[k]));
+  if(rsvg||fw.length||qk.length){H('風味特性與缺點');const y0=y;let dH=0;if(rsvg){const im=await svgImg(rsvg);if(im)x.drawImage(im,M,y,560,500)}if(dsvg){const im=await svgImg(dsvg);if(im){const ih=560*im.height/im.width;x.font=`700 22px ${F}`;x.fillStyle=C.mut;x.fillText('缺點（越短越好）',M,y+530);x.drawImage(im,M,y+545,560,ih);dH=ih+70}}
+    let ry=y0+10;const rx=rsvg?M+600:M,rw=W-M-rx;
+    const FS=flavorSets(b),multi=FS.T.length>=2;
+    if(fw.length){const inW=multi?[]:fw.filter(w=>wCat(w.w)),fr=fw.filter(w=>!wCat(w.w));if(inW.length){const im=await svgImg(resultWheel(inW.map(w=>w.w),true));if(im){const sz=Math.min(rw,460);x.drawImage(im,rx+(rw-sz)/2,ry,sz,sz);ry+=sz+20}}
+      if(fr.length){x.font=`700 22px ${F}`;x.fillStyle=C.mut;x.fillText('其他描述',rx,ry);ry+=10}let lx=rx,ly=ry+10;x.font=`500 24px ${F}`;fr.forEach(w=>{const tw=x.measureText(w.w).width+28;if(lx+tw>rx+rw){lx=rx;ly+=46}x.fillStyle=w.c==='香'?'#f3dfe4':w.c==='缺'?'#eadfd3':'#e2efe7';x.beginPath();x.roundRect(lx,ly,tw,38,19);x.fill();x.fillStyle=C.ink;x.fillText(w.w,lx+14,ly+27);lx+=tw+10});ry=ly+70}
+    if(qk.length){x.font=`700 24px ${F}`;x.fillStyle=C.mut;x.fillText('品質（三溫平均）',rx,ry);ry+=20;const bx=rx+120,bw=rw-210,z=bx+bw/3;
+      qk.forEach(([k])=>{const v=qa[k];x.font=`400 22px ${F}`;x.fillStyle=C.ink;x.fillText(QLBF[k]||QL[k],rx,ry+24);x.fillStyle='#e8e2d8';x.fillRect(bx,ry+8,bw,20);x.fillStyle=v<0?C.neg:C.good;const w=Math.abs(v)/3*bw;x.fillRect(v<0?z-w:z,ry+8,Math.max(w,3),20);x.fillStyle=C.ink;x.fillRect(z-1,ry+4,2,28);x.font=`600 22px ${MONO}`;x.fillText((v>0?'+':'')+v+' '+qWord(v),bx+bw+12,ry+25);ry+=40})}
+    y=Math.max(y0+(rsvg?510:0)+dH,ry)+10}
   /* ⑥ 檢討 */
   const txt=(title,v)=>{if(!v)return;H(title);x.font=`400 25px ${F}`;x.fillStyle=C.ink;String(v).split('\n').filter(Boolean).forEach(p=>{wrapText(x,p,W-M*2).forEach(l=>{x.fillText(l,M,y);y+=36});y+=6})};
-  if(b.target||b.met||b.note||b.next){Hc(6,'檢討');
+  if(b.target||b.met||b.note||b.next){Hc(7,'檢討');
   if(b.target||b.met){H('測試目的');x.font=`400 25px ${F}`;x.fillStyle=C.ink;wrapText(x,(b.target||'')+(b.met?`（${MET[b.met]}）`:''),W-M*2).forEach(l=>{x.fillText(l,M,y);y+=36})}
   txt('整體敘述',b.note);txt('下次調整方向',b.next)}
   
-  y+=40;const out=document.createElement('canvas');out.width=W;out.height=Math.min(CVH,Math.max(Math.round(W*1.414),y));const o=out.getContext('2d');o.fillStyle=C.bg;o.fillRect(0,0,W,out.height);o.drawImage(cv,0,0);return out}
+  y+=40;const out=document.createElement('canvas');out.width=W;out.height=Math.min(CVH,Math.max(Math.round(W*1.414),y));const o=out.getContext('2d');o.fillStyle=C.bg;o.fillRect(0,0,W,out.height);o.drawImage(cv,0,0);out._breaks=BR;return out}
 /* ---------- 杯測表式刻度：每項一條刻度，高中常溫三個點 ---------- */
 function scaleRows(b){const T=TEMPS.filter(([t])=>tempVals(b,t,'s')||tempVals(b,t,'q'));const out=[];
   for(const[g,items]of SC){const rs=[];for(const[k,l]of items){rs.push({g,l,k});for(const q of (QATF[g]||{})[k]||[])rs.push({g,l:QLBF[q],q})}
@@ -1900,13 +1902,13 @@ function tempBestCanvas(x,b,M,W,y,F,C){const T=tempRank(b);if(!T)return y;const{
       x.font=`600 20px monospace`;x.fillStyle=z.good>0?'#b08a2e':C.mut;x.fillText(trSg(z.d)+(z.neg?(z.d<0?' 較少':' 較多'):''),CX+HW+14,cy+7);y+=36});
     x.fillStyle=C.ink;x.fillRect(CX-1,y0,2,y-y0);y+=22});
   return y+6}
-async function scaleCanvas(x,b,M,W,y,F,C){const{T,rows}=scaleRows(b);if(!rows.length)return y;const col=QTC,G=[...new Set(rows.map(r=>r.g))],maxQ=Math.max(0,...G.map(g=>rows.filter(r=>r.g===g&&r.q).length)),sc=1.15,QW=maxQ?(46+maxQ*96)*sc+16:0,QX=W-M-QW,VX=[M+150,M+202,M+254],L=M+296,R=(maxQ?QX-24:W-M-10),TW=R-L,ih=212*sc;
+async function scaleCanvas(x,b,M,W,y,F,C,BR){const{T,rows}=scaleRows(b);if(!rows.length)return y;const col=QTC,G=[...new Set(rows.map(r=>r.g))],maxQ=Math.max(0,...G.map(g=>rows.filter(r=>r.g===g&&r.q).length)),sc=1.15,QW=maxQ?(46+maxQ*96)*sc+16:0,QX=W-M-QW,VX=[M+150,M+202,M+254],L=M+296,R=(maxQ?QX-24:W-M-10),TW=R-L,ih=212*sc;
   const dot=(cx,cy,c,inh)=>{x.beginPath();x.arc(cx,cy,9,0,7);x.fillStyle=C.bg;x.fill();x.beginPath();x.arc(cx,cy,inh?5.5:7,0,7);if(inh){x.strokeStyle=c;x.lineWidth=3;x.stroke()}else{x.fillStyle=c;x.fill()}};
   x.font=`500 19px ${F}`;let lx=M;T.forEach(([t,l])=>{dot(lx+8,y-6,col[t]);x.fillStyle=C.mut;x.fillText(l,lx+22,y);lx+=100});dot(lx+8,y-6,col.hot,1);x.fillStyle=C.mut;x.fillText('沿用高溫',lx+22,y);y+=30;
   x.font=`700 20px ${F}`;x.fillStyle=C.mut;x.textAlign='center';x.fillText('強度（風味有多明顯，不代表好壞）',(L+R)/2,y+20);if(maxQ){x.fillStyle=C.good;x.fillText('品質（越上面越好）',QX+QW/2,y+20)}y+=30;
   const IWD=['無','微弱','輕','中等','明顯','強烈'];x.textAlign='center';[0,1,2,3,4,5].forEach(v=>{x.font=`500 16px ${F}`;x.fillStyle=C.mut;x.fillText(String(v),L+v/5*TW,y+16)});x.font=`500 17px ${F}`;TEMPS.forEach(([t,l],i)=>{x.fillStyle=col[t];x.fillText(l[0],VX[i],y+16)});x.textAlign='left';y+=26;
   for(const g of G){const IR=rows.filter(r=>r.g===g&&!r.q),QR=rows.filter(r=>r.g===g&&r.q);
-    y+=12;x.font=`700 19px ${F}`;x.fillStyle=C.mut;x.fillText(g,M,y+16);x.fillStyle=C.line;x.fillRect(M+x.measureText(g).width+12,y+10,W-2*M-x.measureText(g).width-12,1);y+=26;const y0=y;
+    if(BR&&g!==G[0])BR.push(y);y+=12;x.font=`700 19px ${F}`;x.fillStyle=C.mut;x.fillText(g,M,y+16);x.fillStyle=C.line;x.fillRect(M+x.measureText(g).width+12,y+10,W-2*M-x.measureText(g).width-12,1);y+=26;const y0=y;
     if(IR.length){[0,1,2,3,4,5].forEach(v=>{const px=L+v/5*TW;x.textAlign=v===0?'left':v===5?'right':'center';x.font=`${v===3?700:400} 16px ${F}`;x.fillStyle=v===3?C.ink:'#8f877c';x.fillText(IWD[v],px,y+16)});x.textAlign='left';y+=24}
     IR.forEach(r=>{const P=v=>L+v/5*TW,neg=NEGK.has(r.k),ht=40,cy=y+ht/2;
       x.font=`600 21px ${F}`;x.fillStyle=C.ink;x.fillText(r.l,M,cy+7);
@@ -3799,17 +3801,23 @@ function recipeCanvas(c,r){
   if(r.best&&r.hist&&r.hist.length){y+=20;x.fillStyle=C.good;x.font=`700 24px ${F}`;x.fillText(`這組器材已沖 ${r.hist.length} 杯，最高總評 ${rk(r.best)}：${paramLine(r.best)}`,M,y);y+=40}
   y+=40;x.fillStyle=C.line;x.fillRect(M,y,W-M*2,2);y+=40;x.fillStyle=C.mut;x.font=`400 20px ${F}`;x.fillText('由「沖煮筆記」依豆子 × 器材交叉推算；之後依每杯筆記一次調整一個變數。',M,y);y+=50;
   const out=document.createElement('canvas');out.width=W;out.height=Math.max(Math.round(W*1.414),y);const o=out.getContext('2d');o.fillStyle=C.bg;o.fillRect(0,0,W,out.height);o.drawImage(cv,0,0);return out}
-function pdfFromCanvas(cv){
-  const jpg=atob(cv.toDataURL('image/jpeg',.9).split(',')[1]),img=new Uint8Array(jpg.length);for(let i=0;i<jpg.length;i++)img[i]=jpg.charCodeAt(i);
-  const pw=595.28,ph=+(pw*cv.height/cv.width).toFixed(2),enc=s=>new TextEncoder().encode(s),parts=[],offs=[];let len=0;const add=u=>{parts.push(u);len+=u.length};
+/* 長圖切成 A4：盡量在章節標題前換頁 */
+function pageCanvases(cv){const W=cv.width,PH=Math.round(W*1.4142),H=cv.height;if(H<=PH*1.03)return[cv];
+  const br=(cv._breaks||[]).filter(v=>v>0).sort((a,b)=>a-b),TOP=60,BOT=70,pages=[];let st=0,first=true;
+  while(st<H-10){const avail=PH-(first?0:TOP)-BOT,lim=st+avail;let en;if(lim>=H)en=H;else{const c=br.filter(v=>v>st+avail*.35&&v<=lim);en=c.length?c[c.length-1]:lim}
+    const pg=document.createElement('canvas');pg.width=W;pg.height=PH;const x=pg.getContext('2d');x.fillStyle='#fbf8f3';x.fillRect(0,0,W,PH);x.drawImage(cv,0,st,W,en-st,0,first?0:TOP,W,en-st);pages.push(pg);st=en;first=false}
+  pages.forEach((pg,i)=>{const x=pg.getContext('2d');x.font='400 20px -apple-system,"PingFang TC","Noto Sans TC",sans-serif';x.fillStyle='#8a8178';x.textAlign='right';x.fillText(`${i+1} / ${pages.length}`,W-80,PH-30);x.textAlign='left'});return pages}
+function pdfFromCanvas(cv){const pages=pageCanvases(cv),enc=s=>new TextEncoder().encode(s),parts=[],offs=[];let len=0;const add=u=>{parts.push(u);len+=u.length};
   add(enc('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'));
   const obj=(n,body,stream)=>{offs[n]=len;add(enc(`${n} 0 obj\n${body}\n`));if(stream){add(enc('stream\n'));add(stream);add(enc('\nendstream\n'))}add(enc('endobj\n'))};
-  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-  obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
-  obj(4,`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>`,img);
-  const cs=enc(`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`);obj(5,`<< /Length ${cs.length} >>`,cs);
-  const xo=len;let xr='xref\n0 6\n0000000000 65535 f \n';for(let i=1;i<=5;i++)xr+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
-  add(enc(xr+`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xo}\n%%EOF`));
+  const n=pages.length,kids=pages.map((_,i)=>`${3+i*3} 0 R`).join(' ');obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,`<< /Type /Pages /Kids [${kids}] /Count ${n} >>`);
+  pages.forEach((pg,i)=>{const jpg=atob(pg.toDataURL('image/jpeg',.9).split(',')[1]),img=new Uint8Array(jpg.length);for(let k=0;k<jpg.length;k++)img[k]=jpg.charCodeAt(k);
+    const pw=595.28,ph=+(pw*pg.height/pg.width).toFixed(2),b=3+i*3;
+    obj(b,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${b+1} 0 R >> >> /Contents ${b+2} 0 R >>`);
+    obj(b+1,`<< /Type /XObject /Subtype /Image /Width ${pg.width} /Height ${pg.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.length} >>`,img);
+    const cs=enc(`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`);obj(b+2,`<< /Length ${cs.length} >>`,cs)});
+  const tot=3+n*3,xo=len;let xr=`xref\n0 ${tot}\n0000000000 65535 f \n`;for(let i=1;i<tot;i++)xr+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  add(enc(xr+`trailer\n<< /Size ${tot} /Root 1 0 R >>\nstartxref\n${xo}\n%%EOF`));
   return new Blob(parts,{type:'application/pdf'})}
 let PDF=null;
 function showPdf(cv,nm,title){
