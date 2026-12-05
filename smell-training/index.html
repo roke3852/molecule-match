@@ -50,25 +50,7 @@ button,input,textarea{font:inherit;color:inherit}
 .pr-btn.wide{grid-column:1/-1}
 .itabs button{display:inline-flex;align-items:center;gap:5px}
 .pv-h .ih .ic{color:var(--amber)}
-/* 日期筆記 */
-.cal{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 12px 10px;margin-bottom:16px}
-.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
-.cal-h b{font-family:var(--display);font-size:17px}
-.cal-h button{border:0;background:none;color:var(--muted);width:40px;height:36px;border-radius:10px;cursor:pointer;display:grid;place-items:center}
-.cal-h button:hover{background:var(--amber-soft);color:var(--amber)}
-.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
-.cal-g .wd{font-size:11px;color:var(--muted);padding:2px 0}
-.cal-g button{aspect-ratio:1/1;max-height:52px;border:1px solid transparent;border-radius:10px;background:none;cursor:pointer;font-family:var(--mono);font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--ink);padding:0}
-.cal-g button.has{background:var(--amber-soft)}
-.cal-g button i{width:5px;height:5px;border-radius:50%;background:var(--amber);display:block}
-.cal-g button.nt i{background:var(--focus)}
-.cal-g button.has.nt i{box-shadow:7px 0 0 var(--focus);transform:translateX(-3.5px);background:var(--amber)}
-.cal-g button.today{border-color:var(--amber)}
-.cal-g button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
-.cal-g button:disabled{visibility:hidden}
-.cal-f{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;font-size:12px;color:var(--muted)}
-.cal-f .lg2{display:inline-flex;align-items:center;gap:5px;margin-right:10px}.cal-f .lg2 i{width:6px;height:6px;border-radius:50%;background:var(--c)}
-.cal-f button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:3px 12px;font-size:12px;cursor:pointer;color:var(--ink)}
+/* 紀錄筆記 */
 .days{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
 .day{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .day-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:12px 16px 10px;border-bottom:1px dashed var(--line)}
@@ -781,7 +763,7 @@ function renderPractice(){
     <div class="pr-acts">
       <a class="pr-btn" href="#blind"><b>${icon('eyeoff',18)}盲聞測驗</b><span>遮住名字，認得出來才算記住</span></a>
       <a class="pr-btn" href="#compare"><b>${icon('scale',18)}兩支一起記</b><span>並排聞、一起記錄，說出差在哪</span></a>
-      <a class="pr-btn wide" href="#log"><b>${icon('cal',18)}日期筆記</b><span>按日期看每天聞了什麼，也能替那天寫一段筆記</span></a>
+      <a class="pr-btn wide" href="#log"><b>${icon('cal',18)}紀錄筆記</b><span>所有練習紀錄一次看完，也能替每天寫一段筆記</span></a>
     </div>
     ${acc!==null?`<p class="msg pr-acc">最近 ${bl.length} 次盲聞，認對 ${acc}%</p>`:''}`;
 }
@@ -1122,8 +1104,8 @@ ${k&&k.blindN?`盲聞認對 ${k.blindOk}/${k.blindN} 次。`:''}
 }
 
 
-/* ---------- 日期筆記：按日期看每天的紀錄，加上當天的筆記 ---------- */
-let lg={m:today().slice(0,7),sel:'',edit:'',draft:''};
+/* ---------- 紀錄筆記：所有紀錄依時間排列，可替每天寫筆記 ---------- */
+let lg={edit:'',draft:''};
 const WDN='日一二三四五六';
 const wdOf=d=>{const [y,m,dd]=d.split('-').map(Number);return WDN[new Date(y,m-1,dd).getDay()]};
 function dayItemHTML(x){
@@ -1145,33 +1127,24 @@ function dayItemHTML(x){
 function renderLog(){
   const v=$('practiceView'),byDay={};
   for(const x of entries){if(!x.date)continue;(byDay[x.date]=byDay[x.date]||{items:[],note:null});if(x.mode==='daynote')byDay[x.date].note=x;else byDay[x.date].items.push(x)}
-  const [y,m]=lg.m.split('-').map(Number),first=new Date(y,m-1,1).getDay(),nd=new Date(y,m,0).getDate(),td=today();
-  const ds=n=>lg.m+'-'+String(n).padStart(2,'0');
-  const cells=[...Array(first)].map(()=>'<button disabled></button>').concat([...Array(nd)].map((_,i)=>{const d=ds(i+1),b=byDay[d],has=b&&b.items.length,nt=b&&b.note&&b.note.note;
-    return `<button data-day="${d}" class="${has?'has':''}${nt?' nt':''}${d===td?' today':''}" aria-pressed="${lg.sel===d}" aria-label="${m}月${i+1}日${has?`，${b.items.length} 筆`:''}">${i+1}${has||nt?'<i></i>':''}</button>`}));
-  let days=lg.sel?[lg.sel]:Object.keys(byDay).filter(d=>d.startsWith(lg.m)&&(byDay[d].items.length||byDay[d].note?.note)).sort().reverse();
-  const mCount=Object.keys(byDay).filter(d=>d.startsWith(lg.m)).reduce((n,d)=>n+byDay[d].items.length,0);
+  const td=today();
+  const days=[...new Set([td,...Object.keys(byDay).filter(d=>byDay[d].items.length||byDay[d].note?.note)])].sort().reverse();
+  const total=Object.values(byDay).reduce((n,b)=>n+b.items.length,0);
   const dayHTML=d=>{const b=byDay[d]||{items:[],note:null},[,mm,dd]=d.split('-').map(Number);
     const items=b.items.sort((a,c)=>(a.ts||0)-(c.ts||0)),sc=new Set(items.flatMap(x=>x.mode==='blind'?(x.rounds||[]).map(r=>r.ans):x.mode==='compare'?[x.scent,x.vs]:[x.scent])).size;
     const ed=lg.edit===d,nt=b.note?.note||'';
-    return `<li class="day"><div class="day-h"><b>${mm}/${dd}（${wdOf(d)}）</b><span>${items.length?`${items.length} 筆 · ${sc} 支香氣`:'沒有練習紀錄'}</span></div>
+    return `<li class="day"><div class="day-h"><b>${d.slice(0,4)!==td.slice(0,4)?d.slice(0,4)+'/':''}${mm}/${dd}（${wdOf(d)}）</b><span>${d===td?'今天 · ':''}${items.length?`${items.length} 筆 · ${sc} 支香氣`:'還沒有練習'}</span></div>
       ${ed?`<div class="dnote"><span class="k">這天的筆記</span><textarea id="dnTxt" placeholder="鼻子狀態、天氣、喝了什麼、這天練下來的心得…">${esc(lg.draft)}</textarea>
         <div class="actions"><button class="primary" id="dnSave" type="button">儲存</button><button class="ghost" id="dnCancel" type="button">取消</button>${nt?'<button class="del" id="dnDel" type="button">刪除筆記</button>':''}<span class="msg" id="dnMsg"></span></div></div>`
        :nt?`<div class="dnote"><span class="k">這天的筆記<button type="button" data-dedit="${d}">${icon('pen',14)}編輯</button></span><p>${esc(nt)}</p></div>`
        :`<button type="button" class="dadd" data-dedit="${d}">${icon('pen',15)}寫這天的筆記</button>`}
       ${items.length?`<ul class="ditems">${items.map(dayItemHTML).join('')}</ul>`:''}</li>`};
   v.innerHTML=`<button class="back" data-go="">← 回到香氣清單</button>
-  <h2 class="pv-h"><span class="ih">${icon('cal',22)}日期筆記</span><span class="mono">${mCount?mCount+' 筆':''}</span></h2>
-  <div class="cal"><div class="cal-h"><button type="button" id="mPrev" aria-label="上個月">${icon('left',18)}</button><b>${y} 年 ${m} 月</b><button type="button" id="mNext" aria-label="下個月">${icon('right',18)}</button></div>
-    <div class="cal-g">${[...WDN].map(w=>`<span class="wd">${w}</span>`).join('')}${cells.join('')}</div>
-    <div class="cal-f"><span><span class="lg2" style="--c:var(--amber)"><i></i>有練習</span><span class="lg2" style="--c:var(--focus)"><i></i>有筆記</span></span>${lg.sel?`<button type="button" id="dAll">看整個月</button>`:`<button type="button" id="dToday">今天</button>`}</div></div>
-  ${days.length?`<ul class="days">${days.map(dayHTML).join('')}</ul>`:`<div class="lg-empty">這個月還沒有紀錄。點日曆上的某一天，可以替那天寫筆記。</div>`}`;
+  <h2 class="pv-h"><span class="ih">${icon('cal',22)}紀錄筆記</span><span class="mono">${total?total+' 筆':''}</span></h2>
+  <p class="msg" style="margin:-4px 0 14px">所有練習紀錄，最新的在最上面。每一天都能另外寫一段筆記。</p>
+  ${total?'':'<div class="lg-empty" style="margin-bottom:14px">還沒有練習紀錄。聞過、記下來之後會出現在這裡。</div>'}
+  <ul class="days">${days.map(dayHTML).join('')}</ul>`;
   const go=()=>{renderLog()};
-  $('mPrev').onclick=()=>{const d=new Date(y,m-2,1);lg.m=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');lg.sel='';lg.edit='';go()};
-  $('mNext').onclick=()=>{const d=new Date(y,m,1);lg.m=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');lg.sel='';lg.edit='';go()};
-  if($('dAll'))$('dAll').onclick=()=>{lg.sel='';lg.edit='';go()};
-  if($('dToday'))$('dToday').onclick=()=>{lg.m=td.slice(0,7);lg.sel=td;go()};
-  v.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{const d=b.dataset.day;lg.sel=lg.sel===d?'':d;if(lg.edit&&lg.edit!==d)lg.edit='';go()});
   v.querySelectorAll('[data-dedit]').forEach(b=>b.onclick=()=>{const d=b.dataset.dedit;lg.edit=d;lg.draft=byDay[d]?.note?.note||'';go();const t=$('dnTxt');if(t){t.focus();t.setSelectionRange(t.value.length,t.value.length)}});
   if($('dnTxt')){
     const d=lg.edit,ex=byDay[d]?.note;
