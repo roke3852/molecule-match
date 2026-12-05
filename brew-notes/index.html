@@ -1803,7 +1803,7 @@ async function brewCanvas(b){
   let my=y+30+Math.min(3,nl.length)*46;x.font=`400 24px ${F}`;x.fillStyle=C.mut;[bean&&bean.process,has(b.restDay)?`養豆第 ${b.restDay} 天`:'',disturbed(b)?'品飲受干擾：'+condTxt(b):''].filter(Boolean).forEach(l=>{x.fillText(l,M+140,my);my+=32});
   const t=brewTotal(b),r=rk(b);if(r!=null){x.fillStyle=r>=65?C.acc:'#e8e2d8';x.beginPath();x.roundRect(W-M-150,y,150,120,18);x.fill();x.fillStyle=r>=65?'#fff':C.ink;x.textAlign='center';x.font=`800 60px ${F}`;x.fillText(String(r),W-M-75,y+72);x.font=`400 20px ${F}`;x.fillText(t&&t.q?'總評':'推算',W-M-75,y+104);x.textAlign='left'}
   y=Math.max(y+140,my)+10;
-  const BR=[];let lastHc=-999;const H=(title)=>{if(y-lastHc>140)BR.push(y);y+=18;x.fillStyle=C.acc;x.fillRect(M,y+4,6,28);x.fillStyle=C.ink;x.font=`800 28px ${F}`;x.fillText(title,M+20,y+29);y+=74};
+  const BR=[],FB=[];let lastHc=-999;const H=(title)=>{if(y-lastHc>140)BR.push(y);y+=18;x.fillStyle=C.acc;x.fillRect(M,y+4,6,28);x.fillStyle=C.ink;x.font=`800 28px ${F}`;x.fillText(title,M+20,y+29);y+=74};
   const Hc=(n,title)=>{BR.push(y);lastHc=y+100;y+=40;x.fillStyle=C.acc;x.beginPath();x.arc(M+30,y+26,30,0,7);x.fill();x.fillStyle='#fff';x.font=`800 32px ${F}`;x.textAlign='center';x.fillText(String(n),M+30,y+38);x.textAlign='left';x.fillStyle=C.ink;x.font=`800 40px ${F}`;x.fillText(title,M+78,y+40);x.fillStyle=C.line;x.fillRect(M,y+68,W-M*2,3);y+=100};
   /* ① 決定豆子 */
   y=await pdfOverview(x,b,M,W,y+6,F,MONO,C);
@@ -1821,7 +1821,7 @@ async function brewCanvas(b){
       const r=+b.tds>1.45?0:+b.tds<1.15?2:1,c=+b.ey<18?0:+b.ey>22?2:1;wrapText(x,'預期口感：'+GTASTE[r][c],W-M-(M+560)).forEach((l,i)=>x.fillText(l,M+560,y+196+i*32));y+=412}}
     else{x.font=`400 24px ${F}`;x.fillStyle=C.mut;x.fillText('這杯沒有 TDS 和萃取率（或液重），沒辦法畫金杯圖。',M,y);y+=40}}
   /* ⑤ 風味品嚐 */
-  Hc(5,'風味品嚐');
+  FB.push(y);Hc(5,'風味品嚐');
   /* 香氣 */
   const ar=AROM.filter(([k])=>has(b.arom?.[k])||b.aromN?.[k]);if(ar.length&&!(flavorSets(b).T.length>=2&&flavorSets(b).pre.length)){H('香氣');ar.forEach(([k,l])=>{x.font=`400 24px ${F}`;x.fillStyle=C.mut;x.fillText(l,M,y);x.fillStyle=C.ink;x.font=`700 24px ${MONO}`;x.fillText(has(b.arom?.[k])?String(b.arom[k]):'—',M+90,y);x.font=`400 24px ${F}`;x.fillText(b.aromN?.[k]||'',M+160,y);y+=38})}
   {const FS=flavorSets(b);if(FS.T.length>=2){H('風味輪（分溫度）');const hasP=FS.pre.length>0,pad=22,gap=24,BW=W-M*2,wheel=async(l,L,cx,cy,sz,mk)=>{const inW=L.filter(FS.isW);x.font=`700 26px ${F}`;x.fillStyle=C.ink;x.textAlign='center';x.fillText(`${l}（${L.length} 種）`,cx+sz/2,cy+28);x.textAlign='left';
@@ -1849,9 +1849,9 @@ async function brewCanvas(b){
       if(stay.length){y+=12;x.font=`500 20px ${F}`;x.fillStyle=C.mut;x.fillText(n===3?'三個溫度都有':'每個溫度都有',M,y+26);let px=M+150,py=y;stay.forEach(r=>{x.font=`500 21px ${F}`;const tw=x.measureText(r.w).width+44;if(px+tw>W-M){px=M+150;py+=46}x.strokeStyle=C.line;x.lineWidth=1.5;x.beginPath();x.roundRect(px,py,tw,38,19);x.stroke();x.fillStyle=r.c;x.beginPath();x.arc(px+18,py+19,6,0,7);x.fill();x.fillStyle=C.ink;x.fillText(r.w,px+30,py+27);px+=tw+10});y=py+56}}
     y+=10}}
   /* 感官刻度 */
-  if(scaleRows(b).rows.length){H('感官刻度');y=await scaleCanvas(x,b,M,W,y+10,F,C,BR)}
+  if(scaleRows(b).rows.length){FB.push(y);H('感官刻度');y=await scaleCanvas(x,b,M,W,y+10,F,C,BR)}
   /* ⑥ 總結 */
-  Hc(6,'總結');
+  FB.push(y);Hc(6,'總結');
   {const L=qAvgItems(b);if(L.length){H('品質（三溫平均）');const Q0=QSPAN;QSPAN=110;const n=L.length,sc=Math.min(1.25,(W-M*2-200)/(46+n*96)),ih=(QSPAN+62)*sc,y0=y;
     x.fillStyle='rgba(43,122,87,.08)';x.beginPath();x.roundRect(M,y,W-M*2,ih+50,18);x.fill();const sv=rk(b),tt=brewTotal(b);if(sv!=null){x.textAlign='center';x.font=`800 64px ${F}`;x.fillStyle=C.acc;x.fillText(String(sv),M+90,y+ih/2+20);x.font=`400 20px ${F}`;x.fillStyle=C.mut;x.fillText(tt&&tt.q?'總評':'推算',M+90,y+ih/2+50);x.textAlign='left'}
     let cx=M+190;const s0=await svgImg(qScaleSvg(true));if(s0)x.drawImage(s0,cx,y+20,46*sc,ih);cx+=46*sc;for(const q of L){const im=await svgImg(qAvgSvg(q.l,q.v,true));if(im)x.drawImage(im,cx,y+20,96*sc,ih);cx+=96*sc}
@@ -1874,7 +1874,7 @@ async function brewCanvas(b){
   if(b.target||b.met){H('測試目的');x.font=`400 25px ${F}`;x.fillStyle=C.ink;wrapText(x,(b.target||'')+(b.met?`（${MET[b.met]}）`:''),W-M*2).forEach(l=>{x.fillText(l,M,y);y+=36})}
   txt('下次調整方向',b.next)}
   
-  y+=40;const out=document.createElement('canvas');out.width=W;out.height=Math.min(CVH,Math.max(Math.round(W*1.414),y));const o=out.getContext('2d');o.fillStyle=C.bg;o.fillRect(0,0,W,out.height);o.drawImage(cv,0,0);out._breaks=BR;return out}
+  y+=40;const out=document.createElement('canvas');out.width=W;out.height=Math.min(CVH,Math.max(Math.round(W*1.414),y));const o=out.getContext('2d');o.fillStyle=C.bg;o.fillRect(0,0,W,out.height);o.drawImage(cv,0,0);out._breaks=BR;out._force=FB;return out}
 /* ---------- 杯測表式刻度：每項一條刻度，高中常溫三個點 ---------- */
 function scaleRows(b){const T=TEMPS.filter(([t])=>tempVals(b,t,'s')||tempVals(b,t,'q'));const out=[];
   for(const[g,items]of SC){const rs=[];for(const[k,l]of items){rs.push({g,l,k});for(const q of (QATF[g]||{})[k]||[])rs.push({g,l:QLBF[q],q})}
@@ -3943,8 +3943,9 @@ function recipeCanvas(c,r){
 /* 長圖切成 A4：盡量在章節標題前換頁 */
 function pageCanvases(cv){const W=cv.width,PH=Math.round(W*1.4142),H=cv.height;if(H<=PH*1.03)return[cv];
   const br=[...new Set((cv._breaks||[]).filter(v=>v>0&&v<H))].sort((a,b)=>a-b),TOP=60,BOT=70,pages=[];let st=0,first=true;
-  while(st<H-10){const avail=PH-(first?0:TOP)-BOT,lim=st+avail;let en;
-    if(lim>=H)en=H;
+  const fb=(cv._force||[]).filter(v=>v>0&&v<H);
+  while(st<H-10){const avail=PH-(first?0:TOP)-BOT,lim=st+avail;let en;const ff=fb.find(v=>v>st+20&&v<=lim);
+    if(ff!=null)en=ff;else if(lim>=H)en=H;
     else{const c=br.filter(v=>v>st+60&&v<=lim);
       if(c.length)en=c[c.length-1];        // 最後一個放得下的段落開頭：整段留到下一頁
       else{const nb=br.find(v=>v>lim);en=lim;  // 這一段比一整頁還長，只好在頁尾切開，盡量切在兩列之間
