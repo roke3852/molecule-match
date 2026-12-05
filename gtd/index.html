@@ -92,13 +92,19 @@ textarea.f{min-height:76px;resize:vertical}
 .flow div{flex:1;font-size:12px;color:var(--sub);line-height:1.45}
 .flow i{display:block;font-style:normal;font-size:12px;color:var(--faint)}
 .flow b{display:block;color:var(--ink);font-size:14px;font-weight:600}
+.mic{flex:none;width:44px;border-radius:10px;background:var(--fill);color:var(--ink);display:none;place-items:center}
+.mic.on{display:grid}.mic.rec{background:var(--red);color:#fff}
+.mic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ailine{font-size:12.5px;color:var(--faint);margin-top:7px;min-height:0}
+.voc{width:100%;min-height:150px;font-size:15px;line-height:1.6}
+.today{margin:0 0 18px}
 .sig{text-align:center;color:var(--faint);font-size:11.5px;margin-top:40px;letter-spacing:.06em}
 </style>
 </head>
 <body>
 <div class="top"><div class="row">
   <div class="brand"><b>搞定清單</b><span>GTD</span></div>
-  <form class="cap" id="cap"><input id="capIn" placeholder="想到什麼，先寫下來" autocomplete="off" enterkeyhint="done"><button>收集</button></form>
+  <form class="cap" id="cap"><input id="capIn" placeholder="想到什麼，先寫下來" autocomplete="off" enterkeyhint="done"><button type="button" class="mic" id="mic" aria-label="語音輸入"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button><button>收集</button></form><div class="ailine" id="ailine"></div>
 </div></div>
 <main id="main"></main>
 <nav><div id="nav"></div></nav>
@@ -106,7 +112,7 @@ textarea.f{min-height:76px;resize:vertical}
 <div class="toast" id="toast"><span id="toastT"></span><button id="toastB">復原</button></div>
 <script>
 "use strict";
-var KEY="gtd-v1", VER="1.3";
+var KEY="gtd-v1", VER="1.4";
 var CTX=["@家裡","@電腦","@手機","@外出","@公司","@隨時"];
 var IC={inbox:'<path d="M3.5 13.5 6 5h12l2.5 8.5V19h-17z"/><path d="M3.5 13.5h5l1.2 2.5h4.6l1.2-2.5h5"/>',next:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v4.8l3.2 2"/>',proj:'<path d="M12 3.5 20.5 8 12 12.5 3.5 8z"/><path d="M3.5 12 12 16.500 20.500 12"/><path d="M3.5 16 12 20.500 20.500 16"/>',lists:'<path d="M6 3.500h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 11.500h6M9 15h3.5"/>',review:'<path d="M12 3.800a8.200 8.200 0 1 0 7.300 4.400"/><path d="M19.800 4v4.400h-4.400"/>'};
 var TABS=[["inbox","","收件匣"],["next","","下一步"],["proj","","專案"],["lists","","清單"],["review","","回顧"]];
@@ -146,11 +152,14 @@ function row(it,o){o=o||{};var done=it.list==="done",m="";
   return'<div class="it">'+left+'<button class="bd" data-a="edit" data-id="'+it.id+'"><div class="t'+(done?" x":"")+'">'+esc(it.title)+'</div>'+(m?'<div class="meta">'+m+'</div>':"")+'</button>'+right+'</div>'}
 function empty(ic,t){return'<div class="empty">'+t+'</div>'}
 
-function vInbox(){var a=inList("inbox");var h='<h2>收件匣</h2><p class="hint">先收集，再一筆一筆「釐清」：它是什麼？下一步是什麼？</p>';
+function dueNow(){var t=today();return S.items.filter(function(x){return x.due&&x.due<=t&&x.list!=="done"&&x.list!=="inbox"&&x.list!=="someday"&&x.list!=="reference"}).sort(function(a,b){return a.due<b.due?-1:1})}
+function todayBlock(){var d=dueNow();if(!d.length)return"";var LB={calendar:"行事曆",waiting:"等待中",next:"下一步"};
+  return'<div class="today"><div class="grp" style="margin-top:4px">今天與逾期（'+d.length+'）</div>'+d.map(function(x){return row(x).replace('<div class="meta">','<div class="meta"><span class="tag">'+LB[x.list]+'</span>')}).join("")+'</div>'}
+function vInbox(){var a=inList("inbox");var h='<h2>收件匣</h2><p class="hint">先收集，再一筆一筆「釐清」：它是什麼？下一步是什麼？</p>'+todayBlock();
   if(!a.length)return h+empty("","收件匣是空的。");
   h+='<button class="btn" data-a="clarify" data-id="'+a[a.length-1].id+'">從最舊的開始釐清（共 '+a.length+' 筆）</button>';
   return h+a.map(function(x){return row(x,{noCheck:1,clarify:1})}).join("")}
-function vNext(){var all=inList("next");var h='<h2>下一步行動</h2><p class="hint">依你現在所在的情境挑一件，直接動手。</p>';
+function vNext(){var all=inList("next");var h='<h2>下一步行動</h2><p class="hint">依你現在所在的情境挑一件，直接動手。</p>'+todayBlock();
   var cs=CTX.filter(function(c){return all.some(function(x){return x.ctx===c})});
   h+='<div class="chips"><button class="chip'+(ui.ctx?"":" on")+'" data-a="ctx" data-v="">全部<small>'+all.length+'</small></button>'+cs.map(function(c){return'<button class="chip'+(ui.ctx===c?" on":"")+'" data-a="ctx" data-v="'+c+'">'+c+'<small>'+all.filter(function(x){return x.ctx===c}).length+'</small></button>'}).join("")+'</div>';
   if(!all.length)return h+empty("行","還沒有下一步行動。<br>到收件匣釐清幾件事吧。");
@@ -182,6 +191,7 @@ function vReview(){var r=S.review,days=r.last?Math.floor((new Date(today())-new 
     h+='<div class="rv"><button class="ck'+(r.ticks[k]?" done":"")+'" data-a="tick" data-v="'+k+'"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></button><button class="bd" data-a="jump" data-v="'+k+'"><b>'+x[1]+' <span>'+extra+'</span></b><span>'+x[2]+'</span></button></div>'});
   h+='<button class="btn" data-a="finishreview">完成本週回顧</button>';
   h+='<div class="box"><h4>GTD 五步驟</h4><div class="flow"><div><i>1</i><b>收集</b>想到就寫</div><div><i>2</i><b>釐清</b>下一步是？</div><div><i>3</i><b>整理</b>放對清單</div><div><i>4</i><b>回顧</b>每週一次</div><div><i>5</i><b>執行</b>依情境做</div></div></div>';
+  if(AI)h+='<div class="box"><h4>語音校正詞庫</h4><p class="hint" style="margin:0 0 8px">用 iPhone 語音輸入後按「收集」，Claude 會參考這裡的名詞自動修正聽錯的字。一行一個；常被聽錯的寫法可以接在「=」後面。</p><textarea class="f voc" id="voc" placeholder="漢皇盛世 = 漢皇城市、漢皇鎮">'+esc(VOCAB)+'</textarea><button class="btn o" data-a="savevoc">儲存詞庫</button></div>';
   h+='<div class="box"><h4>資料備份</h4><p class="hint" style="margin:0">'+(DB?"資料已同步保存在 Claude，換裝置也看得到。也可以直接請 Claude 幫你加待辦。":"資料只存在這支手機的瀏覽器裡，建議偶爾匯出備份。")+'</p><div class="two">'+(DB?"":'<button class="btn o" data-a="export">匯出備份</button>')+'<button class="btn o" data-a="import">匯入備份</button></div><input type="file" id="imp" accept=".json,application/json" hidden></div>';
   return h+'<div class="sig">搞定清單 v'+VER+' · Jim Lu</div>'}
 function render(){var v={inbox:vInbox,next:vNext,proj:vProj,lists:vLists,review:vReview}[ui.tab]();$("main").innerHTML=v;
@@ -239,7 +249,7 @@ function wzAct(v){var it=item(wz.id);if(!it)return;
   if(v==="savecal"){if(!$("wzDue").value){$("wzDue").focus();return}apply("calendar",{due:$("wzDue").value});if(keep)undoSnap=keep;return wzDone("已放進「行事曆」")}}
 
 /* ---------- 事件 ---------- */
-$("cap").addEventListener("submit",function(e){e.preventDefault();var v=$("capIn").value.trim();if(!v)return;addItem(v);$("capIn").value="";render();toast("已收進收件匣")});
+$("cap").addEventListener("submit",function(e){e.preventDefault();stopMic();var v=$("capIn").value.trim();if(!v)return;var it=addItem(v);$("capIn").value="";render();toast("已收進收件匣");if(AI)aiFix(it.id,v)});
 document.addEventListener("submit",function(e){if(e.target.id==="pAdd"){e.preventDefault();var v=$("pAddIn").value.trim();if(!v)return;var id=e.target.getAttribute("data-id");saveProjFields(id);addItem(v,"next",{projectId:id});render();projSheet(id)}});
 function saveProjFields(id){var p=proj(id);if(!p||!$("pName"))return;var n=$("pName").value.trim();if(n)p.name=n;p.outcome=$("pOut").value.trim();save()}
 $("mask").addEventListener("click",function(e){if(e.target===$("mask"))closeSheet()});
@@ -265,6 +275,7 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-a]")
   else if(a==="cleardone"){snap();S.items=S.items.filter(function(x){return x.list!=="done"});save();render();toast("已清空已完成",true)}
   else if(a==="tick"){S.review.ticks[v]=!S.review.ticks[v];save();render()}
   else if(a==="jump"){if(v==="empty"){$("capIn").focus();return}if(["waiting","calendar","someday"].indexOf(v)>=0){ui.tab="lists";ui.list=v}else ui.tab=v;render();window.scrollTo(0,0)}
+  else if(a==="savevoc"){VOCAB=$("voc").value.trim();try{localStorage.setItem(KEY+"-voc",VOCAB)}catch(e){}if(DB)enqueue(function(){return DB.doc("meta/vocab").set({text:VOCAB})});toast("詞庫已儲存")}
   else if(a==="finishreview"){S.review.last=today();S.review.ticks={};save();render();toast("本週回顧完成，一切歸位。")}
   else if(a==="export"){var blob=new Blob([JSON.stringify(S,null,1)],{type:"application/json"}),u=URL.createObjectURL(blob),l=document.createElement("a");l.href=u;l.download="gtd-backup-"+today()+".json";document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},2000)}
   else if(a==="import"){$("imp").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!d||!Array.isArray(d.items))throw 0;snap();S=d;S.projects=S.projects||[];S.review=S.review||{last:"",ticks:{}};S.review.ticks=S.review.ticks||{};save();render();toast("已匯入備份",true)}catch(e){toast("這個檔案不是 GTD 備份檔")}};r.readAsText(f)};$("imp").click()}
@@ -291,11 +302,34 @@ function onRemote(kind,snap){var remote={};
   out.sort(function(a,b){return b.created-a.created});S[kind]=out;ready[kind]=true;
   try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
   syncUp();if(!$("mask").classList.contains("on"))render()}
-function startSync(db){DB=db;
+function startSync(db){DB=db;vocSync(db);
   KINDS.forEach(function(kind){db.collection(kind).onSnapshot(function(snap){onRemote(kind,snap)},function(){})});
   db.doc("meta/review").onSnapshot(function(d){if(d.exists){var r=d.data()||{};var mine=JSON.stringify(S.review);if(!rvReady||syncedRv===mine){S.review={last:r.last||"",ticks:r.ticks?JSON.parse(JSON.stringify(r.ticks)):{}};syncedRv=JSON.stringify(S.review)}}rvReady=true;syncUp();if(ui.tab==="review"&&!$("mask").classList.contains("on"))render()},function(){});
   render()}
+function vocSync(db){db.doc("meta/vocab").onSnapshot(function(d){if(d.exists){var t=String((d.data()||{}).text||"");if(t!==VOCAB){VOCAB=t;try{localStorage.setItem(KEY+"-voc",t)}catch(e){}if(ui.tab==="review"&&!$("mask").classList.contains("on"))render()}}},function(){})}
 try{if(window.claude&&window.claude.use)window.claude.use("db").then(function(db){if(db)startSync(db)}).catch(function(){})}catch(e){}
+
+/* ---------- Claude App 版：AI 校正專有名詞、語音輸入（電腦版 Chrome／桌面版才有） ---------- */
+var AI=null, VOCAB="", MIC=null, aiBusy=0;
+try{VOCAB=localStorage.getItem(KEY+"-voc")||""}catch(e){}
+function aiLine(t){$("ailine").textContent=t||""}
+function aiFix(id,orig){aiBusy++;aiLine("Claude 校正中…");
+  var prompt="你是語音辨識校正器。下面是使用者用手機語音輸入的一句待辦事項，可能把專有名詞聽成同音或近音的字。\n\n使用者常用的名詞（「=」後面是常被聽錯的寫法）：\n"+(VOCAB||"（尚未設定）")+"\n\n規則：\n- 只修正明顯是聽錯的名詞與錯字，詞庫裡的名詞優先。\n- 不要改寫語意、不要增刪內容、不要加說明或引號。\n- 一律輸出繁體中文（台灣用字）。\n- 不需要修改就原樣輸出。\n只輸出校正後的那一句。\n\n句子："+orig;
+  AI(prompt,{modelTier:"quick"}).then(function(r){var t=String((r&&r.text)||"").trim().replace(/^["「『]|["」』]$/g,"").split("\n")[0].trim();
+    var it=item(id);if(!t||!it||it.title!==orig||t===orig||t.length>orig.length*2+20)return;
+    snap();it.title=t;save();if(!$("mask").classList.contains("on"))render();toast("已校正為「"+t+"」",true)
+  }).catch(function(e){if(e&&e.code==="not_granted")AI=null}).then(function(){if(--aiBusy<=0){aiBusy=0;aiLine("")}})}
+function stopMic(){if(MIC&&MIC.active())MIC.stop().catch(function(){})}
+function startAI(){try{if(!(window.claude&&window.claude.use))return;
+  window.claude.use("sample").then(function(s){if(s){AI=s;if(ui.tab==="review")render()}}).catch(function(){});
+  window.claude.use("dictation").then(function(d){if(!d)return;MIC=d;var b=$("mic"),base="";b.classList.add("on");
+    d.onState(function(e){b.classList.toggle("rec",e.state!=="idle");if(e.state==="idle")aiLine(e.reason&&e.reason!=="stopped"&&e.reason!=="viewer_stopped"&&e.reason!=="hidden"?"語音輸入無法使用":"")});
+    d.onPartial(function(e){if(e.text)$("capIn").value=(base+e.text).trim()});
+    d.onFinal(function(e){base=(base+e.text);$("capIn").value=base.trim()});
+    b.addEventListener("click",function(){if(d.active()){d.stop().catch(function(){});return}base=$("capIn").value?$("capIn").value+" ":"";
+      d.start().catch(function(err){if(err&&(err.code==="not_granted"||err.code==="unavailable"))b.classList.remove("on")})});
+  }).catch(function(){})}catch(e){}}
+startAI();
 </script>
 <script>/*offline*/if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});</script>
 </body>
