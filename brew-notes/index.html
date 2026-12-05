@@ -1786,7 +1786,9 @@ async function brewCanvas(b){
   const BR=[];let lastHc=-999;const H=(title)=>{if(y-lastHc>140)BR.push(y);y+=18;x.fillStyle=C.acc;x.fillRect(M,y+4,6,28);x.fillStyle=C.ink;x.font=`800 28px ${F}`;x.fillText(title,M+20,y+29);y+=74};
   const Hc=(n,title)=>{BR.push(y);lastHc=y+100;y+=40;x.fillStyle=C.acc;x.beginPath();x.arc(M+30,y+26,30,0,7);x.fill();x.fillStyle='#fff';x.font=`800 32px ${F}`;x.textAlign='center';x.fillText(String(n),M+30,y+38);x.textAlign='left';x.fillStyle=C.ink;x.font=`800 40px ${F}`;x.fillText(title,M+78,y+40);x.fillStyle=C.line;x.fillRect(M,y+68,W-M*2,3);y+=100};
   /* ① 決定豆子 */
-  y=await pdfKey(x,b,M,W,y+10,F,C);
+  y=await pdfOverview(x,b,M,W,y+6,F,MONO,C);
+  {const PH=Math.round(W*1.4142);if(y<PH-70){y=PH-70}BR.push(y)}
+  x.font=`800 34px ${F}`;x.fillStyle=C.ink;x.fillText('詳細分析',M,y+44);x.fillStyle=C.line;x.fillRect(M,y+62,W-M*2,2);y+=70;lastHc=y+100;
   Hc(1,'決定豆子');y=await pdfBean(x,b,M,W,y,F,C);
   /* ② 研磨參數與器具 */
   Hc(2,'研磨參數與器具');y=await pdfGear(x,b,M,W,y,F,MONO,C);
@@ -2015,6 +2017,24 @@ function brewKeyHtml(b){const K=brewKey(b);if(!K.fl.length&&!K.prof.length&&!K.s
     ${K.fl.length?`<div class="bk-r"><small>主要風味</small><div class="bk-fl">${K.fl.map(f=>`<span style="--c:${f.c}"><i></i>${esc(f.w)}</span>`).join('')}</div></div>`:''}
     ${K.prof.length?`<div class="bk-r"><small>口感輪廓</small><div class="bk-pf">${K.prof.map(p=>`<div><b>${p.l}</b><i><em style="width:${Math.max(4,(p.v-1)/4*100)}%;${/苦|澀/.test(p.l)?'background:#a9805f':''}"></em><u></u></i></div>`).join('')}</div></div>`:''}
     <div class="bk-tags">${K.zone?`<span class="${K.zone==='金杯'?'g':''}">萃取：${K.zone}</span>`:''}${K.best?`<span>最好喝：${K.best}</span>`:''}${K.qg.length?`<span class="g">好：${K.qg.join('、')}</span>`:''}${K.qb.length?`<span class="b">待加強：${K.qb.join('、')}</span>`:''}</div></fieldset>`}
+/* PDF 第一頁：整體報告（一頁看懂這杯） */
+async function pdfOverview(x,b,M,W,y,F,MONO,C){const BW=W-M*2;
+  x.font=`800 34px ${F}`;x.fillStyle=C.ink;x.fillText('整體報告',M,y+34);x.font=`400 20px ${F}`;x.fillStyle=C.mut;x.fillText('一頁看懂這杯；第 2 頁起是詳細分析',M+170,y+32);y+=56;
+  y=await pdfKey(x,b,M,W,y,F,C);
+  // 沖煮參數一條
+  const by=+b.bypass||0,it=[has(b.dose)?['粉',b.dose+'g']:null,has(b.water)?['水',b.water+'g'+(by?' + '+by:'')]:null,has(b.dose)&&has(b.water)&&b.dose>0?['粉水比','1:'+(b.water/b.dose).toFixed(1)]:null,has(b.temp)?['水溫',b.temp+'°C']:null,has(b.grind)?['研磨',(b.grinder?String(b.grinder).replace(/comandante\s*/i,''):'')+' '+b.grind]:null,has(b.time)?['時間',fmtTime(b.time)]:null].filter(Boolean);
+  if(it.length||b.dripper||b.method){x.fillStyle='#f1ece3';x.beginPath();x.roundRect(M,y,BW,b.method||b.dripper?134:96,16);x.fill();const cw=BW/Math.max(1,it.length);
+    it.forEach(([l,v],i)=>{const cx=M+i*cw+cw/2;x.textAlign='center';x.font=`400 18px ${F}`;x.fillStyle=C.mut;x.fillText(l,cx,y+32);x.font=`800 26px ${MONO}`;x.fillStyle=C.ink;x.fillText(v,cx,y+68)});x.textAlign='left';
+    if(b.method||b.dripper){x.font=`500 20px ${F}`;x.fillStyle=C.mut;x.textAlign='center';x.fillText([b.dripper,b.method].filter(Boolean).join('・'),W/2,y+112);x.textAlign='left'}y+=(b.method||b.dripper?134:96)+24}
+  // 左：這杯喝到的風味；右：金杯位置
+  const lw=(BW-30)/2,y0=y,FS=flavorSets(b),lf=w=>String(w).split('/').pop(),all=[];FS.T.forEach(z=>z.w.forEach(w=>{if(!all.includes(lf(w)))all.push(lf(w))}));if(!all.length)(b.flavors||[]).forEach(w=>{if(!all.includes(lf(w)))all.push(lf(w))});
+  const wl=all.filter(w=>flavCat(w));x.font=`700 22px ${F}`;x.fillStyle=C.ink;x.fillText('這杯喝到的風味',M,y+24);x.fillText('萃取位置',M+lw+30,y+24);
+  const sz=Math.min(lw,470);if(wl.length){const im=await svgImg(resultWheel(wl,true));if(im)x.drawImage(im,M+(lw-sz)/2,y+40,sz,sz)}else{x.font=`400 20px ${F}`;x.fillStyle=C.mut;x.fillText('沒有記風味',M,y+80)}
+  const cs=cupSvgPdf(b);if(cs){const im=await svgImg(cs);if(im){const cw2=lw,ch=cw2*524/680;x.drawImage(im,M+lw+30,y+40,cw2,ch);const z=zoneOf(+b.ey,+b.tds);x.font=`800 26px ${F}`;x.fillStyle=z==='金杯'?'#c8902a':C.acc;x.fillText(z,M+lw+30,y+40+ch+36);x.font=`500 21px ${MONO}`;x.fillStyle=C.ink;x.fillText(`萃取率 ${b.ey}%・TDS ${b.tds}`,M+lw+30+x.measureText(z).width+60,y+40+ch+36)}}
+  else{x.font=`400 20px ${F}`;x.fillStyle=C.mut;x.fillText('沒有 TDS／萃取率',M+lw+30,y+80)}
+  y=y0+40+sz+30;const PH=Math.round(W*1.4142),L=brewSummary(b).filter(z=>/預期風味|溫度變化/.test(z.h));
+  for(const z of L){x.font=`400 21px ${F}`;const ls=wrapText(x,z.t,BW-150);if(y+ls.length*31+10>PH-90)break;x.font=`700 21px ${F}`;x.fillStyle=C.acc;x.fillText(/預期/.test(z.h)?'風味對照':z.h,M,y+22);x.font=`400 21px ${F}`;x.fillStyle=C.ink;ls.forEach((l,i)=>x.fillText(l,M+150,y+22+i*31));y+=ls.length*31+14}
+  return y}
 async function pdfKey(x,b,M,W,y,F,C){const K=brewKey(b);if(!K.fl.length&&!K.prof.length&&!K.say)return y;const BW=W-M*2,y0=y;let yy=y+74;
   x.font=`800 26px ${F}`;x.fillStyle=C.acc;x.fillText('這杯重點',M+28,y+40);
   if(K.say){x.font=`600 27px ${F}`;x.fillStyle=C.ink;wrapText(x,'「'+K.say+'」',BW-56).slice(0,3).forEach(l=>{x.fillText(l,M+28,yy+12);yy+=40});yy+=8}
