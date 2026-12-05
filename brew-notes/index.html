@@ -3192,8 +3192,10 @@ const sameKind=b=>S.beans.filter(x=>x.name===b.name&&!x.archived);
 function batchLine(b){const multi=sameKind(b).length>1;
   return `<div class="bt mono"><span class="${multi?'bt-m':''}">${b.roast?md(b.roast)+' 烘':'未填烘焙日'}</span>${has(b.agtron)?`<span class="bt-a">Agtron ${esc(b.agtron)}</span>${has(b.agtronG)?`<span class="bt-a">粉 ${esc(b.agtronG)}</span>`:''}`:'<span class="bt-a bt-n">Agtron —</span>'}</div>`}
 function deskHtml(){
+  const DRr=S.deskRec?myRecs().find(x=>x.id===S.deskRec.id):null;
   const c=curSel(),map={bean:c.bean,grinder:c.g,dripper:c.d,paper:c.p,kettle:c.k,water:c.w,method:c.m};
   return `<div class="desk${missing().length?' sticky':''}">${SLOTS.filter(([t])=>itemsOf(t).length||t==='bean').map(([t,l])=>{const x=map[t];
+    if(t==='method'&&DRr)return `<div class="slot full wide" data-slot="method" data-act="deskRecOff"><div class="slot-l">手法（我的配方）</div><div class="slot-art">${ico('flask')}</div><div class="slot-n">${esc(DRr.name)}</div><div class="slot-b">點一下拿下</div></div>`;
     return `<div class="slot ${x?'full':''} ${t==='method'?'wide':''}" data-slot="${t}" ${x?`data-act="unslot" data-v="${t}"`:''}><div class="slot-l">${l}${t==='method'&&!x?'（可不放）':''}</div>${x?`<div class="slot-art">${itemArt(t,x,t==='bean'?30:38)}</div><div class="slot-n">${esc(t==='bean'?shortBean(x):x.name)}</div>${t==='bean'?`<div class="slot-b mono">${x.roast?md(x.roast)+' 烘':''}${has(x.agtron)?' · '+esc(x.agtron):''}</div>`:''}`:`<div class="slot-art sil">${silhouette(t,t==='bean'?30:t==='method'?34:38)}</div><div class="slot-e">${t==='method'?'依器材自動':'拖到這裡'}</div>`}</div>`}).join('')}</div>`;
 }
 function shelfHtml(){
@@ -3247,7 +3249,7 @@ function deskRecHtml(c){const dr=S.deskRec;if(!dr)return'';const rec=myRecs().fi
     ${miss.length?`<div class="sub dr-tip">器材架上沒有 ${miss.map(esc).join('、')}，先用桌上的器材代替。</div>`:''}
     ${recipeViz(P)}<div class="grp">注水</div>${pourBars(P)||'<div class="sub">這組沒有注水段。</div>'}
     <div class="grp">預期結果</div>${res}
-    <div class="row" style="margin-top:8px"><button class="btn pri" data-act="myBrew" data-id="${esc(rec.id)}" data-v="${esc(dr.key||'base')}">照這組記一杯</button></div></div>`}
+    <div class="row" style="margin-top:8px"><button class="btn pri" data-act="new">照桌上的豆子、器材和這組配方記一杯</button></div></div>`}
 function vDesk(){
   if(!S.beans.length)return '<div class="card sub">先到「豆子」頁新增豆子。</div>';
   if(!gear('grinder').length||!gear('dripper').length)return gearLib()+'<div class="card sub">至少新增一台磨豆機和一個濾杯，就能開始擺桌。</div>';
@@ -4035,9 +4037,10 @@ async function aiRec(){
   render();
 }
 function useRec(ai){
-  const c=curSel();const r=ai&&S.ai?S.ai.r:suggest(c);if(!r||!c.bean)return;
+  const c=curSel();const r=ai&&S.ai?S.ai.r:suggest(c);if(!c.bean||(!r&&!(S.deskRec&&!ai)))return;
   const dr=draftGet();if(dr){openSheet(`<div class="sheet-head"><b>有一杯還沒記完</b><button class="btn sm" data-act="close">取消</button></div><div class="sheet-body"><div class="card">${esc(draftLabel(dr))}</div><div class="sub">要接著記那一杯，還是捨棄它、照沖煮桌的配方記新的一杯？</div></div><div class="sheet-foot"><button class="btn" data-act="draftNewRec" data-ai="${ai?1:''}">捨棄，照沖煮桌記</button><button class="btn pri" data-act="draftGo">接著記</button></div>`);return}
   startBrew({beanId:c.bean.id},true);if(!F)return;
+  if(!ai&&S.deskRec&&myRecs().some(x=>x.id===S.deskRec.id)){const dr2=S.deskRec;applyRec(dr2.id,dr2.key);Object.assign(F,{h2o:c.w?c.w.name:F.h2o,grinder:c.g?c.g.name:F.grinder,dripper:c.d?c.d.name:F.dripper,paper:c.p?c.p.name:F.paper,kettle:c.k?c.k.name:F.kettle});F.target=F.target||('照「'+gearById(dr2.id).name+'」（'+F.preName+'）');drawForm();return}
   const last=r.hist&&r.hist.length?r.hist[r.hist.length-1]:(S.ai&&r.last)||null;
   Object.assign(F,{h2o:c.w?c.w.name:F.h2o,grinder:c.g?c.g.name:F.grinder,grind:r.grind,dripper:c.d?c.d.name:F.dripper,paper:c.p?c.p.name:null,kettle:c.k?c.k.name:null,temp:r.temp,dose:r.dose,water:r.water,method:r.method,pours:r.pours,time:null,
     target:r.change||'第一杯：照器材交叉推算的起始配方，看整體方向',baseId:last?last.id:(r.last?r.last.id:null),rel:{}});
@@ -4111,7 +4114,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='refUse'&&REFKEEP){F=REFKEEP;REFKEEP=null;applyRef(id)}
   else if(a==='refBack'&&REFKEEP){F=REFKEEP;REFKEEP=null;drawForm()}
   else if(a==='draftNewRec'){draftClear();useRec(!!el.dataset.ai)}
-  else if(a==='new'){if(!el.dataset.base&&!el.dataset.bean&&S.view==='recipe'&&(S.rtab||'desk')==='desk'){const c=curSel();if(c.bean&&c.g&&c.d){useRec(false);return}}startBrew({baseId:el.dataset.base,beanId:el.dataset.bean})}
+  else if(a==='new'){if(!el.dataset.base&&!el.dataset.bean&&S.view==='recipe'&&(S.rtab||'desk')==='desk'){const c=curSel();if(c.bean&&((c.g&&c.d)||S.deskRec)){useRec(false);return}}startBrew({baseId:el.dataset.base,beanId:el.dataset.bean})}
   else if(a==='retest'){const b0=brewById(id);startBrew({baseId:id});if(F&&b0&&F.baseId===id){F.target=`重測：${when(b0.ts)} 那杯品飲時${condTxt(b0)}，用相同參數再確認一次`;drawForm()}}
   else if(a==='editBrew'){if(!demoBlock())startBrew({editId:id})}
   else if(a==='delBrew'){if(!demoBlock()&&confirmTap(el,'brew'+id)){await store.del('brews',id);closeSheet();toast('已刪除')}}
