@@ -315,6 +315,7 @@
 .ivpics{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ivpics>div{position:relative;width:88px;height:88px}.ivpics img{width:100%;height:100%;object-fit:cover;border-radius:10px;cursor:zoom-in}.ivpics>div button{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:14px;line-height:1}.ivadd{width:88px;height:88px;border:2px dashed var(--line);border-radius:10px;background:none;color:var(--muted);font:inherit;font-size:12.5px}
 .zmap{position:relative}.zmap svg{touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}.zbtn{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:4px}.zbtn button{width:36px;height:36px;font-weight:700;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:rgba(20,28,32,.72);color:#fff;font-size:16px;line-height:1;padding:0}
 .zmap+.sub,.rmap .sub{margin-top:4px}
+.shtab{display:inline-flex;margin-bottom:2px}.shtab button{font-size:13px;padding:3px 10px}.tool .bt{display:flex;flex-direction:column;align-items:center;max-width:100%}.tool .bt span{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
@@ -2807,7 +2808,8 @@ function itemArt(type,x,sz){if(type==='bean')return bagSvg(x,sz);if(type==='meth
 /* ---------- 沖煮桌：拖拉器材到桌上的空格 ---------- */
 const SLOTS=[['bean','咖啡豆'],['grinder','磨豆機'],['water','用水'],['dripper','濾杯'],['paper','濾紙'],['kettle','注水壺'],['method','手法']];
 const itemsOf=t=>t==='bean'?S.beans.filter(b=>!b.archived&&!isSmp(b)):gear(t);
-const itemById=(t,id)=>itemsOf(t).find(x=>x.id===id)||null;
+const itemById=(t,id)=>t==='bean'?(S.beans.find(x=>x.id===id&&!x.archived)||null):(itemsOf(t).find(x=>x.id===id)||null);
+const shelfOf=t=>t==='bean'?S.beans.filter(b=>!b.archived&&(S.shelfSmp?isSmp(b):!isSmp(b))):itemsOf(t);
 function curSel(){
   const g=t=>SEL[t]&&SEL[t]!=='-'?itemById(t,SEL[t]):null;
   return{bean:g('bean'),g:g('grinder'),d:g('dripper'),p:g('paper'),k:g('kettle'),w:g('water'),m:g('method')};
@@ -2836,7 +2838,7 @@ function miniRest(b){const d=restDay(b);if(d==null)return '';const st=beanStatus
 const md=d=>{if(!d)return'';const p=String(d).split('-');return +p[1]+'/'+(+p[2])};
 const sameKind=b=>S.beans.filter(x=>x.name===b.name&&!x.archived);
 function batchLine(b){const multi=sameKind(b).length>1;
-  return `<div class="bt mono"><span class="${multi?'bt-m':''}">${b.roast?md(b.roast)+' 烘':'未填烘焙日'}</span>${has(b.agtron)?`<span class="bt-a">Agtron ${esc(b.agtron)}${has(b.agtronG)?'／粉 '+esc(b.agtronG):''}</span>`:'<span class="bt-a bt-n">Agtron —</span>'}</div>`}
+  return `<div class="bt mono"><span class="${multi?'bt-m':''}">${b.roast?md(b.roast)+' 烘':'未填烘焙日'}</span>${has(b.agtron)?`<span class="bt-a">Agtron ${esc(b.agtron)}</span>${has(b.agtronG)?`<span class="bt-a">粉 ${esc(b.agtronG)}</span>`:''}`:'<span class="bt-a bt-n">Agtron —</span>'}</div>`}
 function deskHtml(){
   const c=curSel(),map={bean:c.bean,grinder:c.g,dripper:c.d,paper:c.p,kettle:c.k,water:c.w,method:c.m};
   return `<div class="desk${missing().length?' sticky':''}">${SLOTS.filter(([t])=>itemsOf(t).length||t==='bean').map(([t,l])=>{const x=map[t];
@@ -2844,7 +2846,8 @@ function deskHtml(){
 }
 function shelfHtml(){
   const c=curSel(),on={bean:c.bean,grinder:c.g,dripper:c.d,paper:c.p,kettle:c.k,water:c.w,method:c.m};
-  return SLOTS.filter(([t])=>itemsOf(t).length).map(([t,l])=>`<div class="shelf-row"><div class="grp">${l}</div><div class="shelf">${itemsOf(t).map(x=>{
+  const nS=S.beans.filter(b=>!b.archived&&isSmp(b)).length;
+  return SLOTS.filter(([t])=>itemsOf(t).length||(t==='bean'&&nS)).map(([t,l])=>`<div class="shelf-row"><div class="grp">${t==='bean'&&nS?`<span class="seg shtab"><button type="button" class="${S.shelfSmp?'':'on'}" data-act="shelfSmp" data-v="0">咖啡豆</button><button type="button" class="${S.shelfSmp?'on':''}" data-act="shelfSmp" data-v="1">${SMP} ${nS}</button></span>`:l}</div><div class="shelf">${shelfOf(t).map(x=>{
     const bad=(t==='paper'&&c.d&&!fitPaper(x,c.d))||(t==='method'&&c.d&&!fitMethod(x,c.d));
     return `<div class="tool ${on[t]&&on[t].id===x.id?'used':''} ${bad?'bad':''}" data-drag="${t}" data-id="${esc(x.id)}">${itemArt(t,x,t==='bean'?34:42)}<span>${esc(t==='bean'?shortBean(x):x.name)}</span>${t==='bean'?batchLine(x)+miniRest(x):t==='grinder'?dirtBar(x,1):''}</div>`}).join('')}</div></div>`).join('');
 }
@@ -3738,6 +3741,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='smpArc'){const b=S.beans.find(x=>x.id===id);if(b)await store.save('beans',{...b,archived:true,archivedAt:Date.now()});toast(`已收進${SMP}倉庫`)}
   else if(a==='beanDetail')beanDetail(id);
   else if(a==='aiIntro')aiIntro(id);
+  else if(a==='shelfSmp'){S.shelfSmp=el.dataset.v==='1';render()}
   else if(a==='mz'){const s=el.closest('.zmap')&&el.closest('.zmap').querySelector('svg');if(s)zoomAt(s,+el.dataset.f)}
   else if(a==='shopPic'){SHOPID=id;$('#shopPicIn').click()}
   else if(a==='shopPicDel'){const b=S.beans.find(x=>x.id===id);if(!b)return;if(!confirmTap(el,'sp'+id+el.dataset.i))return;const P=(b.shopPics||[]).slice();P.splice(+el.dataset.i,1);await store.save('beans',{...b,shopPics:P});beanDetail(id)}
