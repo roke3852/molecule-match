@@ -1867,12 +1867,12 @@ async function brewCanvas(b){
     y=Math.max(y0+(rsvg?384:0)+dH,ry)+10}
   /* 哪個溫度最好喝 */
   if(tempRank(b)){H('哪個溫度最好喝');y=tempBestCanvas(x,b,M,W,y+4,F,C)}
-  {const L=brewSummary(b);if(L.length){H('分析');L.forEach(z=>{x.font=`700 24px ${F}`;x.fillStyle=C.acc;x.fillText(z.h,M,y);y+=36;x.font=`400 24px ${F}`;x.fillStyle=C.ink;wrapText(x,z.t,W-M*2).forEach(l=>{x.fillText(l,M,y);y+=36});y+=14});x.font=`400 18px ${F}`;x.fillStyle=C.mut;x.fillText('依這杯記錄的數據自動整理。',M,y);y+=30}}
+  {const L=userNotes(b);if(L.length){H('分析');L.forEach(z=>{x.font=`700 24px ${F}`;x.fillStyle=C.acc;x.fillText(z.h,M,y);y+=36;x.font=`400 24px ${F}`;x.fillStyle=C.ink;wrapText(x,z.t,W-M*2).forEach(l=>{x.fillText(l,M,y);y+=36});y+=14});}}
   /* ⑥ 檢討 */
   const txt=(title,v)=>{if(!v)return;H(title);x.font=`400 25px ${F}`;x.fillStyle=C.ink;String(v).split('\n').filter(Boolean).forEach(p=>{wrapText(x,p,W-M*2).forEach(l=>{x.fillText(l,M,y);y+=36});y+=6})};
-  if(b.target||b.met||b.note||b.next){Hc(7,'檢討');lastHc=1e9;
+  if(b.target||b.met||b.next){Hc(7,'檢討');lastHc=1e9;
   if(b.target||b.met){H('測試目的');x.font=`400 25px ${F}`;x.fillStyle=C.ink;wrapText(x,(b.target||'')+(b.met?`（${MET[b.met]}）`:''),W-M*2).forEach(l=>{x.fillText(l,M,y);y+=36})}
-  txt('整體敘述',b.note);txt('下次調整方向',b.next)}
+  txt('下次調整方向',b.next)}
   
   y+=40;const out=document.createElement('canvas');out.width=W;out.height=Math.min(CVH,Math.max(Math.round(W*1.414),y));const o=out.getContext('2d');o.fillStyle=C.bg;o.fillRect(0,0,W,out.height);o.drawImage(cv,0,0);out._breaks=BR;return out}
 /* ---------- 杯測表式刻度：每項一條刻度，高中常溫三個點 ---------- */
@@ -2037,7 +2037,8 @@ function brewSummary(b){const bean=b.blend?null:beanById(b.beanId),out=[],avgK=k
   const qa=qualAvg(b),QN=Object.fromEntries(QI.map(([k,l])=>[k,l]));const hi=Object.keys(A).filter(k=>A[k]>=3.5&&!/bitter|astr/.test(k)).map(k=>K[k]),lo=Object.keys(A).filter(k=>A[k]<=1.5&&!/bitter|astr/.test(k)).map(k=>K[k]),def=Object.keys(A).filter(k=>/bitter|astr/.test(k)&&A[k]>=2.5).map(k=>K[k]+' '+r1_(A[k])),qg=Object.keys(qa).filter(k=>qa[k]>0).map(k=>QN[k]),qb=Object.keys(qa).filter(k=>qa[k]<0).map(k=>QN[k]);
   if(Object.keys(A).length||Object.keys(qa).length){const tx=[hi.length?`比較突出的是 ${hi.join('、')}`:'',lo.length?`偏弱的是 ${lo.join('、')}`:'',def.length?`缺點方面 ${def.join('、')} 偏明顯`:'',qg.length?`品質好於普通：${qg.join('、')}`:'',qb.length?`品質低於普通：${qb.join('、')}`:'',!qg.length&&!qb.length&&Object.keys(qa).length?'各項品質都在普通':''].filter(Boolean);out.push({h:'強弱與品質',t:(tx.length?tx.join('；'):'各項強度大多在輕到中等之間，沒有特別突出或偏弱的地方')+'。'})}
   return out}
-function brewSummaryHtml(b){const L=brewSummary(b);if(!L.length)return'';return `<fieldset class="bsum"><legend>分析</legend>${L.map(x=>`<div class="bsr"><b>${esc(x.h)}</b><p>${esc(x.t)}</p></div>`).join('')}<div class="sub" style="font-size:11.5px">依這杯記錄的數據自動整理。</div></fieldset>`}
+function userNotes(b){const L=[];TEMPS.forEach(([t,l])=>{const n=b.temps?.[t]?.n;if(n&&String(n).trim())L.push({h:l,t:String(n).trim()})});if(b.note&&String(b.note).trim())L.push({h:'整體',t:String(b.note).trim()});return L}
+function brewSummaryHtml(b){const L=userNotes(b);if(!L.length)return'';return `<fieldset class="bsum"><legend>分析</legend>${L.map(x=>`<div class="bsr"><b>${esc(x.h)}</b><p>${esc(x.t)}</p></div>`).join('')}</fieldset>`}
 /* 這杯重點：讓人一眼看懂這杯的風味（放在最前面） */
 function brewKey(b){const lf=w=>String(w).split('/').pop(),cnt={},ord=[];const FS=flavorSets(b);
   const add=w=>{w=lf(w);if(!w)return;if(!(w in cnt)){cnt[w]=0;ord.push(w)}cnt[w]++};FS.T.forEach(z=>z.w.forEach(add));if(!FS.T.length)(b.flavors||[]).forEach(add);
@@ -2115,7 +2116,7 @@ function detail(id){
     ${b.target||b.met?`<fieldset><legend>測試目的</legend><div>${esc(b.target||'')}</div>${b.met?`<div><span class="pill ${b.met==='yes'?'good':b.met==='part'?'warn':'muted'}">${MET[b.met]}</span></div>`:''}</fieldset>`:''}
     ${(b.flavors||[]).length?`<fieldset><legend>風味</legend><div class="row">${flavHtml(b.flavors)}</div></fieldset>`:''}${temps}
     ${tempBestHtml(b)}${brewSummaryHtml(b)}
-    ${b.note?`<fieldset><legend>整體敘述</legend><div>${esc(b.note)}</div></fieldset>`:''}${b.next?`<fieldset><legend>下次調整方向</legend><div style="white-space:pre-line">${esc(b.next)}</div></fieldset>`:''}
+    ${b.next?`<fieldset><legend>下次調整方向</legend><div style="white-space:pre-line">${esc(b.next)}</div></fieldset>`:''}
     ${(b.calLog||[]).filter(l=>l.ch&&l.ch.length).map(l=>`<fieldset class="calf"><legend>尺度校正紀錄</legend><div class="sub">${new Date(l.at).toLocaleDateString('zh-TW')}　${esc(l.label)}</div><table class="calt"><tr><th></th><th>項目</th><th>原始</th><th>修正後</th></tr>${l.ch.map(c=>`<tr><td>${(TEMPS.find(t=>t[0]===c.t)||[,c.t])[1]}</td><td>${SCL[c.k]||c.k}</td><td class="mono">${c.from}</td><td class="mono"><b>${c.to}</b></td></tr>`).join('')}</table></fieldset>`).join('')}
   </div><div class="sheet-foot"><button class="btn danger" data-act="delBrew" data-id="${esc(b.id)}">刪除</button><button class="btn" data-act="editBrew" data-id="${esc(b.id)}">編輯</button><button class="btn pri" data-act="new" data-base="${esc(b.id)}">以此再沖一杯</button></div>`);
 }
