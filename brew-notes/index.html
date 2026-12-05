@@ -1789,7 +1789,7 @@ async function brewCanvas(b){
   y=await pdfOverview(x,b,M,W,y+6,F,MONO,C);
   {const PH=Math.round(W*1.4142);if(y<PH-70){y=PH-70}BR.push(y)}
   x.font=`800 34px ${F}`;x.fillStyle=C.ink;x.fillText('詳細分析',M,y+44);x.fillStyle=C.line;x.fillRect(M,y+62,W-M*2,2);y+=70;lastHc=y+100;
-  Hc(1,'決定豆子');y=await pdfBean(x,b,M,W,y,F,C);
+  Hc(1,'豆子');y=await pdfBean(x,b,M,W,y,F,C);
   /* ② 研磨參數與器具 */
   Hc(2,'研磨參數與器具');y=await pdfGear(x,b,M,W,y,F,MONO,C);
   /* ③ 沖煮手法與結果 */
@@ -1813,9 +1813,9 @@ async function brewCanvas(b){
       let ry=y+110;const rx=M+pad+sz+40,rw=W-M-pad-rx,ar=AROM.filter(([k])=>has(b.arom?.[k])||b.aromN?.[k]);
       ar.forEach(([k,l])=>{x.font=`700 24px ${F}`;x.fillStyle=C.ink;x.fillText(l,rx,ry);if(has(b.arom?.[k])){x.font=`800 30px ${MONO}`;x.fillStyle=C.acc;x.fillText(String(b.arom[k]),rx+110,ry+2)}ry+=34;if(b.aromN?.[k]){x.font=`400 22px ${F}`;x.fillStyle=C.mut;wrapText(x,b.aromN[k],rw).forEach(ln=>{x.fillText(ln,rx,ry);ry+=30})}ry+=18});
       const bh=Math.max(58+hh,ry-y)+20;box(y0,bh,'聞香（乾香・濕香）');y=y0+bh+26}
-    {const n=FS.T.length,sz=Math.min(460,(BW-pad*2-gap*(n-1))/n),y0=y;let hm=0;const MK=tempMarks(FS.T);for(let i=0;i<n;i++){const z=FS.T[i];const h=await wheel(z.l,z.w,M+pad+i*(sz+gap),y+58,sz,MK[i]);hm=Math.max(hm,h)}
+    BR.push(y);{const n=FS.T.length,sz=Math.min(460,(BW-pad*2-gap*(n-1))/n),y0=y;let hm=0;const MK=tempMarks(FS.T);for(let i=0;i<n;i++){const z=FS.T[i];const h=await wheel(z.l,z.w,M+pad+i*(sz+gap),y+58,sz,MK[i]);hm=Math.max(hm,h)}
       const bh=58+hm+20;box(y0,bh,'試飲（高溫→中溫→常溫）');x.font=`400 18px ${F}`;x.fillStyle=C.mut;x.textAlign='right';x.fillText('以高溫為基準・淡色＝跟上一個溫度一樣・粗框 +＝新出現・虛線 −＝少掉',W-M-pad,y0+40);x.textAlign='left';y=y0+bh+40}
-    if(FS.chg.length){const{T,stay,mov}=flavFlowData(FS),n=T.length,TC={hot:'#d9534f',warm:'#e09a2b',room:'#3f8fc9'},NW=240,TW=150,G0=M+NW,GW=(W-M*2-NW-TW)/n;
+    if(FS.chg.length){BR.push(y-10);const{T,stay,mov}=flavFlowData(FS),n=T.length,TC={hot:'#d9534f',warm:'#e09a2b',room:'#3f8fc9'},NW=240,TW=150,G0=M+NW,GW=(W-M*2-NW-TW)/n;
       x.font=`800 24px ${F}`;x.fillStyle=C.ink;x.fillText('降溫時的風味變化',M,y);y+=40;
       x.font=`700 21px ${F}`;x.textAlign='center';T.forEach((t,i)=>{x.fillStyle=TC[t.t];x.fillText(t.l,G0+i*GW+GW/2,y)});x.textAlign='left';y+=20;
       mov.forEach(r=>{const cy=y+18;x.fillStyle=r.c;x.beginPath();x.arc(M+8,cy,7,0,7);x.fill();x.fillStyle=C.ink;x.font=`500 22px ${F}`;x.fillText(r.w,M+24,cy+8);
@@ -3882,8 +3882,14 @@ function recipeCanvas(c,r){
   const out=document.createElement('canvas');out.width=W;out.height=Math.max(Math.round(W*1.414),y);const o=out.getContext('2d');o.fillStyle=C.bg;o.fillRect(0,0,W,out.height);o.drawImage(cv,0,0);return out}
 /* 長圖切成 A4：盡量在章節標題前換頁 */
 function pageCanvases(cv){const W=cv.width,PH=Math.round(W*1.4142),H=cv.height;if(H<=PH*1.03)return[cv];
-  const br=(cv._breaks||[]).filter(v=>v>0).sort((a,b)=>a-b),TOP=60,BOT=70,pages=[];let st=0,first=true;
-  while(st<H-10){const avail=PH-(first?0:TOP)-BOT,lim=st+avail;let en;if(lim>=H)en=H;else{const c=br.filter(v=>v>st+avail*.35&&v<=lim);en=c.length?c[c.length-1]:lim}
+  const br=[...new Set((cv._breaks||[]).filter(v=>v>0&&v<H))].sort((a,b)=>a-b),TOP=60,BOT=70,pages=[];let st=0,first=true;
+  while(st<H-10){const avail=PH-(first?0:TOP)-BOT,lim=st+avail;let en;
+    if(lim>=H)en=H;
+    else{const c=br.filter(v=>v>st+60&&v<=lim);
+      if(c.length)en=c[c.length-1];        // 最後一個放得下的段落開頭：整段留到下一頁
+      else{const nb=br.find(v=>v>lim);en=lim;  // 這一段比一整頁還長，只好在頁尾切開，盡量切在兩列之間
+        if(nb==null||nb-st>avail){en=lim}}}
+    if(en<=st)en=Math.min(H,lim);
     const pg=document.createElement('canvas');pg.width=W;pg.height=PH;const x=pg.getContext('2d');x.fillStyle='#fbf8f3';x.fillRect(0,0,W,PH);x.drawImage(cv,0,st,W,en-st,0,first?0:TOP,W,en-st);pages.push(pg);st=en;first=false}
   pages.forEach((pg,i)=>{const x=pg.getContext('2d');x.font='400 20px -apple-system,"PingFang TC","Noto Sans TC",sans-serif';x.fillStyle='#8a8178';x.textAlign='right';x.fillText(`${i+1} / ${pages.length}`,W-80,PH-30);x.textAlign='left'});return pages}
 function pdfFromCanvas(cv){const pages=pageCanvases(cv),enc=s=>new TextEncoder().encode(s),parts=[],offs=[];let len=0;const add=u=>{parts.push(u);len+=u.length};
