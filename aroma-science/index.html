@@ -175,6 +175,13 @@ textarea{width:100%;min-height:80px;border:1px solid var(--line);border-radius:1
 .fl3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
 .fl3 div{background:var(--soft);border-radius:10px;padding:8px}
 .fl3 b{display:block;font-size:13px}.fl3 span{font-size:11.5px;color:var(--muted);line-height:1.5;display:block}
+.tqd{margin-top:8px;border:1px solid;border-left-width:4px;border-radius:12px;padding:12px;background:#fff;animation:up .2s}
+.tqd .tqn{font-size:16px}
+.tqk{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.tqk div{background:var(--soft);border-radius:8px;padding:6px 8px}.tqk span{display:block;font-size:11px;color:var(--muted)}.tqk b{font-size:12.5px;font-weight:600}
+.tqd .bk{font:700 12px var(--sans);letter-spacing:.1em;color:var(--muted);margin:10px 0 2px}
+.tqd p{margin:0;font-size:14px}
+.tqtime{display:inline-block;margin-top:6px;font-size:12.5px;background:var(--soft);border-radius:99px;padding:2px 10px}.tqtime span{color:var(--muted);margin-right:6px}
 .vh,h6.vh{font:700 15px/1.4 var(--sans);margin:20px 0 6px}
 .dog{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .dog>div{background:var(--soft);border-radius:12px;padding:10px;text-align:center}
@@ -235,7 +242,7 @@ textarea{width:100%;min-height:80px;border:1px solid var(--line);border-radius:1
   <!-- 測驗 -->
   <section class="page" id="p-quiz"></section>
 
-  <div style="text-align:center;font-size:11px;line-height:1.4;letter-spacing:.08em;opacity:.6;padding:14px 12px">Made by <b>Jim Lu</b>・v1.10</div>
+  <div style="text-align:center;font-size:11px;line-height:1.4;letter-spacing:.08em;opacity:.6;padding:14px 12px">Made by <b>Jim Lu</b>・v1.11</div>
 </div>
 
 <nav class="tabs">
@@ -610,6 +617,8 @@ const VIZ={
  <div class="chips" data-tq></div>
  <svg class="ch" viewBox="0 0 340 200" data-tqsvg></svg>
  <div class="vres" data-tqtxt></div>
+ <div class="lbl" style="margin-top:6px">點左邊的分子，看它的特性與味道</div>
+ <div data-tqdet></div>
  <h6 class="vh" style="margin-top:18px">捏住鼻子還能靠的線索：味道的「時間曲線」</h6>
  <div class="seg" data-tc><button data-c="0" class="on">兩種甜</button><button data-c="1">兩種苦</button><button data-c="2">兩種酸</button></div>
  <svg class="ch" viewBox="0 0 340 150" data-tcsvg></svg>
@@ -645,17 +654,49 @@ const VIZ={
    ["苦","#4A2E1C",["咖啡因","綠原酸內酯","苯基茚滿","葫蘆巴鹼","奎寧"],25,"約 25 種苦味受體","苦味受體有約 25 種，能接住各式各樣的苦味分子，但訊號最後都匯成同一個「苦」。所以咖啡裡各種苦，在舌頭上分不出種類，差別在強度和停留多久。"],
    ["酸","#C8A24A",["檸檬酸","蘋果酸","醋酸","磷酸","奎寧酸"],1,"感受氫離子的酸味通道","舌頭感受的其實是酸解離出來的氫離子，所以各種酸都是「酸」。檸檬酸和蘋果酸的差別，一部分在酸感的時間曲線，一部分其實靠鼻子（醋酸聞得到）。"],
    ["鹹","#7A6C60",["食鹽（鈉）","鉀鹽"],1,"感受鈉離子的通道","鹹味主要來自鈉離子。鉀鹽除了鹹，還會打到苦味受體，所以低鈉鹽吃起來帶點苦。"]];
+  // 每個分子的詳細資料：f 化學式、mw 分子量、k 類別、t 味覺特性、tm 時間感、c 在咖啡裡
+  const TQM={
+   "蔗糖":{f:"C₁₂H₂₂O₁₁",mw:342,k:"雙醣（葡萄糖＋果糖接在一起）",rel:"甜度基準 1",t:"最標準、最乾淨的甜，常拿來當其他甜味劑的比較基準。",tm:"來得快、收得乾淨",c:"生豆裡約有 6～9%，是含量最多的糖。烘焙時幾乎被分解光，變成焦糖類、有機酸和香氣，所以一杯黑咖啡裡幾乎不剩蔗糖；咖啡的「甜感」多半是焦糖、水果香氣讓人「聞起來甜」。"},
+   "果糖":{f:"C₆H₁₂O₆",mw:180,k:"單醣",rel:"約 1.2～1.8 倍蔗糖",t:"甜度高、清爽，冰的時候比熱的時候更甜（溫度一高，甜的那種形態變少）。",tm:"來得最快、退得也快",c:"水果、蜂蜜裡多。冰飲加果糖特別甜就是這個原因。"},
+   "葡萄糖":{f:"C₆H₁₂O₆",mw:180,k:"單醣（和果糖原子一樣，排列不同）",rel:"約 0.7 倍蔗糖",t:"甜味比較溫和、不搶。",tm:"中等",c:"它是「還原糖」，是梅納反應的主要原料之一，在咖啡烘焙裡負責和胺基酸一起做出褐色與烘烤香。"},
+   "阿斯巴甜":{f:"C₁₄H₁₈N₂O₅",mw:294,k:"人工甜味劑（由兩個胺基酸接成）",rel:"約 200 倍蔗糖",t:"一點點就很甜，熱量幾乎為零。",tm:"來得稍慢、停留比蔗糖久",c:"長時間加熱會分解、失去甜味，所以不適合拿來烘焙；加在熱咖啡裡短時間還可以。"},
+   "甜菊糖":{f:"C₃₈H₆₀O₁₈（甜菊苷）",mw:805,k:"天然甜味劑（植物萃取的醣苷）",rel:"約 200～300 倍蔗糖",t:"甜中帶一點苦和甘草味，因為它除了甜味受體，也會打到苦味受體。",tm:"來得慢、拖很長",c:"分子量是蔗糖的兩倍多，比咖啡裡任何香氣分子都大得多，所以完全不會揮發，只有味道沒有香氣；耐熱。"},
+   "麩胺酸（味精）":{f:"C₅H₉NO₄（味精是它的鈉鹽）",mw:147,k:"胺基酸",rel:"鮮味的基準",t:"典型的鮮味，帶一點鹹，讓味道變「厚」。",tm:"中等，餘味長",c:"番茄、起司、昆布、醬油都多。咖啡裡很少，因為胺基酸在烘焙時大多被梅納反應用掉了。"},
+   "肌苷酸":{f:"C₁₀H₁₃N₄O₈P",mw:348,k:"核苷酸",rel:"單獨很弱",t:"單獨嘗鮮味不強，但和麩胺酸一起時鮮味會大幅加乘。",tm:"中等",c:"柴魚、肉類多。日式高湯「昆布＋柴魚」就是麩胺酸＋肌苷酸的加乘。"},
+   "鳥苷酸":{f:"C₁₀H₁₄N₅O₈P",mw:363,k:"核苷酸",rel:"單獨很弱",t:"和肌苷酸一樣靠加乘，和麩胺酸一起鮮味倍增，效果比肌苷酸更強。",tm:"中等",c:"乾香菇特別多，所以香菇泡的水那麼鮮。"},
+   "咖啡因":{f:"C₈H₁₀N₄O₂",mw:194,k:"生物鹼（含氮）",rel:"",t:"苦味乾淨、單純，沒有澀感。",tm:"來得快、不太拖",c:"阿拉比卡約 1.2%、羅布斯塔約 2.2%。烘焙中幾乎不變，所以深焙、淺焙咖啡因差不多。很容易溶進熱水，但只占咖啡苦味的一成多，也是提神的來源。"},
+   "綠原酸內酯":{f:"例：C₁₆H₁₆O₈（咖啡醯奎寧酸內酯）",mw:336,k:"酚類（綠原酸脫水形成）",rel:"",t:"像「咖啡該有的苦」，相對柔和、乾淨。",tm:"中等",c:"淺中焙到中焙最多，再烘深就被分解成苯基茚滿。中焙那種乾淨的苦主要來自它。"},
+   "苯基茚滿":{f:"多種結構（由咖啡酸兩兩接起來）",mw:"約 300",k:"酚類（綠原酸進一步裂解的產物）",rel:"",t:"苦味尖銳、粗糙，停在舌根很久。",tm:"來得慢、殘留很長",c:"深焙才大量出現，是深焙「焦苦、重苦」的主要來源之一。"},
+   "葫蘆巴鹼":{f:"C₇H₇NO₂",mw:137,k:"生物鹼（含氮）",rel:"",t:"微苦。",tm:"中等",c:"生豆約 1%。烘焙中分解成菸鹼酸（維生素 B3）和吡啶類，吡啶類帶來焦、煙燻的香氣。所以它既影響苦味，也是香氣的前驅物質。"},
+   "奎寧":{f:"C₂₀H₂₄N₂O₂",mw:324,k:"生物鹼（金雞納樹皮）",rel:"",t:"非常苦，極少量就嘗得到，常被當成「苦味的標準品」。",tm:"殘留長",c:"不是咖啡成分，通寧水的苦就是它。注意別和咖啡裡的「奎寧酸」搞混，奎寧酸是酸，不是這個。"},
+   "檸檬酸":{f:"C₆H₈O₇",mw:192,k:"有機酸（三個酸基）",rel:"",t:"明亮、清爽的柑橘酸。",tm:"一下子衝上來、很快散掉",c:"生豆本來就有，烘焙越深越少。淺焙咖啡明亮酸質的主角之一。"},
+   "蘋果酸":{f:"C₄H₆O₅",mw:134,k:"有機酸（兩個酸基）",rel:"",t:"青蘋果、多汁的酸。",tm:"比較慢、拉得比較長",c:"生豆本來就有，隨烘焙減少。常被用來形容肯亞、衣索比亞咖啡的「多汁」感。"},
+   "醋酸":{f:"CH₃COOH",mw:60,k:"有機酸（最小的之一）",rel:"",t:"量少時像葡萄酒的酸，多了就刺鼻像醋。",tm:"快",c:"蔗糖在烘焙中分解生成，淺中焙最多。它是這幾種酸裡唯一小到會揮發、聞得到的，所以它的「酸」有一部分其實是鼻子聞到的。"},
+   "磷酸":{f:"H₃PO₄",mw:98,k:"無機酸（不含碳）",rel:"",t:"量少但酸感強，帶一點礦物、氣泡般的刺激。",tm:"快",c:"可樂的酸主要就是磷酸。咖啡裡含量很少、幾乎不隨烘焙改變，常被認為和產地土壤礦物質有關。"},
+   "奎寧酸":{f:"C₇H₁₂O₆",mw:192,k:"有機酸（綠原酸分解出來）",rel:"",t:"澀、刺、餘韻偏乾，不是討喜的酸。",tm:"慢、殘留",c:"越烘越多。咖啡放在保溫壺裡久了變酸變澀，常和它增加有關。"},
+   "食鹽（鈉）":{f:"NaCl",mw:58,k:"無機鹽",rel:"鹹味的基準",t:"純粹的鹹。少量時不覺得鹹，卻會讓苦味變弱、甜感變明顯。",tm:"快",c:"有人在苦的咖啡裡加一小撮鹽，就是利用鈉離子能壓住苦味的特性。"},
+   "鉀鹽":{f:"KCl",mw:75,k:"無機鹽",rel:"",t:"鹹中帶苦、帶金屬味，因為它也會打到苦味受體。",tm:"快",c:"低鈉鹽用的就是它。咖啡本身含鉀，是咖啡裡最多的礦物質，咖啡淡淡的礦物感、鹹感有一部分來自鉀等礦物質。"}
+  };
+  let tm=null;
+  const drawDet=c=>{const d=tm&&TQM[tm];if(!d){q("[data-tqdet]").innerHTML="";return}
+    q("[data-tqdet]").innerHTML=`<div class="tqd" style="border-color:${c}"><b class="tqn" style="color:${c}">${tm}</b>
+      <div class="tqk"><div><span>化學式</span><b>${d.f}</b></div><div><span>分子量</span><b>${d.mw}</b></div><div><span>類別</span><b>${d.k}</b></div>${d.rel?`<div><span>強度</span><b>${d.rel}</b></div>`:""}</div>
+      <div class="bk">味覺特性</div><p>${d.t}</p><div class="tqtime"><span>時間感</span>${d.tm}</div>
+      <div class="bk">在咖啡（或生活）裡</div><p>${d.c}</p></div>`;
+    q("[data-tqdet] .tqd").querySelectorAll("p").forEach(p=>p.innerHTML=linkG("<span>"+p.innerHTML+"</span>").replace(/^<span>|<\/span>$/g,""))};
   let tq=0;const drawQ=()=>{const[n,c,ms,rc,rn,tx]=TQ[tq];
     q("[data-tq]").innerHTML=TQ.map((t,i)=>`<button class="chip ${i===tq?"on":""}" data-i="${i}">${t[0]}</button>`).join("");
     let s="";const ys=ms.map((_,i)=>20+i*(160/Math.max(ms.length-1,1)));
-    ms.forEach((m,i)=>{const y=ms.length===1?100:ys[i];s+=`<rect x="4" y="${y-11}" width="92" height="22" rx="11" fill="#FFF" stroke="${c}"/><text x="50" y="${y+4}" font-size="10.5" text-anchor="middle" fill="#2A211B">${m}</text>`;
+    ms.forEach((m,i)=>{const y=ms.length===1?100:ys[i];const sel=tm===m;s+=`<g class="tqm" data-m="${m}" style="cursor:pointer"><rect x="4" y="${y-12}" width="92" height="24" rx="12" fill="${sel?c:"#FFF"}" stroke="${c}" stroke-width="${sel?2:1}"/><text x="50" y="${y+4}" font-size="10.5" text-anchor="middle" fill="${sel?"#fff":"#2A211B"}" font-weight="${sel?700:400}">${m}</text></g>`;
       const ry=rc>1?60+i*(80/Math.max(ms.length-1,1)):100;s+=`<path d="M96 ${y} C130 ${y} 130 ${ry} 158 ${ry}" fill="none" stroke="${c}" stroke-width="1.4" opacity=".7"/>`});
     if(rc>1){for(let r=0;r<25;r++)s+=`<rect x="${160+(r%5)*9}" y="${56+Math.floor(r/5)*18}" width="6" height="12" rx="2" fill="${c}" opacity=".85"/>`;s+=`<path d="M206 100 L236 100" stroke="${c}" stroke-width="2"/>`}
     else s+=`<rect x="160" y="84" width="40" height="32" rx="8" fill="${c}"/><path d="M200 100 L236 100" stroke="${c}" stroke-width="2"/>`;
     s+=`<text x="180" y="${rc>1?160:134}" font-size="9.5" text-anchor="middle" fill="#7A6C60">${rn}</text>`;
     s+=`<circle cx="276" cy="100" r="34" fill="${c}" opacity=".15"/><circle cx="276" cy="100" r="34" fill="none" stroke="${c}"/><text x="276" y="96" font-size="9.5" text-anchor="middle" fill="#7A6C60">大腦收到</text><text x="276" y="116" font-size="18" font-weight="900" text-anchor="middle" fill="${c}">${n}</text>`;
     q("[data-tqsvg]").innerHTML=s;q("[data-tqtxt]").innerHTML=linkG("<span>"+tx+"</span>");
-    qa("[data-tq] .chip").forEach(b=>b.onclick=()=>{tq=+b.dataset.i;drawQ()})};drawQ();
+    qa("[data-tq] .chip").forEach(b=>b.onclick=()=>{tq=+b.dataset.i;tm=null;drawQ()});
+    qa(".tqm").forEach(g=>g.onclick=()=>{tm=tm===g.dataset.m?null:g.dataset.m;drawQ();if(tm)setTimeout(()=>q("[data-tqdet]").scrollIntoView({behavior:"smooth",block:"nearest"}),30)});
+    drawDet(c)};drawQ();
   const TC=[[["蔗糖","#C8873A",1.2,2.5],["甜菊糖","#5E7A4A",2.8,6]],[["中焙的乾淨苦","#8B5A2B",1.5,3],["深焙的殘留苦","#2A211B",2.2,8]],[["檸檬酸","#C8A24A",1,2.2],["蘋果酸","#7FA35A",2,5]]];
   const TCT=["<b>蔗糖</b>的甜來得快、收得乾淨；<b>甜菊糖</b>的甜來得慢、留很久，尾巴還帶一點苦。捏住鼻子也分得出來，靠的是「形狀」不是「種類」。","同樣是苦，<b>乾淨的苦</b>喝完很快消失；<b>殘留的苦</b>停在舌根很久。書中說的深焙尖銳的苦，在舌頭上就是這種長尾巴。","<b>檸檬酸</b>的酸一下子衝上來、很快散掉，感覺明亮；<b>蘋果酸</b>的酸比較慢、拉得比較長，感覺多汁。"];
   let tc=0;const drawT=()=>{const W=340,H=150,L=26,R=10,T=12,B=26,x=t=>L+(W-L-R)*t/12,y=v=>T+(H-T-B)*(1-v);
