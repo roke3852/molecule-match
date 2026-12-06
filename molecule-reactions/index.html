@@ -291,6 +291,23 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .hbchain span b{font-size:15px;color:var(--ink)}
 .hbchain span.c2{border-color:var(--accent)}
 .hbchain.two{padding:0 14%}
+.hb .hbp{fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round}
+.hb .hbd2{fill:var(--atom-O);opacity:.9}
+.hb .hbl2 rect{fill:none;stroke:var(--line);stroke-width:1.2}
+.hb .hbbr{stroke:var(--accent);stroke-width:1.5;fill:none}
+.hb .hbd3{stroke:var(--accent);stroke-width:2;stroke-dasharray:3 3;stroke-linecap:round}
+.hb .hbdn{fill:var(--chip);stroke:var(--line);stroke-width:.6}
+.hb .hbdh{fill:var(--accent)}
+.hb .hbh2{fill:var(--cobalt);opacity:.28}
+.hb .hbcut{stroke:var(--atom-O);stroke-width:2;stroke-dasharray:3 2;stroke-linecap:round}
+.hb .hbring{fill:none;stroke:var(--accent);stroke-width:1.8;stroke-dasharray:2 2}
+.hb .hbsep{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4}
+.hbchain span.c2 b{color:var(--accent)}
+.hb .hbhex{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round}
+.hbgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.hbgrid div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:3px}
+.hbgrid b{font-size:14px}
+.hbgrid span{font-size:12.5px;color:var(--muted);line-height:1.55}
 .hbchain i{align-self:center;font-style:normal;font-size:11px;color:var(--accent);white-space:nowrap}
 .fgsheet-bg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);opacity:0;transition:opacity .25s}
 .fgsheet-bg.on{opacity:1}
@@ -1894,18 +1911,23 @@ const GROUPS = [
     seen: [['hexenal', 'fruit'], ['methylbutanal', 'maillard'], ['g3p', 'photosynthesis'], ['furfural', 'coffee'], ['hmf', 'coffee']] },
   { n: '酮基', en: 'Ketone', gf: 'R–CO–R′', cls: '酮 Ketone', fam: '含氧', ex: 'acetone', hl: [1, 2],
     x: 'C=O 夾在兩個碳中間，沒有可被搶走的氫，所以比醛穩定。奶油香的丁二酮、去光水的丙酮都屬於酮。',
+    ket: true,
     seen: [['rubp', 'photosynthesis'], ['amadori', 'maillard'], ['furaneol', 'fruit'], ['hmmf', 'fruit']] },
   { n: '羧基', en: 'Carboxyl', gf: 'R–COOH', cls: '羧酸 Carboxylic acid', fam: '含氧', ex: 'acetic', hl: [1, 2, 3],
     x: '羰基和羥基接在同一個碳上，能釋出 H⁺，所以是酸。小分子羧酸氣味刺鼻：醋是乙酸，汗臭和嘔吐味則是丁酸。',
+    acd: true,
     seen: [['pga', 'photosynthesis'], ['linolenic', 'fruit'], ['quinic', 'coffee'], ['niacin', 'coffee']] },
   { n: '酯基', en: 'Ester', gf: 'R–COO–R′', cls: '酯 Ester', fam: '含氧', ex: 'isoamylac', hl: [1, 2, 3],
     x: '羧酸和醇脫去一分子水連成。小分子酯幾乎都是果香：酸臭的丁酸接上乙醇，就變成鳳梨味的丁酸乙酯。',
+    est: true,
     seen: [['isoamylac', 'fruit'], ['ethylbut', 'fruit'], ['cga', 'coffee']] },
   { n: '醚鍵', en: 'Ether', gf: 'R–O–R′', cls: '醚 Ether', fam: '含氧', ex: 'ether', hl: [2],
     x: '一個氧連著兩個碳，沒有氫可以給出，化學性質相當穩定。葡萄糖環和呋喃環裡的氧，都是用這種方式嵌在環上。',
+    eth: true,
     seen: [['vanillin', 'aromatic'], ['glucose', 'photosynthesis'], ['sucrose', 'coffee'], ['furfural', 'coffee']] },
   { n: '胺基', en: 'Amino', gf: 'R–NH₂', cls: '胺 Amine', fam: '含氮', ex: 'glycine', hl: [0],
     x: '氮上有一對孤對電子，能接住 H⁺，所以呈鹼性。每一種胺基酸都有它；小分子胺常帶魚腥味。梅納反應就從胺基攻擊糖的羰基開始。',
+    amn: true,
     seen: [['leucine', 'maillard'], ['aminoacetone', 'maillard'], ['glycine', 'coffee'], ['cysteine', 'coffee']] },
   { n: '醯胺鍵', en: 'Amide', gf: 'R–CO–NH–R′', cls: '醯胺 Amide', fam: '含氮', ex: 'glygly', hl: [2, 3, 4],
     x: '羧基和胺基脫水連成，非常穩定。蛋白質就是胺基酸用醯胺鍵（又叫肽鍵）一個接一個串成的長鏈；咖啡因的環上也有。',
@@ -1979,6 +2001,388 @@ const STRUCT = [
   { a: [['C', 0, 0], ['C', 1.3, 0], ['', -0.85, 0], ['', 2.15, 0]], b: [[0, 1, 3], [0, 2, 1], [1, 3, 1]] },
   { a: [['R', 0, 0], ['X', 1, 0]], b: [[0, 1, 1]] },
 ];
+const AMN_HTML = (() => {
+  const tx = (x, y, t, cls = 'hbm', anc = 'middle', fs = 12.5) => `<text x="${x}" y="${y}" text-anchor="${anc}" font-size="${fs}" class="${cls}">${t}</text>`;
+  const N = 'var(--atom-N, var(--cobalt))';
+  const pair = (x, y) => `<g fill="${N}"><circle cx="${x - 5}" cy="${y}" r="2.6"/><circle cx="${x + 5}" cy="${y}" r="2.6"/></g>`;
+  return `<div class="hb">
+  <h3>胺基為什麼是鹼性</h3>
+
+  <figure class="hbf">
+    <figcaption><i>1</i>關鍵：氮上有一對沒用到的電子</figcaption>
+    <svg viewBox="0 0 340 140" role="img" aria-label="胺基的氮連了三個原子，還剩一對孤對電子">
+      <rect class="hbh" x="119" y="64" width="22" height="24" rx="5"/>
+      ${pair(130, 52)}
+      <g class="hbl" stroke-linecap="round"><line x1="104" y1="76" x2="118" y2="76"/><line x1="142" y1="76" x2="156" y2="76"/><line x1="130" y1="90" x2="130" y2="104"/></g>
+      <g text-anchor="middle" font-family="var(--f-mono)" font-size="19" font-weight="700">
+        <text x="94" y="83" font-style="italic" font-weight="400" fill="var(--muted)">R</text><text x="130" y="83" fill="${N}">N</text><text x="167" y="83" fill="var(--ink)">H</text><text x="130" y="122" fill="var(--ink)">H</text>
+      </g>
+      ${tx(206, 58, '氮連了 3 個原子，', 'hbm', 'start', 12)}${tx(206, 75, '還剩一對電子', 'hbm', 'start', 12)}${tx(206, 92, '沒有用到（小點）。', 'hbm', 'start', 12)}
+      ${tx(206, 118, '它可以分給別人。', 'hbo', 'start', 12)}
+    </svg>
+    <p>這對電子叫孤對電子，不屬於任何一個鍵，是胺基所有性質的起點。</p>
+  </figure>
+
+  <figure class="hbf">
+    <figcaption><i>2</i>鹼的意思：拿電子去接住 H⁺</figcaption>
+    <svg viewBox="0 0 340 130" role="img" aria-label="氮的孤對電子接住氫離子，形成新的 N–H 鍵，變成 R–NH₃⁺">
+      ${pair(42, 52)}
+      <g font-family="var(--f-mono)" font-size="20" font-weight="700" text-anchor="start">
+        <text x="10" y="76" fill="var(--ink)"><tspan font-style="italic" font-weight="400" fill="var(--muted)">R</tspan>–<tspan fill="${N}">N</tspan>H₂</text>
+        <text x="122" y="76" fill="var(--accent)">H⁺</text>
+        <text x="166" y="76" fill="var(--accent)" font-family="var(--f-body, sans-serif)">→</text>
+        <text x="206" y="76" fill="var(--ink)"><tspan font-style="italic" font-weight="400" fill="var(--muted)">R</tspan>–<tspan fill="${N}">N</tspan>H<tspan fill="var(--accent)">H</tspan>₂<tspan baseline-shift="super" font-size="14">+</tspan></text>
+      </g>
+      <path d="M44 42 Q84 4 128 52" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/><path d="M128 52 l-9 -2 M128 52 l-3 -9" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
+      ${tx(170, 108, '電子連上 H⁺，多出一個 N–H 鍵（紅色 H）', 'hbm', 'middle', 12)}
+    </svg>
+    <p>能接住 H⁺ 的東西就叫鹼。氮用孤對電子和 H⁺ 連成新的鍵，整個分子因此多帶一個正電。</p>
+  </figure>
+
+  <figure class="hbf">
+    <figcaption><i>3</i>在水裡：搶走 H⁺，剩下 OH⁻</figcaption>
+    <svg viewBox="0 0 340 150" role="img" aria-label="胺在水中從水搶走 H⁺，產生 OH⁻，溶液變鹼性，並標示 pH 刻度">
+      <g font-family="var(--f-mono)" font-size="16" font-weight="700" fill="var(--ink)">
+        <text x="6" y="30"><tspan font-style="italic" font-weight="400" fill="var(--muted)">R</tspan>–NH₂</text>
+        <text x="78" y="30" fill="var(--muted)">＋</text>
+        <text x="96" y="30">H₂O</text>
+        <text x="146" y="30" fill="var(--accent)">⇌</text>
+        <text x="172" y="30"><tspan font-style="italic" font-weight="400" fill="var(--muted)">R</tspan>–NH₃⁺</text>
+        <text x="256" y="30" fill="var(--muted)">＋</text>
+        <text x="276" y="30" fill="var(--accent)">OH⁻</text>
+      </g>
+      <rect class="hbh2" x="270" y="12" width="52" height="26" rx="6"/>
+      ${tx(170, 54, 'OH⁻ 變多，溶液偏鹼', 'hbo', 'middle', 12.5)}
+      <defs><linearGradient id="phg" x1="0" x2="1"><stop offset="0" stop-color="var(--atom-O)"/><stop offset=".5" stop-color="var(--muted)" stop-opacity=".5"/><stop offset="1" stop-color="var(--cobalt)"/></linearGradient></defs>
+      <rect x="20" y="84" width="300" height="12" rx="6" fill="url(#phg)" opacity=".75"/>
+      <g font-size="11.5" class="hbm" text-anchor="middle"><text x="20" y="116">0 酸</text><text x="170" y="116">7 中性</text><text x="320" y="116">14 鹼</text></g>
+      <circle cx="262" cy="90" r="8" fill="var(--bg)" stroke="var(--accent)" stroke-width="2.5"/>
+      ${tx(262, 78, '胺的水溶液', 'hbn', 'middle', 12)}
+      <circle cx="105" cy="90" r="6" fill="var(--bg)" stroke="var(--muted)" stroke-width="2"/>${tx(105, 78, '醋、檸檬汁', 'hbm', 'middle', 11.5)}
+      ${tx(170, 142, '胺剛好和羧酸相反：羧酸放出 H⁺，胺接住 H⁺', 'hbm', 'middle', 11.5)}
+    </svg>
+    <p>水被搶走一個 H⁺，變成 OH⁻ 留在水裡。OH⁻ 越多，pH 越高。</p>
+  </figure>
+
+  <figure class="hbf">
+    <figcaption><i>4</i>胺基酸：一頭接 H⁺，一頭放 H⁺</figcaption>
+    <svg viewBox="0 0 340 112" role="img" aria-label="甘胺酸一端的胺基接住 H⁺，另一端的羧基放出 H⁺，成為兩性離子">
+      <g font-family="var(--f-mono)" font-size="20" font-weight="700" text-anchor="middle">
+        <text x="170" y="48" fill="var(--ink)"><tspan fill="${N}">H₃N⁺</tspan>–CH₂–<tspan fill="var(--atom-O)">COO⁻</tspan></text>
+      </g>
+      <line class="hbd" x1="76" y1="58" x2="76" y2="74"/><line class="hbd" x1="268" y1="58" x2="268" y2="74"/>
+      ${tx(76, 90, '胺基：接住 H⁺（鹼）', 'hbn', 'middle', 12)}${tx(268, 90, '羧基：放出 H⁺（酸）', 'hbn', 'middle', 12)}
+      ${tx(170, 108, '甘胺酸在水裡兩端都帶電，酸鹼各一半', 'hbm', 'middle', 11.5)}
+    </svg>
+    <p>每個胺基酸都同時有胺基和羧基，所以蛋白質在水裡能緩衝酸鹼。</p>
+  </figure>
+
+  <figure class="hbf">
+    <figcaption><i>5</i>生活中在哪裡</figcaption>
+    <div class="hbgrid">
+      <div><b>魚腥味</b><span>魚腐敗時產生的三甲胺是小分子胺，容易飄進鼻子。</span></div>
+      <div><b>擠檸檬去腥</b><span>檸檬的酸給胺 H⁺，胺變成帶電的鹽，不容易揮發，腥味就淡了。</span></div>
+      <div><b>蛋白質</b><span>所有胺基酸都有胺基，是肉、蛋、豆的基本成分。</span></div>
+      <div><b>烘焙香氣</b><span>胺基攻擊糖的羰基，開啟梅納反應，咖啡、麵包的香味從這裡來。</span></div>
+    </div>
+  </figure>
+</div>`;
+})();
+const ETH_HTML = (() => {
+  const hex = (cx, cy, r, oIdx) => {
+    const P = Array.from({ length: 6 }, (_, k) => [cx + r * Math.cos((k * 60 - 90) * Math.PI / 180), cy + r * Math.sin((k * 60 - 90) * Math.PI / 180)]);
+    let o = `<polygon points="${P.map(q => q.map(v => v.toFixed(1)).join(',')).join(' ')}" class="hbhex"/>`;
+    const q = P[oIdx]; o += `<rect class="hbh" x="${q[0] - 11}" y="${q[1] - 12}" width="22" height="24" rx="5"/><text x="${q[0]}" y="${q[1] + 6.5}" text-anchor="middle" font-family="var(--f-mono)" font-size="19" font-weight="700" fill="var(--atom-O)">O</text>`;
+    return o;
+  };
+  const tx = (x, y, t, cls = 'hbm', anc = 'middle', fs = 12.5) => `<text x="${x}" y="${y}" text-anchor="${anc}" font-size="${fs}" class="${cls}">${t}</text>`;
+  return `<div class="hb">
+  <h3>醚鍵有什麼功能、用在哪裡</h3>
+
+  <figure class="hbf">
+    <figcaption><i>1</i>特色：很穩定，也不黏在一起</figcaption>
+    <svg viewBox="0 0 340 130" role="img" aria-label="乙醇與二甲醚分子式相同，但乙醇沸點高很多">
+      <g font-size="13" fill="var(--ink)"><text x="4" y="30">乙醇</text><text x="4" y="74">二甲醚</text></g>
+      <text x="4" y="12" font-size="11.5" class="hbm">兩者都是 C₂H₆O</text>
+      <rect x="64" y="14" width="196" height="22" rx="3" fill="var(--accent)" opacity=".85"/><rect x="64" y="58" width="6" height="22" rx="2" class="hbk"/>
+      <g font-size="13" fill="var(--ink)"><text x="266" y="30">78°C</text><text x="78" y="75">−25°C</text></g>
+      <text x="64" y="104" font-size="11.5" class="hbm">醇有 O–H，分子互相牽手（氫鍵）；</text><text x="64" y="120" font-size="11.5" class="hbm">醚沒有，彼此不黏，很容易變成氣體</text>
+    </svg>
+    <p>氧夾在兩個碳中間，沒有 H 可以給出，所以不會自己黏在一起，也很少和別的東西起反應。穩定，是它最大的優點。</p>
+  </figure>
+
+  <figure class="hbf">
+    <figcaption><i>2</i>功能一：把分子穩穩地連起來</figcaption>
+    <svg viewBox="0 0 340 150" role="img" aria-label="糖環裡的氧，以及連接兩個糖環的氧，都是醚鍵">
+      ${hex(70, 60, 30, 1)}${hex(270, 60, 30, 5)}
+      <line class="hbl" x1="100" y1="60" x2="138" y2="60"/><rect class="hbh2" x="148" y="48" width="22" height="24" rx="5"/><text x="159" y="66.5" text-anchor="middle" font-family="var(--f-mono)" font-size="19" font-weight="700" fill="var(--atom-O)">O</text><line class="hbl" x1="180" y1="60" x2="240" y2="60"/>
+      <text x="14" y="62" class="hbm" font-size="14">…</text><text x="326" y="62" text-anchor="end" class="hbm" font-size="14">…</text>
+      ${tx(82, 114, '環裡的 O', 'hbo')}${tx(159, 96, '連接的 O', 'hbr')}${tx(270, 114, '環裡的 O', 'hbo')}
+      ${tx(170, 140, '兩種 O 都是 C–O–C，都不容易被拆開', 'hbm')}
+    </svg>
+    <p>糖環裡有一個氧，糖和糖之間也靠氧連接。蔗糖、澱粉、纖維素都是這樣把糖接成雙糖或長鏈。這些 C–O–C 夠穩定，所以食物、棉布、紙張不會自己散開。</p>
+  </figure>
+
+  <figure class="hbf">
+    <figcaption><i>3</i>功能二：當溶劑，又能和水搭上</figcaption>
+    <svg viewBox="0 0 340 134" role="img" aria-label="醚的氧上有孤對電子，可以接住水分子的氫，形成氫鍵">
+      <g class="hbl" stroke-linecap="round"><line x1="46" y1="98" x2="76" y2="98"/><line x1="104" y1="98" x2="134" y2="98"/><line x1="92" y1="30" x2="92" y2="46"/></g>
+      <line class="hbd" x1="92" y1="58" x2="92" y2="78"/>
+      <g fill="var(--atom-O)" opacity=".9"><circle cx="76" cy="84" r="2.4"/><circle cx="76" cy="92" r="2.4"/><circle cx="108" cy="84" r="2.4"/><circle cx="108" cy="92" r="2.4"/></g>
+      <g text-anchor="middle" font-family="var(--f-mono)" font-size="19" font-weight="700">
+        <text x="30" y="105" font-style="italic" font-weight="400" fill="var(--muted)">R</text><text x="92" y="105" fill="var(--atom-O)">O</text><text x="150" y="105" font-style="italic" font-weight="400" fill="var(--muted)">R′</text>
+        <text x="92" y="26" fill="var(--atom-O)">O</text><text x="92" y="58" fill="var(--ink)">H</text><text x="124" y="16" fill="var(--ink)">H</text>
+      </g>
+      <line class="hbl" x1="100" y1="22" x2="118" y2="14"/>
+      ${tx(92, 124, '醚', 'hbn')}${tx(28, 30, '水', 'hbn')}
+      ${tx(178, 34, '氧上有兩對沒用到', 'hbm', 'start', 12)}${tx(178, 51, '的電子（小點），', 'hbm', 'start', 12)}${tx(178, 68, '能接住水的 H，', 'hbm', 'start', 12)}${tx(178, 85, '形成氫鍵。', 'hbm', 'start', 12)}
+      ${tx(178, 108, '碳氫兩端又能和油脂相容', 'hbm', 'start', 12)}${tx(178, 125, '，兩邊都顧得到。', 'hbm', 'start', 12)}
+    </svg>
+    <p>這讓醚成為好用的溶劑：能溶解很多有機物，又不容易和它們反應。</p>
+  </figure>
+
+  <figure class="hbf">
+    <figcaption><i>4</i>生活中在哪裡</figcaption>
+    <div class="hbgrid">
+      <div><b>糖、澱粉、纖維素</b><span>食物的能量、棉布和紙張，都靠 C–O–C 把糖連成長鏈。</span></div>
+      <div><b>香草醛</b><span>香草香的分子上有一個甲氧基（–OCH₃），也是醚鍵。見<a href="#aromatic">芳香族</a>頁。</span></div>
+      <div><b>乙醚</b><span>以前的麻醉劑，現在多當實驗室溶劑。很容易著火，放久了還會生成有爆炸危險的過氧化物。</span></div>
+      <div><b>二甲醚</b><span>可當噴霧罐的推進劑，也能和液化瓦斯混合當燃料。</span></div>
+    </div>
+  </figure>
+</div>`;
+})();
+const EST_HTML = (() => {
+  const draw = (atoms, bonds, ox, oy, U = 22) => {
+    const P = atoms.map(a => [ox + a[1] * U, oy + a[2] * U]);
+    let o = '';
+    atoms.forEach((a, i) => { if (a[3]) o += `<rect class="${a[3] === 2 ? 'hbh2' : 'hbh'}" x="${P[i][0] - 11}" y="${P[i][1] - 12}" width="22" height="24" rx="5"/>`; });
+    bonds.forEach(([i, j, n]) => {
+      const A = P[i], B = P[j], dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+      const tr = Math.min(11, L * 0.3), a = [A[0] + ux * tr, A[1] + uy * tr], b = [B[0] - ux * tr, B[1] - uy * tr];
+      (n === 2 ? [-2.6, 2.6] : [0]).forEach(f => { o += `<line class="hbl" x1="${(a[0] + nx * f).toFixed(1)}" y1="${(a[1] + ny * f).toFixed(1)}" x2="${(b[0] + nx * f).toFixed(1)}" y2="${(b[1] + ny * f).toFixed(1)}"/>`; });
+    });
+    atoms.forEach((a, i) => {
+      const r = a[0] === 'R' || a[0] === 'R′';
+      o += `<text x="${P[i][0]}" y="${P[i][1] + 6.5}" text-anchor="middle" font-family="var(--f-mono)" font-size="19" font-weight="${r ? 400 : 700}" ${r ? 'font-style="italic"' : ''} fill="${a[0] === 'O' ? 'var(--atom-O)' : r ? 'var(--muted)' : 'var(--ink)'}">${a[0]}</text>`;
+    });
+    return o;
+  };
+  const ACID = (h1 = 1) => [[['R', 0, 1], ['C', 1, 1], ['O', 1, 0], ['O', 2, 1, h1], ['H', 3, 1, h1]], [[0, 1, 1], [1, 2, 2], [1, 3, 1], [3, 4, 1]]];
+  const ALC = (h = 2) => [[['H', 0, 1, h], ['O', 1, 1], ['R′', 2, 1]], [[0, 1, 1], [1, 2, 1]]];
+  const ESTR = (h = 2) => [[['R', 0, 1], ['C', 1, 1], ['O', 1, 0], ['O', 2, 1, h], ['R′', 3, 1]], [[0, 1, 1], [1, 2, 2], [1, 3, 1], [3, 4, 1]]];
+  const WAT = () => [[['H', 0, 1, 1], ['O', 1, 1, 1], ['H', 2, 1, 2]], [[0, 1, 1], [1, 2, 1]]];
+  const g = (m, x, y, U = 22) => draw(m[0], m[1], x, y, U);
+  const tx = (x, y, t, cls = 'hbm', anc = 'middle', fs = 12.5) => `<text x="${x}" y="${y}" text-anchor="${anc}" font-size="${fs}" class="${cls}">${t}</text>`;
+  const op = (x, y, t) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="20" fill="var(--accent)" font-weight="700">${t}</text>`;
+  const cut = (x, y) => `<line class="hbcut" x1="${x - 5}" y1="${y - 12}" x2="${x + 5}" y2="${y + 12}"/>`;
+  const ring = (x, y) => `<circle class="hbring" cx="${x}" cy="${y}" r="5"/>`;
+  return `<div class="hb">
+  <h3>羧酸和醇怎麼連成酯</h3>
+
+  <figure class="hbf">
+    <figcaption><i>1</i>一個酸加一個醇，脫掉一個水</figcaption>
+    <svg viewBox="0 0 360 112" role="img" aria-label="羧酸加醇，脫去一分子水，連成酯">
+      ${g(ACID(), 6, 30)}${op(92, 60, '＋')}${g(ALC(), 108, 30)}${op(170, 60, '→')}${g(ESTR(), 192, 30)}${op(274, 60, '＋')}${g(WAT(), 290, 30)}
+      ${tx(40, 96, '羧酸', 'hbn')}${tx(130, 96, '醇', 'hbn')}${tx(226, 96, '酯', 'hbn')}${tx(312, 96, '水', 'hbn')}
+    </svg>
+    <p>色塊是被拿走的部分：酸的 –OH（綠）加上醇 O–H 的 H（藍），湊成一分子水離開。酯裡面的那個 O，其實是醇的 O。</p>
+  </figure>
+
+  <figure class="hbf">
+    <figcaption><i>2</i>一步一步看：剪斷、脫水、接上</figcaption>
+    <svg viewBox="0 0 330 316" role="img" aria-label="羧酸與醇各斷一個鍵，碎片結合成水離開，剩下的缺口接起來成為酯">
+      <g class="hbs0">
+        ${g(ACID(), 24, 14, 24)}${g(ALC(), 168, 14, 24)}${cut(60, 38)}${cut(180, 38)}
+        <path class="hba" d="M104 38 H146"/><path class="hba" d="M146 38 l-7 -5 M146 38 l-7 5"/>
+        ${tx(165, 84, '① 酸的 –OH 和醇的 H，各自在這裡剪斷', 'hbm', 'middle', 12)}
+      </g>
+      <line class="hbsep" x1="10" y1="100" x2="320" y2="100"/>
+      <g>
+        <g>${draw([['R', 0, 1], ['C', 1, 1], ['O', 1, 0]], [[0, 1, 1], [1, 2, 2]], 24, 114, 24)}${ring(78, 138)}</g>
+        <g>${ring(152, 138)}${draw([['O', 0, 1], ['R′', 1, 1]], [[0, 1, 1]], 170, 114, 24)}</g>
+        <g>${g(WAT(), 244, 114, 22)}${tx(266, 160, '離開', 'hbm', 'middle', 11.5)}</g>
+        <path class="hba" d="M232 132 q-10 -10 -20 -18" opacity="0"/>
+        ${tx(165, 184, '② 兩邊各留一個缺口（空心圓）；斷下的碎片湊成 H₂O', 'hbm', 'middle', 12)}
+      </g>
+      <line class="hbsep" x1="10" y1="200" x2="320" y2="200"/>
+      <g>
+        ${draw([['R', 0, 1], ['C', 1, 1], ['O', 1, 0], ['O', 2, 1, 2], ['R′', 3, 1]], [[0, 1, 1], [1, 2, 2], [1, 3, 1], [3, 4, 1]], 96, 214, 24)}
+        ${tx(165, 284, '③ 缺口接起來：C–O–R′ 就是酯鍵', 'hbm', 'middle', 12)}
+      </g>
+    </svg>
+    <p>先拆、再接。水帶走一個酸的 O–H 和一個醇的 H，剩下的兩半 R–CO– 和 –O–R′ 就直接連在一起。</p>
+  </figure>
+
+  <figure class="hbf">
+    <figcaption><i>3</i>水果裡的例子：兩種臭味，接成一種香味</figcaption>
+    <div class="hbchain" role="img" aria-label="丁酸加乙醇變成鳳梨味的丁酸乙酯">
+      <span><b>丁酸</b>汗臭、酸臭</span><i>＋</i><span><b>乙醇</b>酒味</span><i>→</i><span class="c2"><b>丁酸乙酯</b>鳳梨香</span>
+    </div>
+    <div class="hbchain" role="img" aria-label="乙酸加異戊醇變成香蕉味的乙酸異戊酯">
+      <span><b>乙酸</b>醋味</span><i>＋</i><span><b>異戊醇</b>淡淡麥芽味</span><i>→</i><span class="c2"><b>乙酸異戊酯</b>香蕉香</span>
+    </div>
+    <p>水果裡由酵素負責這個連接，見<a href="#fruit">水果香氣</a>頁。酸和醇各自的味道，到了酯就都變了。</p>
+  </figure>
+
+  <figure class="hbf">
+    <figcaption><i>4</i>為什麼酯容易飄進鼻子</figcaption>
+    <svg viewBox="0 0 340 112" role="img" aria-label="乙酸與乙酸乙酯的沸點比較">
+      <g font-size="13" fill="var(--ink)"><text x="4" y="30">乙酸</text><text x="4" y="78">乙酸乙酯</text></g>
+      <rect x="76" y="14" width="196" height="22" rx="3" class="hbk"/><rect x="76" y="62" width="128" height="22" rx="3" fill="var(--accent)" opacity=".85"/>
+      <g font-size="13" fill="var(--ink)"><text x="278" y="30">118°C</text><text x="210" y="78">77°C</text></g>
+      <text x="76" y="106" font-size="11.5" class="hbm">乙酸乙酯分子更大，沸點卻更低</text>
+    </svg>
+    <p>酸的 –OH 會讓分子彼此形成氫鍵，不容易揮發。變成酯以後，這個 H 被碳取代，分子之間少了氫鍵，就容易飄進鼻子，所以酯類才有明顯的香氣。</p>
+  </figure>
+</div>`;
+})();
+const ACD_HTML = (() => {
+  const dots = (() => { let o = ''; for (let r = 0; r < 4; r++) for (let c = 0; c < 25; c++) { const hit = r === 1 && c === 12; o += `<circle cx="${14 + c * 12.5}" cy="${16 + r * 14}" r="${hit ? 4.6 : 3.6}" class="${hit ? 'hbdh' : 'hbdn'}"/>`; } return o; })();
+  const O = (x, y, c = 'var(--atom-O)') => `<text x="${x}" y="${y}" text-anchor="middle" font-family="var(--f-mono)" font-size="19" font-weight="700" fill="${c}">O</text>`;
+  const T = (x, y, txt, fill = 'var(--ink)', fs = 19, extra = '') => `<text x="${x}" y="${y}" text-anchor="middle" font-family="var(--f-mono)" font-size="${fs}" font-weight="700" fill="${fill}" ${extra}>${txt}</text>`;
+  const L = (a, b, c, d, cls = 'hbl') => `<line class="${cls}" x1="${a}" y1="${b}" x2="${c}" y2="${d}"/>`;
+  // carboxylate drawn as R–C with two O on the right (V shape)
+  const form = (x, y, mode) => {
+    const top = [x + 60, y - 24], bot = [x + 60, y + 24];
+    let o = T(x, y + 7, 'R', 'var(--muted)', 19, 'font-style="italic" font-weight="400"') + L(x + 12, y, x + 30, y) + T(x + 34, y + 7, 'C');
+    const dbl = (p, dashed) => (dashed ? L(x + 42, y - (p[1] < y ? 6 : -6) * 0.5, p[0] - 12, p[1] + (p[1] < y ? 8 : -8), 'hbd3') : '') ;
+    if (mode === 'A') o += L(x + 40, y - 5, top[0] - 8, top[1] + 9) + L(x + 46, y - 9, top[0] - 4, top[1] + 5) + L(x + 40, y + 5, bot[0] - 8, bot[1] - 9);
+    if (mode === 'B') o += L(x + 40, y + 5, bot[0] - 8, bot[1] - 9) + L(x + 46, y + 9, bot[0] - 4, bot[1] - 5) + L(x + 40, y - 5, top[0] - 8, top[1] + 9);
+    if (mode === 'M') o += L(x + 40, y - 5, top[0] - 8, top[1] + 9) + L(x + 40, y + 5, bot[0] - 8, bot[1] - 9) + L(x + 44, y - 8, top[0] - 4, top[1] + 5, 'hbd3') + L(x + 44, y + 8, bot[0] - 4, bot[1] - 5, 'hbd3');
+    o += O(top[0], top[1] + 7) + O(bot[0], bot[1] + 7);
+    if (mode === 'A') o += T(bot[0] + 16, bot[1] - 4, '−', 'var(--accent)', 18);
+    if (mode === 'B') o += T(top[0] + 16, top[1] + 4, '−', 'var(--accent)', 18);
+    if (mode === 'M') o += T(top[0] + 22, top[1] + 4, '½−', 'var(--accent)', 13) + T(bot[0] + 22, bot[1] - 2, '½−', 'var(--accent)', 13);
+    return o;
+  };
+  return `<div class="hb">
+  <h3>為什麼羧基會放出 H⁺</h3>
+
+  <figure class="hbf">
+    <figcaption><i>1</i>兩個氧一起拉，H 就鬆了</figcaption>
+    <svg viewBox="0 0 340 150" role="img" aria-label="羧基的 O–H 被旁邊的 C=O 拉電子，氫帶更多正電，容易離開">
+      <rect class="hbh" x="212" y="64" width="26" height="30" rx="6"/>
+      ${T(20, 82, 'R', 'var(--muted)', 19, 'font-style="italic" font-weight="400"')}${L(32, 76, 56, 76)}${T(66, 82, 'C')}${L(78, 76, 100, 76)}${O(112, 82)}${L(124, 76, 146, 76)}${T(156, 82, 'H')}
+      ${L(66, 66, 66, 36)}${L(71, 66, 71, 36)}${O(68, 30)}
+      <g font-size="13" text-anchor="middle" fill="var(--accent)"><text x="94" y="30">δ−</text><text x="94" y="60">δ+</text><text x="112" y="104">δ−</text><text x="156" y="60">δ++</text></g>
+      <path class="hba" d="M92 122 q38 -16 64 -34"/><path class="hba" d="M156 88 l-9 1 M156 88 l-3 9"/>
+      <text x="90" y="140" font-size="12.5" class="hbo">電子被一路往氧拉</text>
+      <g transform="translate(206 0)">
+        ${T(20, 82, 'R', 'var(--muted)', 17, 'font-style="italic" font-weight="400"')}${L(30, 76, 50, 76)}${O(60, 82)}${L(70, 76, 90, 76)}${T(98, 82, 'H')}
+        <text x="60" y="104" text-anchor="middle" font-size="12" fill="var(--accent)">δ−</text><text x="98" y="60" text-anchor="middle" font-size="12" fill="var(--accent)">δ+</text>
+      </g>
+      <text x="270" y="30" text-anchor="middle" font-size="12.5" class="hbn">醇</text><text x="270" y="130" text-anchor="middle" font-size="12" class="hbm">只有一個氧拉</text>
+      <text x="108" y="14" text-anchor="middle" font-size="12.5" class="hbn">羧酸</text>
+    </svg>
+    <p>羧基的 O–H 旁邊多了一個 C=O。那個氧也在拉電子，經過碳傳過來，讓 H 更偏正電，更容易以 H⁺ 的形式離開。醇的 O–H 旁邊沒有這個幫手。</p>
+  </figure>
+
+  <figure class="hbf">
+    <figcaption><i>2</i>H⁺ 走了以後，負電可以分給兩個氧</figcaption>
+    <svg viewBox="0 0 360 120" role="img" aria-label="羧酸根的兩種共振寫法，實際上負電平均分在兩個氧上">
+      ${form(14, 58, 'A')}
+      <text x="124" y="64" text-anchor="middle" font-size="18" fill="var(--accent)">⟷</text>
+      ${form(138, 58, 'B')}
+      <text x="248" y="64" text-anchor="middle" font-size="16" fill="var(--accent)">＝</text>
+      ${form(262, 58, 'M')}
+      <g font-size="12" text-anchor="middle" class="hbm"><text x="54" y="108">寫法一</text><text x="178" y="108">寫法二</text><text x="302" y="108">實際：平均分擔</text></g>
+    </svg>
+    <p>留下來的多餘電子（負電）不會停在其中一個氧上，而是在兩個氧之間跑來跑去，兩個 C–O 鍵其實一樣長。負電被攤開，離子就穩定，H⁺ 也就更願意走。</p>
+  </figure>
+
+  <figure class="hbf">
+    <figcaption><i>3</i>和醇比，差了約一千億倍</figcaption>
+    <svg viewBox="0 0 340 126" role="img" aria-label="乙醇與乙酸放出 H⁺ 的難易程度比較，每一格是十倍">
+      <g font-size="13" fill="var(--ink)"><text x="4" y="40">乙醇</text><text x="4" y="86">乙酸</text></g>
+      <g class="hbk"><rect x="52" y="24" width="8" height="22" rx="2"/></g>
+      <g class="hbk">${Array.from({ length: 11 }, (_, i) => `<rect x="${52 + i * 21}" y="70" width="18" height="22" rx="2" fill="var(--accent)" opacity="${(0.35 + i * 0.065).toFixed(2)}" stroke="none"/>`).join('')}</g>
+      <g font-size="12" class="hbm"><text x="68" y="40">幾乎不放（pKa 約 16）</text><text x="52" y="112">每多一格，放 H⁺ 的能力強 10 倍（乙酸 pKa 4.8）</text></g>
+    </svg>
+    <p>醇失去 H⁺ 以後，負電全部擠在一個氧上，很不穩定，所以幾乎不放。羧酸的負電可以攤開，才讓它成為酸。</p>
+  </figure>
+
+  <figure class="hbf">
+    <figcaption><i>4</i>但在水裡，只有一小部分真的放</figcaption>
+    <svg viewBox="0 0 330 82" role="img" aria-label="一百個乙酸分子中，大約只有一個放出 H⁺">
+      ${dots}
+      <text x="165" y="76" text-anchor="middle" font-size="12" class="hbm">100 個乙酸分子（約 0.1 M 的醋酸）：約 1 個放出 H⁺</text>
+    </svg>
+    <div class="hbchain two"><span><b>CH₃COOH</b>乙酸</span><i>⇌</i><span class="c2"><b>CH₃COO⁻ ＋ H⁺</b>乙酸根＋氫離子</span></div>
+    <p>放出和接回同時在發生，大部分時間乙酸仍是完整的分子，所以它是弱酸。醋喝得下去，也是因為如此。</p>
+  </figure>
+</div>`;
+})();
+const KET_HTML = (() => {
+  const chain = (x, y, w, ph = 0) => { let d = `M${x} ${y}`; for (let i = 0; i < w; i += 20) d += ` q5 ${i % 40 ? 10 : -10} 10 ${ph} t10 ${-ph}`; return d; };
+  const knot = (x, y) => `<path class="hbp" d="M${x} ${y} q10 -14 20 0 t20 0 t20 0 t20 0 M${x + 4} ${y + 10} q10 -14 20 0 t20 0 t20 0 M${x} ${y + 20} q10 -14 20 0 t20 0 t20 0 t20 0"/>`;
+  const dot = (x, y) => `<circle class="hbd2" cx="${x}" cy="${y}" r="4"/>`;
+  return `<div class="hb">
+  <h3>為什麼丙酮可以當去光水</h3>
+
+  <figure class="hbf">
+    <figcaption><i>1</i>指甲油乾掉後是一層塑膠膜</figcaption>
+    <svg viewBox="0 0 330 118" role="img" aria-label="指甲油乾掉後，長鏈分子纏在一起，蓋在指甲上">
+      <rect class="hbk" x="30" y="84" width="270" height="18" rx="4"/><text x="165" y="97" text-anchor="middle" font-size="12" fill="var(--muted)">指甲</text>
+      <g transform="translate(40 8)">${knot(0, 22)}${knot(110, 22)}${knot(55, 44)}</g>
+      <text x="165" y="14" text-anchor="middle" font-size="12.5" class="hbn">長鏈樹脂纏成一層，水洗不掉</text>
+    </svg>
+    <p>指甲油裡的溶劑揮發後，留下的是很長的高分子鏈，彼此纏在一起，黏在指甲上。要卸掉它，得把這些鏈重新拆開。</p>
+  </figure>
+
+  <figure class="hbf">
+    <figcaption><i>2</i>丙酮分子有兩個面</figcaption>
+    <svg viewBox="0 0 330 150" role="img" aria-label="丙酮的碳氧雙鍵偏極性，兩端的甲基是碳氫">
+      <rect class="hbh" x="118" y="14" width="94" height="76" rx="14"/>
+      <g class="hbl" stroke-linecap="round"><line x1="165" y1="68" x2="165" y2="38"/><line x1="170" y1="68" x2="170" y2="38"/><line x1="156" y1="76" x2="104" y2="76"/><line x1="176" y1="76" x2="228" y2="76"/></g>
+      <g font-family="var(--f-mono)" font-size="20" font-weight="700" text-anchor="middle">
+        <text x="168" y="32" fill="var(--atom-O)">O</text><text x="166" y="84" fill="var(--ink)">C</text>
+        <text x="84" y="83" fill="var(--ink)">CH₃</text><text x="250" y="83" fill="var(--ink)">CH₃</text>
+      </g>
+      <g font-size="13" fill="var(--accent)" text-anchor="middle"><text x="196" y="28">δ−</text><text x="196" y="64">δ+</text></g>
+      <path class="hbbr" d="M120 108 H212"/>
+      <text x="165" y="126" text-anchor="middle" font-size="12.5" class="hbo">C=O：極性，跟極性的東西相吸</text>
+      <text x="84" y="104" text-anchor="middle" font-size="12" class="hbm">甲基：碳氫</text><text x="250" y="104" text-anchor="middle" font-size="12" class="hbm">甲基：碳氫</text>
+      <text x="165" y="144" text-anchor="middle" font-size="12" class="hbm">碳氫端跟樹脂的碳氫部分相容</text>
+    </svg>
+    <p>中間的 C=O 偏極性，兩邊的甲基是碳氫。一頭極性、一頭不極性，所以它既能和水混合，也能溶解很多有機物。</p>
+  </figure>
+
+  <figure class="hbf">
+    <figcaption><i>3</i>鑽進去、撐開、擦走</figcaption>
+    <svg viewBox="0 0 330 150" role="img" aria-label="丙酮分子鑽進樹脂長鏈之間，把鏈撐開，再被棉片帶走">
+      <g class="hbl2" stroke-linecap="round"><rect x="4" y="6" width="100" height="108" rx="10"/><rect x="115" y="6" width="100" height="108" rx="10"/><rect x="226" y="6" width="100" height="108" rx="10"/></g>
+      <g class="hbp"><path d="M14 40 q10 -14 20 0 t20 0 t20 0 t20 0 M14 54 q10 -14 20 0 t20 0 t20 0 t20 0 M14 68 q10 -14 20 0 t20 0 t20 0 t20 0"/>
+        <path d="M125 24 q10 -14 20 0 t20 0 t20 0 t20 0 M125 62 q10 -14 20 0 t20 0 t20 0 t20 0 M125 100 q10 -14 20 0 t20 0 t20 0 t20 0"/>
+        <path d="M240 30 q8 -10 16 0 t16 0 M262 54 q8 -10 16 0 t16 0 M244 78 q8 -10 16 0 t16 0"/></g>
+      ${dot(24, 20)}${dot(60, 22)}${dot(94, 20)}${dot(30, 96)}${dot(78, 98)}
+      ${dot(136, 44)}${dot(172, 44)}${dot(204, 46)}${dot(140, 82)}${dot(190, 82)}${dot(164, 44)}
+      ${dot(250, 44)}${dot(284, 66)}${dot(258, 92)}${dot(306, 40)}
+      <rect class="hbk" x="250" y="100" width="64" height="10" rx="4"/>
+      <g font-size="12.5" text-anchor="middle" class="hbn"><text x="54" y="136">①圍上去</text><text x="165" y="136">②鑽進鏈之間</text><text x="276" y="136">③被棉片擦走</text></g>
+    </svg>
+    <p>丙酮分子很小，容易擠進長鏈之間。鏈和鏈被分開、泡散以後，樹脂就變回黏黏的液體，可以被棉片吸走。</p>
+  </figure>
+
+  <figure class="hbf">
+    <figcaption><i>4</i>沒有 O–H，所以揮發得快</figcaption>
+    <svg viewBox="0 0 340 130" role="img" aria-label="丙酮、乙醇、水的沸點比較">
+      <g font-size="13" fill="var(--ink)"><text x="4" y="29">丙酮</text><text x="4" y="69">乙醇</text><text x="4" y="109">水</text></g>
+      <rect x="52" y="14" width="112" height="22" rx="3" fill="var(--accent)" opacity=".85"/>
+      <rect class="hbk" x="52" y="54" width="156" height="22" rx="3"/>
+      <rect class="hbk" x="52" y="94" width="200" height="22" rx="3"/>
+      <g font-size="13" fill="var(--ink)"><text x="172" y="30">56°C</text><text x="216" y="70">78°C</text><text x="260" y="110">100°C</text></g>
+    </svg>
+    <p>丙酮分子上沒有 O–H，彼此之間不會形成氫鍵，沸點低、很容易變成氣體。擦完很快就乾。水雖然最會形成氫鍵，卻溶不了樹脂的碳氫部分，所以洗不掉指甲油。</p>
+  </figure>
+
+  <figure class="hbf">
+    <figcaption><i>5</i>要注意的地方</figcaption>
+    <div class="hbchain"><span><b>皮膚變乾</b>也會溶掉油脂</span><span><b>傷塑膠</b>桌面、眼鏡框</span><span><b>易燃</b>遠離火源</span></div>
+    <p>它對指甲油有效的原因，也是會傷到其他東西的原因：能溶解的東西太多了。用完要通風，護手霜補回油脂。</p>
+  </figure>
+</div>`;
+})();
 const ALD_HTML = (() => {
   // tiny structural-formula drawer: atoms [label, x, y, highlight], bonds [i, j, order]
   const draw = (atoms, bonds, ox, oy, U = 30) => {
@@ -2380,7 +2784,7 @@ function renderGroups() {
         <div class="head"><h2>${g.n}</h2><span class="gf">${g.gf}</span></div>
         <span class="sdraw cdraw">${drawStruct(gi)}</span>
         <span class="cls">${g.cls} · ${g.fam}</span>
-        <p>${g.x}</p>${g.hb ? HB_HTML : ''}${g.ald ? ALD_HTML : ''}
+        <p>${g.x}</p>${g.hb ? HB_HTML : ''}${g.ald ? ALD_HTML : ''}${g.ket ? KET_HTML : ''}${g.acd ? ACD_HTML : ''}${g.est ? EST_HTML : ''}${g.eth ? ETH_HTML : ''}${g.amn ? AMN_HTML : ''}
         <span class="ex">範例：<b>${MOL[g.ex].zh}</b> ${mol(g.ex).fx}${fgInfo(g.ex).cf ? `・示性式 <span class="cfi">${cfHTML(fgInfo(g.ex).cf)}</span>` : ''}</span>
         <div class="seen">${g.seen.length ? '圖鑑中：' + g.seen.map(([id, t]) => `<button class="go" data-go="${t}" data-mol="${id}"><i>${TOPIC_NAME[t]}</i>${MOL[id].zh}</button>`).join('') : `${g.none || '圖鑑中尚未出現，蛋白質和咖啡因裡都有'}`}</div>
       </article>`).join('')}</div>`;
