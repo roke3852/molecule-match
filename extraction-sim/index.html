@@ -333,8 +333,8 @@ body.j-lock{overflow:hidden}
 .sp-ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
 .sp-ph b{font-family:var(--f-display);font-size:17px}
 .sp-ph b i,.sp-leg i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--pc);color:var(--bg);font-style:normal;font-family:var(--f-body);font-size:12px;font-weight:700;margin-right:7px;vertical-align:2px}
-.sp-pours{display:flex;flex-wrap:wrap;gap:8px}
-.sp-pour{display:flex;flex-direction:column;align-items:center;width:52px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.sp-pours{display:flex;flex-wrap:wrap;gap:6px}
+.sp-pour{display:flex;flex-direction:column;align-items:center;flex:1 1 0;min-width:42px;max-width:64px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .sp-pour button{width:100%;height:34px;border:0;background:transparent;color:var(--accent);font-size:19px;font-weight:700;cursor:pointer;touch-action:manipulation}
 .sp-pour button:active{background:var(--accent-soft)}
 .sp-pour b{font-family:var(--f-mono);font-size:18px;font-weight:500;line-height:1.5}
@@ -358,6 +358,11 @@ body.j-lock{overflow:hidden}
 .sp-sum{margin:0;font-size:14px;line-height:1.7}.sp-sum b{font-family:var(--f-mono);font-weight:500;font-size:16px}
 .sp-dl{margin:0;font-size:13px;color:var(--accent);line-height:1.6}
 .sp-why{display:flex;flex-direction:column;gap:18px}
+.sp-grps{display:flex;flex-direction:column;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.sp-gn{display:flex;flex-direction:column;gap:5px}
+.sp-gn input{background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--ink);font:inherit;font-size:16px;padding:8px 10px}
+.sp-gnote{margin:0;font-size:14px;line-height:1.7;color:var(--muted);border-left:2px solid var(--accent);padding-left:10px}
+.sp-gdel{align-self:flex-start;background:transparent;border:0;color:var(--fail);font:inherit;font-size:13px;padding:2px 0;cursor:pointer}
 .sp-wtabs{display:flex;border-bottom:1px solid var(--line);gap:4px;margin-top:6px}
 .sp-wtabs button{flex:1;background:transparent;border:0;border-bottom:2px solid transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:700;padding:10px 6px;cursor:pointer;margin-bottom:-1px}
 .sp-wtabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
@@ -1634,7 +1639,7 @@ window.BGM=(()=>{
     <div class="err" id="tErr"></div>
   </div>
   <button class="t-more" id="tMore" type="button" aria-label="咖啡宇宙：更多咖啡 App 與遊戲">咖啡宇宙</button>
-  <div class="t-foot">© 2026 Jim Lu　ver. 14.3</div>
+  <div class="t-foot">© 2026 Jim Lu　ver. 14.4</div>
 </div>
 <nav class="modes" aria-label="導覽"><div class="in">
   <button class="homebtn" id="homeBtn" type="button" hidden>‹ 主選單</button>
@@ -2735,7 +2740,7 @@ function simulate(method,p){
   const HEAT=method==='po';
   const pourTemp=t=>{let v=p.temp,hd=0;if(PL){for(let i=0;i<PL.length;i++)if(t>=PL[i].s&&t<PL[i].e){if(PT)v=PT[i];if(p.planHeight)hd=hOf(p,i).dT;break;}}return (HEAT?v-CAL.kettleCool*t:v)+hd;};
   // 乾粉是室溫：手沖時粉層從室溫開始，第一注的熱水要先把粉加熱（熱容量約水的 0.4 倍，見下面的 M）
-  let T=HEAT&&!OFF.hotdry?CAL.room:(PT?PT[0]:p.temp);
+  let T=HEAT&&!OFF.hotdry&&!OFF.heat?CAL.room:(PT?PT[0]:p.temp);
   function pour(t){
     if(method==='im') return t<10?W/10:0;
     if(SW&&!PL) return t<20?W/20:0;
@@ -3908,7 +3913,17 @@ const SPK='brewLab.split';
 let SPX={dripper:'orea',dose:12,temp:92,grind:null,bloom:40,gap:30,lock:true,plans:[[50,50,50,50],[40,60,50,50],[30,70,50,50]]};
 try{const o=JSON.parse(localStorage.getItem(SPK)||'null');if(o&&Array.isArray(o.plans)&&o.plans.length)SPX=Object.assign(SPX,o);}catch(e){}
 if(!DRIPPER[SPX.dripper])SPX.dripper=Object.keys(DRIPPER)[0];
-const spSave=()=>{try{localStorage.setItem(SPK,JSON.stringify(SPX));}catch(e){}};
+/* 實驗組：每組存一套條件和注水方案，可以切換、比較 */
+const SPCK=['dripper','dose','temp','grind','bloom','gap','lock','plans'];
+const spCfg=()=>JSON.parse(JSON.stringify(Object.fromEntries(SPCK.map(k=>[k,SPX[k]]))));
+const SP46={dripper:'v60',dose:20,temp:92,grind:900,bloom:45,gap:45,lock:true,plans:[[60,60,60,60,60],[50,70,60,60,60],[70,50,60,60,60]]};
+const SP46N='粕谷哲的 4:6 法：粉 20 g、水 300 g，每 45 秒注一次。前 40%（120 g）分兩注決定酸甜：A 60/60 標準、B 50/70 偏甜、C 70/50 偏酸；後 60% 分三注、各 60 g。每一注換一個杯子接，共 5 杯。';
+const spGrp=()=>(SPX.groups||[]).find(g=>g.id===SPX.active);
+const spSave=()=>{const g=spGrp();if(g)g.cfg=spCfg();try{localStorage.setItem(SPK,JSON.stringify(SPX));}catch(e){}};
+if(!Array.isArray(SPX.groups)||!SPX.groups.length){
+  SPX.groups=[{id:'g1',name:'實驗組 1',note:'第 1 注和第 2 注的分配：50/50、40/60、30/70，後面兩注固定。',cfg:spCfg()},{id:'g2',name:'實驗組 2：4:6 法',note:SP46N,cfg:JSON.parse(JSON.stringify(SP46))}];
+  SPX.active='g2';Object.assign(SPX,JSON.parse(JSON.stringify(SP46)));spSave();}
+let spArm=null;
 const spE=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SPC=['var(--accent)','var(--you)','var(--want)','var(--fail)'],SPN=['A','B','C','D'];
 const spGrind=()=>SPX.grind==null?P.grind:SPX.grind;
@@ -3943,7 +3958,10 @@ const spPad=(a,b,f)=>{const d=(b-a)*f||.1;return [a-d,b+d];};
 const spSg=(d,dp)=>(d>0?'+':'−')+Math.abs(d).toFixed(dp);
 function spSetHTML(){const b=curBean(),g=curGrinder(),st=g&&g.um?g.um:25;
   const stp=(k,lab,val)=>'<div class="sp-f"><span class="label">'+lab+'</span><div class="dz-st sm"><button type="button" data-sk="'+k+':-1" aria-label="'+lab+'減少">−</button><b>'+val+'</b><button type="button" data-sk="'+k+':1" aria-label="'+lab+'增加">＋</button></div></div>';
-  return '<h2>實驗條件</h2><div class="sp-fs"><div class="sp-f"><label class="label" for="spDrip">濾杯</label><select id="spDrip">'+Object.keys(DRIPPER).map(k=>'<option value="'+k+'"'+(k===SPX.dripper?' selected':'')+'>'+spE(DRIPPER[k].name)+'</option>').join('')+'</select></div>'+
+  const G=spGrp();
+  const gb='<div class="sp-grps"><div class="pj-chips" role="group" aria-label="實驗組">'+SPX.groups.map(g=>'<button type="button" data-sg="'+g.id+'" aria-pressed="'+(g.id===SPX.active)+'">'+spE(g.name)+'</button>').join('')+'<button type="button" data-sgnew="">＋ 新實驗組</button></div>'+
+    (G?'<label class="label sp-gn">這一組的名稱<input id="spGName" value="'+spE(G.name)+'" maxlength="30"></label>'+(G.note?'<p class="sp-gnote">'+spE(G.note)+'</p>':'')+(SPX.groups.length>1?'<button type="button" class="sp-gdel" data-sgdel="">刪除這一組</button>':''):'')+'</div>';
+  return gb+'<h2>實驗條件</h2><div class="sp-fs"><div class="sp-f"><label class="label" for="spDrip">濾杯</label><select id="spDrip">'+Object.keys(DRIPPER).map(k=>'<option value="'+k+'"'+(k===SPX.dripper?' selected':'')+'>'+spE(DRIPPER[k].name)+'</option>').join('')+'</select></div>'+
    stp('dose','粉量',SPX.dose+' g')+stp('temp','水溫',SPX.temp+' °C')+stp('grind','研磨',spGrind()+' μm'+(g&&g.um?'（'+Math.round(spGrind()/st)+' 格）':''))+stp('bloom','第一注後等',SPX.bloom+' 秒')+stp('gap','之後每注間隔',SPX.gap+' 秒')+'</div>'+
    '<p class="label">豆子、磨豆機、濾紙沿用模擬器目前的設定：'+spE(b?b.name:ROASTN[P.roast-1])+'・'+spE(g?g.name:'未指定磨豆機')+'。</p>'+
    '<h2 class="sp-h2">注水方案</h2><p class="label">每一注換一個杯子接。按 ＋／− 每次改 5 ml。</p>'+
@@ -3978,7 +3996,7 @@ const SPF=[['noclump','悶蒸留下的乾結塊','粉還在排氣時，吸不下
  ['nowaste','悶蒸流走的水','吸不下的水直接流進杯裡，幾乎沒萃取，等於少了這些水可以用。'],
  ['grad','粉裡的水變濃','水少的時候，泡在粉裡的那一點水很快就濃了，溶出變慢。第 1 注越少，悶蒸越吃虧。'],
  ['flow','水位高流得快','一次注越多，水位越高、往下流得越快，水和粉相處的時間變短。'],
- ['heat','粉層溫度','水量少時粉層降溫比較快，溶出變慢。'],
+ ['heat','粉層溫度','熱水要先把室溫的粉加熱，第 1 注的水越少，粉層越冷、溶得越慢；之後粉層也會慢慢散熱。關掉這一項，等於粉層一直保持在水溫。'],
  ['ag','注水的攪動','倒水時會翻動粉層，溶出變快。'],
  ['dist','粉被推上杯壁','一大注會把粉推到杯壁高處，水位降下後就泡不到水。'],
  ['byp','邊緣繞流','水位越高，越多水從濾杯邊緣繞過粉層。'],
@@ -4145,6 +4163,10 @@ $('splitView').addEventListener('click',e=>{const b=e.target.closest('button');i
     const cur=k==='grind'?spGrind():SPX[k];SPX[k]=Math.max(R[1],Math.min(R[2],cur+(+d)*R[0]));}
   else if(b.dataset.pm){const [pi,k,d]=b.dataset.pm.split(':').map(Number),pl=SPX.plans[pi],nv=pl[k]+d;if(nv<10||nv>200)return;
     if(SPX.lock){const j=k<pl.length-1?k+1:k-1;if(pl[j]-d<10)return;pl[j]-=d;}pl[k]=nv;}
+  else if(b.dataset.sg){if(b.dataset.sg!==SPX.active){spSave();const g=SPX.groups.find(x=>x.id===b.dataset.sg);if(g){SPX.active=g.id;Object.assign(SPX,JSON.parse(JSON.stringify(g.cfg)));}}}
+  else if(b.dataset.sgnew!==undefined){spSave();const id='g'+Date.now().toString(36);SPX.groups.push({id,name:'實驗組 '+(SPX.groups.length+1),note:'',cfg:spCfg()});SPX.active=id;}
+  else if(b.dataset.sgdel!==undefined){if(spArm!==SPX.active){spArm=SPX.active;b.textContent='再按一次確認刪除';setTimeout(()=>{spArm=null;},3000);return;}
+    SPX.groups=SPX.groups.filter(g=>g.id!==SPX.active);const g=SPX.groups[0];SPX.active=g.id;Object.assign(SPX,JSON.parse(JSON.stringify(g.cfg)));spArm=null;}
   else if(b.dataset.wt){SPX.wt=+b.dataset.wt;}
   else if(b.dataset.cmp){SPX.cmp=+b.dataset.cmp;}
   else if(b.dataset.rz){SPX.rz=+b.dataset.rz;}
@@ -4153,7 +4175,7 @@ $('splitView').addEventListener('click',e=>{const b=e.target.closest('button');i
     else if(a==='sim'){const W=pl.reduce((x,y)=>x+y,0);applyParams({pattern:'pulse',dripper:SPX.dripper,dose:SPX.dose,ratio:W/SPX.dose,temp:SPX.temp,grind:spGrind(),plan:pl.slice(),planT:spStarts(pl),planD:pl.map(()=>null),planTemp:null});run();t=tMax;$('scrub').value=t;draw();window.appShow('sim',true);scrollTo(0,0);return;}}
   else return;
   spSave();spRender();});
-$('splitView').addEventListener('change',e=>{if(e.target.id==='spDrip')SPX.dripper=e.target.value;else if(e.target.id==='spLock')SPX.lock=e.target.checked;else return;spSave();spRender();});
+$('splitView').addEventListener('change',e=>{if(e.target.id==='spGName'){const g=spGrp();if(g)g.name=e.target.value.trim()||g.name;}else if(e.target.id==='spDrip')SPX.dripper=e.target.value;else if(e.target.id==='spLock')SPX.lock=e.target.checked;else return;spSave();spRender();});
 /* ===== 實驗專案：一個專案只測一個變因，其他條件固定；資料用「保存的結果」 ===== */
 const PJK='brewLab.projects';
 let PJ=[];try{PJ=JSON.parse(localStorage.getItem(PJK)||'[]')||[];}catch(e){PJ=[];}
@@ -4316,7 +4338,7 @@ const jHM=ts=>{const d=new Date(ts);return String(d.getHours()).padStart(2,'0')+
 const jR3=x=>x==null?null:Math.round(x*1000)/1000;
 function jSnap(kind,arg){
   if(kind==='split'){const b=curBean(),g=curGrinder(),R=SPX.plans.map(spCalc);
-    return {title:'切杯 '+R.map(r=>r.plan.join('/')).join(' vs '),
+    return {title:((spGrp()||{}).name||'切杯')+'　'+R.map(r=>r.plan.join('/')).join(' vs '),
       snap:{cfg:JSON.parse(JSON.stringify(SPX)),grindUm:spGrind(),drip:DRIPPER[SPX.dripper]?DRIPPER[SPX.dripper].name:SPX.dripper,bean:b?b.name:ROASTN[P.roast-1],grinder:g?g.name:'',
         plans:R.map(r=>({plan:r.plan.slice(),cups:r.cups.map(c=>({ml:c.ml,V:jR3(c.V),tds:jR3(c.tds),eyc:jR3(c.eyc)})),V:jR3(r.V),tds:jR3(r.tds),ey:jR3(r.ey),score:r.score}))},
       real:{plans:R.map(r=>r.cups.map(()=>({tds:null,w:null})))}};}
