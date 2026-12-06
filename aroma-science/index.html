@@ -139,7 +139,12 @@ textarea{width:100%;min-height:80px;border:1px solid var(--line);border-radius:1
 .atoms b{display:block;font:900 22px/1.1 var(--serif)}.atoms em{font-style:normal;font-size:12px;display:block}
 .atoms span{font-size:10.5px;color:var(--muted);line-height:1.35;display:block;margin-top:2px}
 .bad{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.bad div{border:1.5px dashed var(--red);border-radius:10px;text-align:center;padding:6px 2px;background:#FBF0EC;position:relative}
+.bad button{border:1.5px dashed var(--red);border-radius:10px;text-align:center;padding:6px 2px;background:#FBF0EC;position:relative;font:inherit;color:inherit}
+.bad button.on{border-style:solid;background:#F3D9D1;box-shadow:0 0 0 2px rgba(168,69,47,.18)}
+.baddet{margin-top:10px;border:1px solid #E7C9C0;border-radius:14px;padding:12px;background:#FFFCFA;animation:up .2s}
+.baddet .bt{font-size:15px;color:var(--red)}
+.baddet .bk{font:700 12px var(--sans);letter-spacing:.1em;color:var(--muted);margin:10px 0 2px}
+.baddet p{margin:0;font-size:14px}
 .bad b{display:block;font-size:12px;color:var(--red);white-space:nowrap}.bad span{font-size:10.5px;color:var(--muted);line-height:1.35;display:block}
 .vs{border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:13px;background:#fff}
 .vsh,.vsr{display:grid;grid-template-columns:64px 1fr 1fr}
@@ -221,7 +226,7 @@ textarea{width:100%;min-height:80px;border:1px solid var(--line);border-radius:1
   <!-- 測驗 -->
   <section class="page" id="p-quiz"></section>
 
-  <div style="text-align:center;font-size:11px;line-height:1.4;letter-spacing:.08em;opacity:.6;padding:14px 12px">Made by <b>Jim Lu</b>・v1.8</div>
+  <div style="text-align:center;font-size:11px;line-height:1.4;letter-spacing:.08em;opacity:.6;padding:14px 12px">Made by <b>Jim Lu</b>・v1.9</div>
 </div>
 
 <nav class="tabs">
@@ -460,8 +465,9 @@ const VIZ={
  <div data-poltxt style="font-size:13.5px"></div>
 
  <h5 class="vh">⑥ 不能太愛反應</h5>
- <div class="bad">${[["O–O","過氧化合物"],["O–O–O","臭氧化合物"],["N=N","重氮化合物"],["N=C=O","異氰酸酯"],["N=C=S","硫氰酸酯類"]].map(a=>`<div><b>${a[0]}</b><span>${a[1]}</span></div>`).join("")}</div>
- <div class="lbl" style="margin-top:6px">這些結構很容易和別的東西反應，還沒飄到鼻子就變成別的物質，所以不適合當香料。</div>
+ <div class="bad">${[["O–O","過氧化合物"],["O–O–O","臭氧化合物"],["N=N","重氮化合物"],["N=C=O","異氰酸酯"],["N=C=S","硫氰酸酯類"]].map((a,i)=>`<button data-bi="${i}"><b>${a[0]}</b><span>${a[1]}</span></button>`).join("")}</div>
+ <div class="lbl" style="margin-top:6px">這些結構很容易和別的東西反應，還沒飄到鼻子就變成別的物質，所以不適合當香料。<b>點上面的卡片看為什麼。</b></div>
+ <div data-baddet></div>
 
  <h5 class="vh">⑦ 同一個香氣，放在不同食物裡強度不同</h5>
  <div class="seg" data-mx><button data-m="0" class="on">水、酒精</button><button data-m="1">油脂多的食物</button></div>
@@ -526,6 +532,39 @@ const VIZ={
     q("[data-mxsvg]").innerHTML=s;
     q("[data-mxtxt]").innerHTML=mx?"<b>油脂多：</b>香氣分子愛油，會被油脂「留住」，慢慢才放出來，所以強度低、拉得長，只隱約聞到淡香。<br><span class='lbl'>延伸到咖啡（我的補充）：加了全脂牛奶的拿鐵香氣變得柔和；法壓、義式的油脂多，香氣也比較圓潤持久。</span>":"<b>水、酒精：</b>和香氣分子結合力小，香氣一下子衝出來，第一印象很鮮明，但散得也快。<br><span class='lbl'>延伸到咖啡（我的補充）：濾紙手沖的咖啡油脂少，剛沖好時香氣最直接、最亮。</span>";
     qa("[data-mx] button").forEach(b=>b.classList.toggle("on",+b.dataset.m===mx))};
+  // ⑥ 反應性：點卡片看原因
+  const AT={R:"#B9A48A",C:"#4A2E1C",O:"#C8473A",N:"#3F6E8C",S:"#C8A24A",H:"#FFFFFF"};
+  const mol=(atoms,bonds,weak)=>{let s="";bonds.forEach(([a,b,o],k)=>{const A=atoms[a],B=atoms[b],dx=B[1]-A[1],dy=B[2]-A[2],L=Math.hypot(dx,dy),nx=-dy/L*3.2,ny=dx/L*3.2,w=weak.includes(k);
+      const ln=(ox,oy)=>`<line x1="${A[1]+ox}" y1="${A[2]+oy}" x2="${B[1]+ox}" y2="${B[2]+oy}" stroke="${w?"#A8452F":"#2A211B"}" stroke-width="${w?2.6:1.8}" ${w?'stroke-dasharray="4 3"':""}/>`;
+      s+=o===1?ln(0,0):o===2?ln(nx,ny)+ln(-nx,-ny):ln(0,0)+ln(nx*1.6,ny*1.6)+ln(-nx*1.6,-ny*1.6)});
+    atoms.forEach(([t,x,y,ch])=>{s+=`<circle cx="${x}" cy="${y}" r="13" fill="${AT[t]||"#ddd"}" stroke="#2A211B" stroke-width="1"/><text x="${x}" y="${y+4.5}" font-size="12" font-weight="700" text-anchor="middle" fill="${t==="R"||t==="S"||t==="H"?"#2A211B":"#fff"}">${t}</text>`;if(ch)s+=`<text x="${x+11}" y="${y-9}" font-size="11" font-weight="700" fill="#A8452F">${ch}</text>`});return s};
+  const BAD=[
+   {t:"過氧化合物（–O–O–）",svg:mol([["R",40,50],["O",100,50],["O",160,50],["R",220,50]],[[0,1,1],[1,2,1],[2,3,1]],[1]),
+    why:"兩個氧原子之間的單鍵特別弱。兩個氧都很「搶電子」，硬湊在一起互相排斥，一點熱、光就會斷開，變成兩個帶著落單電子的<b>自由基</b>。自由基會去搶別的分子的氫原子，引發一連串連鎖反應。",
+    bars:[["O–O",146],["C–C",346],["C–O",358],["C–H",413]],
+    life:"雙氧水（過氧化氫）能漂白、消毒，就是靠這個。食用油、咖啡豆的油脂氧化時，第一步也會生成過氧化物，接著斷裂成己醛等小分子，就是放久的<b>油耗味、紙板味</b>。"},
+   {t:"臭氧化合物（–O–O–O– 環）",svg:mol([["C",70,30],["O",130,18],["O",160,62],["C",110,88],["O",54,72]],[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,0,1]],[1])+`<text x="190" y="56" font-size="10.5" fill="#7A6C60">臭氧（O₃）接到雙鍵上</text><text x="190" y="72" font-size="10.5" fill="#7A6C60">形成的五角環</text>`,
+    why:"臭氧（O₃）本身就是很強的氧化劑，碰到碳碳雙鍵會直接加上去，形成含有弱 O–O 鍵的環。這種環比過氧化物更不穩定，很快就會裂開，把原本的分子切成兩段醛或酮，有些甚至會爆炸性分解。",
+    life:"臭氧殺菌、除臭機的原理，就是讓臭氧去「拆」氣味分子的雙鍵。香料分子很多帶雙鍵（見「雙鍵」分頁），碰到臭氧就被拆掉、香氣改變。"},
+   {t:"重氮化合物（C=N=N）",svg:mol([["R",30,50],["C",80,50],["N",135,50,"+"],["N",190,50,"−"]],[[0,1,1],[1,2,2],[2,3,2]],[1])+`<text x="218" y="46" font-size="11" fill="#2A211B">→</text><g transform="translate(130 0)">${mol([["N",130,50],["N",182,50]],[[0,1,3]],[])}</g>`,
+    why:"氮氣（N≡N）是自然界最穩定的分子之一，兩個氮之間是三鍵，非常牢。重氮化合物身上剛好掛著兩個氮，只要一點點能量，分子就會「吐出」一顆氮氣，留下一個非常活潑、急著找東西反應的碎片。",
+    life:"安全氣囊瞬間充氣，就是利用含氮化合物迅速分解放出氮氣（用的是疊氮化物，原理相近）。分子越想變成穩定的東西，就越不穩定。"},
+   {t:"異氰酸酯（–N=C=O）",svg:mol([["R",30,50],["N",85,50],["C",140,50,"δ+"],["O",195,50]],[[0,1,1],[1,2,2],[2,3,2]],[])+`<path d="M140 92 L140 70" stroke="#3F6E8C" stroke-width="1.6"/><path d="M135 76 L140 68 L145 76" fill="none" stroke="#3F6E8C" stroke-width="1.6"/><text x="150" y="96" font-size="10.5" fill="#3F6E8C">水、醇、胺來攻擊</text>`,
+    why:"中間的碳被兩邊的氮、氧用雙鍵拉住，電子都被拉走，碳變得很「缺電子」（δ+）。水、酒精、胺這類帶有多餘電子的分子一靠近，就會攻擊這個碳。碰到水甚至會分解並放出二氧化碳。",
+    life:"PU 泡棉（聚氨酯）就是利用異氰酸酯很愛和醇反應的特性做出來的，發泡時的氣泡就是它遇水放出的二氧化碳。對人體也有強烈刺激性。"},
+   {t:"硫氰酸酯類（–N=C=S）",svg:mol([["R",30,50],["N",85,50],["C",140,50,"δ+"],["S",195,50]],[[0,1,1],[1,2,2],[2,3,2]],[]),
+    why:"結構和異氰酸酯很像，只是把氧換成硫，中間的碳一樣缺電子，容易被別的分子攻擊。",
+    life:"最好的例子是<b>山葵、芥末</b>的嗆辣：那是異硫氰酸烯丙酯（–N=C=S），磨碎時由酵素（水解酶）把前驅物切開才生成。它會直接和鼻腔、舌頭上的痛覺受體「反應」，所以嗆；也因為太會反應，磨好的山葵 15～20 分鐘就不嗆了。這正說明了為什麼反應性高的分子不適合當穩定的香料。"}
+  ];
+  let bi=-1;const drawB=()=>{qa(".bad button").forEach((b,i)=>b.classList.toggle("on",i===bi));
+    if(bi<0){q("[data-baddet]").innerHTML="";return}const d=BAD[bi];
+    q("[data-baddet]").innerHTML=`<div class="baddet"><b class="bt">${d.t}</b><svg class="ch" viewBox="0 0 340 104">${d.svg}</svg>
+      <div class="bk">為什麼容易反應</div><p>${d.why}</p>
+      ${d.bars?`<div class="bars">${d.bars.map(([n,v])=>`<div class="b" style="grid-template-columns:56px 1fr 74px"><span>${n}</span><span class="t"><i style="width:${v/4.2}%;background:${n==="O–O"?"#A8452F":"#B9A48A"}"></i></span><span class="v">${v} kJ/mol</span></div>`).join("")}<div class="lbl">鍵能：把鍵拆開需要的能量，越小越容易斷（近似值）</div></div>`:""}
+      <div class="bk">生活中的例子</div><p>${d.life}</p></div>`;
+    linkSafe()};
+  const linkSafe=()=>{const el=q("[data-baddet] .baddet");if(el)el.querySelectorAll("p").forEach(p=>p.innerHTML=linkG("<span>"+p.innerHTML+"</span>").replace(/^<span>|<\/span>$/g,""))};
+  qa(".bad button").forEach(b=>b.onclick=()=>{const i=+b.dataset.bi;bi=bi===i?-1:i;drawB()});
   q("[data-mx]").onclick=e=>{const b=e.target.closest("button");if(b){mx=+b.dataset.m;drawM()}};drawM();
  }],
  p24:[`<div class="concl"><div class="ct">白話結論</div>
