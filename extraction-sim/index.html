@@ -363,6 +363,7 @@ body.j-lock{overflow:hidden}
 .sp-wtabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
 .sp-q{margin:0;font-family:var(--f-display);font-size:16px;line-height:1.6}
 .sp-cmp{margin-bottom:4px}
+.sp-dd{display:block;font-size:10px;color:var(--muted)}.sp-dd.up{color:var(--accent)}
 .sp-fig{margin:0;display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:14px}
 .sp-fig figcaption{font-family:var(--f-display);font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
 .sp-fig figcaption b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-family:var(--f-body);font-size:13px}
@@ -1633,7 +1634,7 @@ window.BGM=(()=>{
     <div class="err" id="tErr"></div>
   </div>
   <button class="t-more" id="tMore" type="button" aria-label="咖啡宇宙：更多咖啡 App 與遊戲">咖啡宇宙</button>
-  <div class="t-foot">© 2026 Jim Lu　ver. 14.2</div>
+  <div class="t-foot">© 2026 Jim Lu　ver. 14.3</div>
 </div>
 <nav class="modes" aria-label="導覽"><div class="in">
   <button class="homebtn" id="homeBtn" type="button" hidden>‹ 主選單</button>
@@ -3921,7 +3922,7 @@ function spCalc(plan){const p=spP(plan),sim=simulate('po',p),T=spStarts(plan),cu
     cups.push({ml,V,tds:V>1?tot/V*100:null,eyc:tot/sim.dose*100,mix:nv>0?D.map((v,i)=>CMP[i].vol?0:v/nv*100):null,ctds:s.cupV>1?ct/s.cupV*100:null,cey:ct/sim.dose*100,from:T[k],to:k<plan.length-1?T[k+1]:sim.end,bt:wr.length?wr.reduce((x,r)=>x+r.T,0)/wr.length:null});
     pm=s.cupM.slice();pv=s.cupV;});
   const tot=pm.reduce((a,b)=>a+b,0);let taste=null,score=null;
-  try{if(pv>5&&tot>0){const pf=cupProfile({tds:tot/pv*100,c:pm.map(x=>x/pv*1000),share:pm.map(x=>x/tot),oil:oilOf('po',p,sim)});taste=[['甜',pf.sweet],['酸',pf.acid],['苦',pf.bitter],['澀',pf.astr],['醇厚',pf.body]];
+  try{if(pv>5&&tot>0){const pf=cupProfile({tds:tot/pv*100,c:pm.map(x=>x/pv*1000),share:pm.map(x=>x/tot),oil:oilOf('po',p,sim)});taste=[['酸',pf.acid],['甜',pf.sweet],['果香',pf.fruity],['醇厚',pf.body],['烘焙香',pf.roasty],['苦',pf.bitter],['澀',pf.astr]];
     const c=cupOf(pm,pv,sim.dose,sim.S0);if(c)score=Math.round(brewScore(c,styleFor(effRoast())).total);}}catch(e){}
   const ts=sim.rec.filter((r,i)=>i%2===0).map(r=>({t:r.t,v:r.Vb,d:r.drive,ch:r.ch||0,cl:r.cl||0}));
   return {plan,cups,tds:pv>1?tot/pv*100:null,ey:tot/sim.dose*100,V:pv,end:sim.end,taste,score,W:plan.reduce((a,b)=>a+b,0),ts,chanV:ts.length?ts[ts.length-1].ch:0,T0:T};}
@@ -4052,6 +4053,21 @@ function spWhyHTML(R){const A=R[0],c=A.cups,n=c.length,TOT=CMP.reduce((a,x)=>a+x
     const d=pts.slice(1).map(p=>p.k+'（'+p.r.plan.join('/')+'）'+(p.x>=pts[0].x?'多':'少')+' '+Math.abs(p.x-pts[0].x).toFixed(1)+'%').join('；');
     F2('總水量一樣，為什麼合杯位置會動',s+'</svg>',
       '點都落在同一條斜線上。粉和水都一樣，杯量也差不多（約 '+Vm.toFixed(0)+' ml），所以濃度只跟「帶出多少咖啡」有關，帶得多就沿著斜線往右上走。改分配，改的就是帶出多少。和方案 A 比：'+d+'。為什麼帶出的不一樣，下面把模型裡的機制一個一個拆開來看。');}}
+  /* 三杯的風味雷達圖 */
+  if(R.every(r=>r.taste)){const AX=R[0].taste.map(x=>x[0]),N=AX.length,V=R.map(r=>r.taste.map(x=>x[1]/2)),all=[].concat(...V);
+   const zoom=SPX.rz!==0,lo=zoom?Math.max(0,Math.floor((Math.min(...all)-.2)*10)/10):0,hi=zoom?Math.min(5,Math.ceil((Math.max(...all)+.1)*10)/10):5;
+   const H=300,cx=W/2,cy=150,Rr=104,ang=k=>-Math.PI/2+k*2*Math.PI/N,P=(k,v)=>{const f=Math.max(0,(v-lo)/(hi-lo)),a=ang(k);return [cx+Math.cos(a)*Rr*f,cy+Math.sin(a)*Rr*f];};
+   let s='<svg viewBox="0 0 '+W+' '+H+'" class="sp-dg" role="img" aria-label="'+R.length+' 個方案合杯的風味雷達圖">';
+   const rings=4;for(let i=1;i<=rings;i++){const v=lo+(hi-lo)*i/rings;s+='<polygon points="'+AX.map((x,k)=>P(k,v).map(n=>n.toFixed(1)).join(',')).join(' ')+'" fill="none" stroke="var(--line)"/>';
+     s+=tx(cx+3,cy-Rr*i/rings+10,v.toFixed(1),'sp-ax');}
+   AX.forEach((n,k)=>{const e=P(k,hi),a=ang(k),lx=cx+Math.cos(a)*(Rr+16),ly=cy+Math.sin(a)*(Rr+16)+4;s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+e[0].toFixed(1)+'" y2="'+e[1].toFixed(1)+'" stroke="var(--line)"/>'+tx(lx,ly,n,'sp-dt',Math.abs(Math.cos(a))<.2?'middle':Math.cos(a)>0?'start':'end');});
+   V.forEach((vs,i)=>{const pts=vs.map((v,k)=>P(k,v));s+='<polygon points="'+pts.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ')+'" fill="'+SPC[i%4]+'" fill-opacity=".13" stroke="'+SPC[i%4]+'" stroke-width="2"/>'+pts.map(p=>'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="2.6" fill="'+SPC[i%4]+'"/>').join('');});
+   const lw=(W-4)/R.length;s+=R.map((r,i)=>rc(4+i*lw,H-12,10,4,SPC[i%4])+tx(4+i*lw+14,H-8,SPN[i]+' '+r.plan.join('/'),'sp-ax')).join('')+'</svg>';
+   const tog='<div class="pj-chips sp-cmp"><button type="button" data-rz="1" aria-pressed="'+zoom+'">放大差異</button><button type="button" data-rz="0" aria-pressed="'+(!zoom)+'">完整 0–5 分</button></div>';
+   const tb='<div class="sp-tw"><table class="sp-t"><thead><tr><th></th>'+AX.map(n=>'<th>'+n+'</th>').join('')+'</tr></thead><tbody>'+V.map((vs,i)=>'<tr><td><b style="color:'+SPC[i%4]+'">'+SPN[i]+'</b></td>'+vs.map((v,k)=>{const d=i?v-V[0][k]:0;return '<td>'+v.toFixed(1)+(i&&Math.abs(d)>=.05?'<small class="sp-dd'+(d>0?' up':'')+'">'+(d>0?'+':'−')+Math.abs(d).toFixed(1)+'</small>':'')+'</td>';}).join('')+'</tr>').join('')+'</tbody></table></div>';
+   const sum=R.slice(1).map((r,j)=>{const i=j+1,ds=AX.map((n,k)=>[n,V[i][k]-V[0][k]]).filter(x=>Math.abs(x[1])>=.1).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3);
+     return SPN[i]+' 比 A '+(ds.length?ds.map(([n,d])=>(d>0?'更':'比較不')+n.replace('烘焙香','有烘焙香').replace('果香','有果香')+'（'+(d>0?'+':'−')+Math.abs(d).toFixed(1)+'）').join('、'):'喝起來幾乎一樣');}).join('；');
+   F2('喝起來差在哪',tog+s+tb,'把每個方案全部倒在一起的那杯，依模型的口感分數（滿分 5）疊成雷達圖。'+sum+'。'+(zoom?'「放大差異」把圖的中心從 '+lo.toFixed(1)+' 分開始畫，差異看得比較清楚，但形狀會被放大；要看實際大小請切到「完整 0–5 分」。':'')+'差不到 0.1 分的地方，喝起來大概分不出來。');}
   /* 因素拆解：把模型裡的機制一個一個關掉，看方案間的差距少了多少 */
   {const AB=spAbl(R.map(r=>r.plan)),others=R.map((r,i)=>i).filter(i=>i>0);
    let ci=SPX.cmp!=null&&others.includes(SPX.cmp)?SPX.cmp:others.reduce((a,i)=>Math.abs(AB[i].full-AB[0].full)>Math.abs(AB[a].full-AB[0].full)?i:a,others[0]);
@@ -4131,6 +4147,7 @@ $('splitView').addEventListener('click',e=>{const b=e.target.closest('button');i
     if(SPX.lock){const j=k<pl.length-1?k+1:k-1;if(pl[j]-d<10)return;pl[j]-=d;}pl[k]=nv;}
   else if(b.dataset.wt){SPX.wt=+b.dataset.wt;}
   else if(b.dataset.cmp){SPX.cmp=+b.dataset.cmp;}
+  else if(b.dataset.rz){SPX.rz=+b.dataset.rz;}
   else if(b.dataset.pa){const [pi,a]=b.dataset.pa.split(':'),pl=SPX.plans[+pi];
     if(a==='add')pl.push(pl[pl.length-1]);else if(a==='cut')pl.pop();else if(a==='dup')SPX.plans.splice(+pi+1,0,pl.slice());else if(a==='del')SPX.plans.splice(+pi,1);
     else if(a==='sim'){const W=pl.reduce((x,y)=>x+y,0);applyParams({pattern:'pulse',dripper:SPX.dripper,dose:SPX.dose,ratio:W/SPX.dose,temp:SPX.temp,grind:spGrind(),plan:pl.slice(),planT:spStarts(pl),planD:pl.map(()=>null),planTemp:null});run();t=tMax;$('scrub').value=t;draw();window.appShow('sim',true);scrollTo(0,0);return;}}
