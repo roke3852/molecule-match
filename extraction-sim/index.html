@@ -357,9 +357,13 @@ body.j-lock{overflow:hidden}
 .sp-mix{display:flex;height:5px;border-radius:3px;overflow:hidden}
 .sp-sum{margin:0;font-size:14px;line-height:1.7}.sp-sum b{font-family:var(--f-mono);font-weight:500;font-size:16px}
 .sp-dl{margin:0;font-size:13px;color:var(--accent);line-height:1.6}
-.sp-why{display:flex;flex-direction:column;gap:10px}
-.sp-why p{margin:0;font-size:15px;line-height:1.75;max-width:38em}
-.sp-why p b{font-family:var(--f-display)}
+.sp-why{display:flex;flex-direction:column;gap:18px}
+.sp-fig{margin:0;display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.sp-fig figcaption{font-family:var(--f-display);font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
+.sp-fig figcaption b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-family:var(--f-body);font-size:13px}
+.sp-fig p{margin:0;font-size:14px;line-height:1.7;color:var(--muted);max-width:38em}
+.sp-dg{width:100%;max-width:520px;height:auto;align-self:center}
+.sp-dt{font-size:11px;fill:var(--ink)}.sp-di{font-size:10.5px;fill:#fff;font-weight:700}
 .sp-key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}
 .sp-key i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
 
@@ -1623,7 +1627,7 @@ window.BGM=(()=>{
     <div class="err" id="tErr"></div>
   </div>
   <button class="t-more" id="tMore" type="button" aria-label="咖啡宇宙：更多咖啡 App 與遊戲">咖啡宇宙</button>
-  <div class="t-foot">© 2026 Jim Lu　ver. 13.7</div>
+  <div class="t-foot">© 2026 Jim Lu　ver. 13.8</div>
 </div>
 <nav class="modes" aria-label="導覽"><div class="in">
   <button class="homebtn" id="homeBtn" type="button" hidden>‹ 主選單</button>
@@ -3905,7 +3909,8 @@ function spP(plan){const W=plan.reduce((a,b)=>a+b,0);
 function spCalc(plan){const p=spP(plan),sim=simulate('po',p),T=spStarts(plan),cups=[];let pm=CMP.map(()=>0),pv=0;
   plan.forEach((ml,k)=>{const s=at(sim,k<plan.length-1?T[k+1]:sim.end+1),D=s.cupM.map((v,i)=>Math.max(0,v-pm[i])),V=Math.max(0,s.cupV-pv),tot=D.reduce((a,b)=>a+b,0),ct=s.cupM.reduce((a,b)=>a+b,0);
     const nv=NONVOL.reduce((a,i)=>a+D[i],0);
-    cups.push({ml,V,tds:V>1?tot/V*100:null,eyc:tot/sim.dose*100,mix:nv>0?D.map((v,i)=>CMP[i].vol?0:v/nv*100):null,ctds:s.cupV>1?ct/s.cupV*100:null,cey:ct/sim.dose*100,from:T[k],to:k<plan.length-1?T[k+1]:sim.end});
+    const wr=sim.rec.filter(r=>r.t>=T[k]&&r.t<(k<plan.length-1?T[k+1]:sim.end));
+    cups.push({ml,V,tds:V>1?tot/V*100:null,eyc:tot/sim.dose*100,mix:nv>0?D.map((v,i)=>CMP[i].vol?0:v/nv*100):null,ctds:s.cupV>1?ct/s.cupV*100:null,cey:ct/sim.dose*100,from:T[k],to:k<plan.length-1?T[k+1]:sim.end,bt:wr.length?wr.reduce((x,r)=>x+r.T,0)/wr.length:null});
     pm=s.cupM.slice();pv=s.cupV;});
   const tot=pm.reduce((a,b)=>a+b,0);let taste=null,score=null;
   try{if(pv>5&&tot>0){const pf=cupProfile({tds:tot/pv*100,c:pm.map(x=>x/pv*1000),share:pm.map(x=>x/tot),oil:oilOf('po',p,sim)});taste=[['甜',pf.sweet],['酸',pf.acid],['苦',pf.bitter],['澀',pf.astr],['醇厚',pf.body]];
@@ -3959,16 +3964,62 @@ function spOutHTML(){const R=SPX.plans.map(spCalc),A=R[0];
   h+=spWhyHTML(R);
   h+='<div class="sp-key">'+NONVOL.map(j=>'<span><i style="background:var(--'+CMP[j].id+')"></i>'+CMP[j].name+'</span>').join('')+'<span class="label">（每杯下方的色條：這一杯裡各類物質的比例）</span></div>';
   return h;}
-function spWhyHTML(R){const A=R[0],c=A.cups,n=c.length,f=c[0],l=c[n-1],ai=CMP.findIndex(x=>x.id==='acid'),bi=CMP.findIndex(x=>x.id==='bitter');
-  let a=-1,b=-1;for(let i=1;i<n&&a<0;i++)for(let j=n-1;j>i;j--)if(c[i].ml===c[j].ml&&c[i].tds!=null&&c[j].tds!=null){a=i;b=j;break;}
-  const P2=R.find((r,i)=>i>0&&r.cups.length>1&&r.cups[0].ml<A.cups[0].ml&&r.W===A.W),pi=P2?R.indexOf(P2):-1;
-  let h='<h3 class="sp-h3">為什麼注一樣多的水，每杯結果不一樣</h3>'+
-   '<div class="sp-why"><p><b>第一杯：乾粉先把水吸走。</b>咖啡粉大約會吸住自己重量兩倍的水。方案 A 第 1 注 '+f.ml+' ml，只流出 '+f.V.toFixed(0)+' ml，其餘 '+(f.ml-f.V).toFixed(0)+' ml 留在粉裡。流出來的量少，粉表面最容易溶出的東西又全在這裡，所以這杯最濃'+(f.tds!=null?'（'+f.tds.toFixed(2)+'%）':'')+'。</p>'+
-   (a>0?'<p><b>後面的杯子：水量一樣，粉裡剩的不一樣。</b>第 '+(a+1)+' 杯和第 '+(b+1)+' 杯都注 '+c[a].ml+' ml，也都流出差不多的量（'+c[a].V.toFixed(0)+' 和 '+c[b].V.toFixed(0)+' ml），濃度卻是 '+c[a].tds.toFixed(2)+'% 和 '+c[b].tds.toFixed(2)+'%。水溶出東西的速度，取決於粉裡還剩多少可以溶。前面的水已經帶走大半，後面同樣的水能帶走的就少。</p>':'')+
-   (f.mix&&l.mix&&ai>=0&&bi>=0?'<p><b>每一類物質溶出的快慢不同。</b>有機酸和咖啡因溶得快，集中在前段；苦味大分子溶得慢，越後面佔比越高。方案 A 的有機酸在第 1 杯佔 '+f.mix[ai].toFixed(0)+'%，到最後一杯剩 '+l.mix[ai].toFixed(0)+'%；苦味大分子從 '+f.mix[bi].toFixed(0)+'% 升到 '+l.mix[bi].toFixed(0)+'%。所以每杯不只濃淡不同，味道的組成也不同。</p>':'')+
-   '<p><b>每一杯都混著上一注留下的濃液。</b>下一注開始時，上一注的水還沒流完，粉床裡留著泡得比較久、比較濃的液體，會被新的水推出來，算進下一杯。</p>';
-  if(P2){const q=P2.cups;h+='<p><b>所以改變分配，結果會跟著變。</b>方案 '+SPN[pi]+' 把第 1 注減到 '+q[0].ml+' ml：第 1 杯只流出 '+q[0].V.toFixed(0)+' ml，萃取貢獻從 '+f.eyc.toFixed(1)+'% 變成 '+q[0].eyc.toFixed(1)+'%；沒帶走的留在粉裡，被比較大的第 2 注沖出來，第 2 杯的貢獻從 '+c[1].eyc.toFixed(1)+'% 變成 '+q[1].eyc.toFixed(1)+'%。總水量相同，合杯萃取率 '+A.ey.toFixed(1)+'% 對 '+P2.ey.toFixed(1)+'%，差在水是在粉還很「滿」的時候多給，還是少給。</p>';}
-  return h+'<p class="label">以上數字來自這一頁的模型計算，會跟著你上面的設定即時更新。</p></div>';}
+function spWhyHTML(R){const A=R[0],c=A.cups,n=c.length,TOT=CMP.reduce((a,x)=>a+x.avail,0)*100,W=340;
+  const tx=(x,y,t,cl,an)=>'<text x="'+(+x).toFixed(1)+'" y="'+(+y).toFixed(1)+'" class="'+(cl||'sp-dt')+'"'+(an?' text-anchor="'+an+'"':'')+'>'+t+'</text>';
+  const rc=(x,y,w,h,f,ex)=>'<rect x="'+(+x).toFixed(1)+'" y="'+(+y).toFixed(1)+'" width="'+Math.max(0,w).toFixed(1)+'" height="'+Math.max(0,h).toFixed(1)+'" fill="'+f+'"'+(ex||'')+'/>';
+  const GR='#6b4a32',fig=(no,t,svg,cap)=>'<figure class="sp-fig"><figcaption><b>'+no+'</b>'+t+'</figcaption>'+svg+'<p>'+cap+'</p></figure>';
+  const P2=R.find((r,i)=>i>0&&r.cups.length>1&&r.cups[0].ml!==A.cups[0].ml&&r.W===A.W),pi=P2?R.indexOf(P2):-1;
+  let h='<h3 class="sp-h3">為什麼注一樣多的水，每杯結果不一樣</h3><div class="sp-why">';
+  /* ① 乾粉吸水 */
+  {const mx=Math.max(...R.map(r=>r.cups[0].ml)),x0=58,bw=196,H=R.length*36+30;let s='<svg viewBox="0 0 '+W+' '+H+'" class="sp-dg" role="img" aria-label="各方案第 1 注被粉吸住與流出的水量">';
+    R.forEach((r,i)=>{const q=r.cups[0],y=6+i*36,wi=bw*q.ml/mx,wo=bw*Math.max(0,q.V)/mx;
+      s+=tx(0,y+17,SPN[i]+'　'+q.ml+' ml')+rc(x0,y+4,wi-wo,20,GR,' rx="2"')+rc(x0+wi-wo,y+4,wo,20,SPC[i%4],' rx="2"');
+      if(wi-wo>34)s+=tx(x0+(wi-wo)/2,y+18,'吸住 '+(q.ml-q.V).toFixed(0),'sp-di','middle');
+      if(wo>34)s+=tx(x0+wi-wo/2,y+18,'流出 '+q.V.toFixed(0),'sp-di','middle');else s+=tx(x0+wi+4,y+18,'流出 '+q.V.toFixed(0),'sp-dt');
+      s+=tx(W,y+18,q.tds==null?'':q.tds.toFixed(2)+'%','sp-dt','end');});
+    s+=rc(x0,H-18,10,10,GR)+tx(x0+14,H-9,'被粉吸住')+rc(x0+86,H-18,10,10,'var(--muted)')+tx(x0+100,H-9,'流到第 1 杯')+tx(W,H-9,'第 1 杯濃度','sp-ax','end');
+    h+=fig('①','乾粉先把水吸走',s+'</svg>','粉大約會吸住自己兩倍重的水。第 1 注被吸掉一大半，流出來的少，粉表面最好溶的東西又全在這裡，所以第 1 杯最濃。第 1 注越少，流出越少。');}
+  /* ② 粉裡剩下的 */
+  {const H=190,top=34,bot=H-30,sc=(bot-top)/TOT,cw=Math.min(52,(W-40)/n-14),gap=(W-40-cw*n)/Math.max(1,n);let s='<svg viewBox="0 0 '+W+' '+H+'" class="sp-dg" role="img" aria-label="每一杯之前粉裡還剩多少可溶物、這一杯帶走多少">';
+    s+=tx(0,10,'粉裡還能溶出的量（佔粉重 %）','sp-ax');
+    c.forEach((q,k)=>{const rem=TOT-(k?c[k-1].cey:0),x=40+gap/2+k*(cw+gap),hRem=rem*sc,hTk=q.eyc*sc;
+      s+=rc(x,bot-hRem,cw,hRem,GR,' rx="2"')+rc(x,bot-hRem,cw,hTk,'var(--accent)',' rx="2"');
+      s+=tx(x+cw/2,bot-hRem+Math.min(hTk,24)/2+4,hTk>13?q.eyc.toFixed(1):'','sp-di','middle')+tx(x+cw/2,bot-hRem-4,'剩 '+rem.toFixed(0),'sp-ax','middle')+tx(x+cw/2,bot+14,'第 '+(k+1)+' 杯','sp-dt','middle')+tx(x+cw/2,bot+26,q.ml+' ml','sp-ax','middle');});
+    s+='<line x1="36" y1="'+bot+'" x2="'+W+'" y2="'+bot+'" stroke="var(--line)"/>';
+    h+=fig('②','水一樣，粉裡剩的不一樣',s+'</svg>','整根是那一杯開始前粉裡還剩多少可以溶，上面亮色那段是這一杯帶走的。每注都只能從剩下的裡面拿，剩越少，同樣 '+c[n-1].ml+' ml 帶走越少。（方案 A）');}
+  /* ③ 每杯的組成 */
+  if(c.every(q=>q.mix)){const H=170,top=8,bot=H-34,cw=Math.min(52,(W-20)/n-16),gap=(W-cw*n)/n,ai=CMP.findIndex(x=>x.id==='acid'),bi=CMP.findIndex(x=>x.id==='bitter');let s='<svg viewBox="0 0 '+W+' '+H+'" class="sp-dg" role="img" aria-label="每一杯裡各類物質的比例">';
+    c.forEach((q,k)=>{const x=gap/2+k*(cw+gap);let y=top;NONVOL.forEach(j=>{const hh=(bot-top)*q.mix[j]/100;s+=rc(x,y,cw,hh,'var(--'+CMP[j].id+')');y+=hh;});
+      s+=tx(x+cw/2,bot+14,'第 '+(k+1)+' 杯','sp-dt','middle')+tx(x+cw/2,bot+28,'酸 '+q.mix[ai].toFixed(0)+'・苦 '+q.mix[bi].toFixed(0),'sp-ax','middle');});
+    h+=fig('③','先出來的和後出來的不一樣',s+'</svg>','有機酸、咖啡因溶得快，擠在前面幾杯；苦味大分子溶得慢，越後面比例越高。所以每杯不只濃淡不同，味道也不同。（色條依序是 '+NONVOL.map(j=>CMP[j].name).join('、')+'）');}
+  /* ④ 殘液推進下一杯 */
+  {const s='<svg viewBox="0 0 '+W+' 150" class="sp-dg" role="img" aria-label="新的一注把上一注留在粉層裡的濃液推出來">'+
+      '<path d="M40 22 L170 22 L118 112 L92 112 Z" fill="none" stroke="var(--muted)" stroke-width="1.5"/>'+
+      '<path d="M46 32 L164 32 L157 44 L53 44 Z" fill="#7fb4c8" fill-opacity=".55"/>'+
+      '<path d="M53 44 L157 44 L141 72 L69 72 Z" fill="#8a5a36"/>'+
+      '<path d="M69 72 L141 72 L118 112 L92 112 Z" fill="'+GR+'"/>'+
+      '<path d="M105 4 L105 28" stroke="#7fb4c8" stroke-width="3"/><path d="M99 22 L105 30 L111 22" fill="none" stroke="#7fb4c8" stroke-width="2"/>'+
+      '<path d="M105 114 L105 132" stroke="var(--accent)" stroke-width="3"/><path d="M99 126 L105 134 L111 126" fill="none" stroke="var(--accent)" stroke-width="2"/>'+
+      '<line x1="160" y1="38" x2="196" y2="38" stroke="var(--line)"/><line x1="148" y1="58" x2="196" y2="58" stroke="var(--line)"/><line x1="126" y1="96" x2="196" y2="96" stroke="var(--line)"/><line x1="112" y1="128" x2="196" y2="128" stroke="var(--line)"/>'+
+      tx(200,42,'新的一注（還很淡）')+tx(200,62,'上一注沒流完的濃液')+tx(200,100,'粉層')+tx(200,132,'流進這一杯')+'</svg>';
+    h+=fig('④','每一杯都混著上一注的濃液',s,'換杯的時候，上一注的水還在粉層裡沒流完。新的一注一倒下去，先把這層比較濃的液體推出來，所以每一杯都有一部分其實是上一注的。');}
+  /* ⑤ 改分配 */
+  if(P2){const q=P2.cups,m=Math.min(n,q.length),mx=Math.max(...c.slice(0,m).map(x=>x.eyc),...q.slice(0,m).map(x=>x.eyc)),H=180,top=40,bot=H-30,gw=(W-20)/m,bw=Math.min(24,gw/2-8);let s='<svg viewBox="0 0 '+W+' '+H+'" class="sp-dg" role="img" aria-label="兩種分配每杯的萃取貢獻">';
+    for(let k=0;k<m;k++){const x=10+k*gw+gw/2;[[c[k],SPC[0],-1],[q[k],SPC[pi%4],1]].forEach(([u,col,sd])=>{const hh=(bot-top)*u.eyc/mx,xx=sd<0?x-bw-2:x+2;s+=rc(xx,bot-hh,bw,hh,col,' rx="2"')+tx(xx+bw/2,bot-hh-4,u.eyc.toFixed(1),'sp-ax','middle');});
+      s+=tx(x,bot+14,'第 '+(k+1)+' 杯','sp-dt','middle');}
+    s+='<line x1="10" y1="'+bot+'" x2="'+(W-10)+'" y2="'+bot+'" stroke="var(--line)"/>'+rc(10,4,10,10,SPC[0])+tx(24,13,'A（'+A.plan.join('/')+'）')+rc(176,4,10,10,SPC[pi%4])+tx(190,13,SPN[pi]+'（'+P2.plan.join('/')+'）');
+    h+=fig('⑤','改變分配，萃取就換位置',s+'</svg>','每一杯帶走多少萃取（% 粉重）。方案 '+SPN[pi]+' 第 1 注少，第 1 杯少拿了 '+Math.abs(c[0].eyc-q[0].eyc).toFixed(1)+'%，留在粉裡被比較大的第 2 注沖出來。合杯萃取率 A '+A.ey.toFixed(1)+'%、'+SPN[pi]+' '+P2.ey.toFixed(1)+'%。');}
+  /* ⑥ 粉層溫度 */
+  if(c.every(q=>q.bt!=null)){const all=[].concat(...R.map(r=>r.cups.map(q=>q.bt))),lo=Math.floor(Math.min(...all)-.5),hi=Math.ceil(Math.max(...all)+.5),H=176,L=34,top=12,bot=H-46,gw=(W-L-10)/n,Y=v=>bot-(v-lo)/(hi-lo)*(bot-top);
+    let s='<svg viewBox="0 0 '+W+' '+H+'" class="sp-dg" role="img" aria-label="每一杯期間粉層的平均溫度">';
+    [lo,(lo+hi)/2,hi].forEach(v=>{s+='<line x1="'+L+'" y1="'+Y(v)+'" x2="'+(W-10)+'" y2="'+Y(v)+'" stroke="var(--line)" stroke-dasharray="2 3"/>'+tx(L-4,Y(v)+4,v.toFixed(0)+'°','sp-ax','end');});
+    R.forEach((r,i)=>{const pts=r.cups.map((q,k)=>[L+gw*(k+.5),Y(q.bt)]);s+='<polyline points="'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'" fill="none" stroke="'+SPC[i%4]+'" stroke-width="1.8"/>'+pts.map(p=>'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3" fill="'+SPC[i%4]+'"/>').join('');});
+    c.forEach((q,k)=>{s+=tx(L+gw*(k+.5),bot+16,'第 '+(k+1)+' 杯','sp-dt','middle');});
+    s+=R.map((r,i)=>rc(L+i*72,H-10,10,4,SPC[i%4])+tx(L+i*72+14,H-6,'方案 '+SPN[i],'sp-ax')).join('');
+    const d0=Math.max(...R.map(r=>r.cups[0].bt))-Math.min(...R.map(r=>r.cups[0].bt)),dose=SPX.dose,mix=ml=>(ml*4.18*SPX.temp+dose*1.7*25)/(ml*4.18+dose*1.7);
+    const big=R.reduce((a,r)=>r.cups[0].ml>a.cups[0].ml?r:a,R[0]),sm=R.reduce((a,r)=>r.cups[0].ml<a.cups[0].ml?r:a,R[0]);
+    h+=fig('⑥','粉層溫度',s+'</svg>','每一杯期間粉層的平均溫度。在模型裡，第 1 杯各方案只差 '+d0.toFixed(1)+'°C，對結果影響很小，差別主要來自前面五點。<br>但模型把乾粉當成跟熱水一樣熱。實際上乾粉是室溫，會把第 1 注的水吸熱降溫：粗算 '+dose+' g 室溫的粉，第 1 注 '+big.cups[0].ml+' ml 約降到 '+mix(big.cups[0].ml).toFixed(0)+'°C，'+sm.cups[0].ml+' ml 約降到 '+mix(sm.cups[0].ml).toFixed(0)+'°C（還沒算濾杯吸熱）。所以第 1 注越少，悶蒸越冷，前段萃取會更慢，這部分要靠實測確認。');}
+  return h+'<p class="label">圖裡的數字來自這一頁的模型計算，會跟著上面的設定即時更新。</p></div>';}
 function spRender(){const a=$('spSet'),b=$('spOut');if(!a||!b)return;a.innerHTML=spSetHTML();try{b.innerHTML=spOutHTML();}catch(e){b.innerHTML='<p class="label">這組條件算不出來，調整一下注水量再試。</p>';}}
 window.splitRender=spRender;
 $('splitView').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
