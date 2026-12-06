@@ -323,18 +323,19 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .fgs-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 12px calc(16px + env(safe-area-inset-bottom,0px))}
 .fgs-body .grp{border:none;padding:4px 2px 10px;background:transparent}
 body.fgs-lock{overflow:hidden}
-.mtabs{display:flex;gap:6px;overflow-x:hidden;touch-action:pan-y;padding:4px 0 10px;scrollbar-width:none}
+.mtabs{display:grid;grid-template-columns:repeat(var(--c,8),max-content);gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .mtabs::-webkit-scrollbar{display:none}
-.mtabs button{flex:none;font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:5px 13px;cursor:pointer}
+.mtabs button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:5px 13px;cursor:pointer}
 .mtabs button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:700}
+.cnav{display:flex;justify-content:space-between;gap:10px;margin-top:12px}
+.cnav button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 16px;cursor:pointer}
+.cnav button:disabled{opacity:.3;cursor:default}
 .tnav{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:18px;line-height:1;cursor:pointer;padding:0}
 .tnav:disabled{opacity:.3;cursor:default}
-.fgs-tabbar{flex:none;display:flex;align-items:center;gap:6px;padding:0 10px 8px}
-.mtabbar{display:flex;align-items:center;gap:6px;padding:4px 0 10px}
-.fgs-tabbar .fgs-tabs,.mtabbar .mtabs{flex:1;min-width:0;padding:0}
-.fgs-tabs{flex:none;display:flex;gap:6px;overflow-x:hidden;touch-action:pan-y;padding:0 12px 8px;scrollbar-width:none}
+.fgs-tabbar{flex:none}
+.fgs-tabs{flex:none;display:grid;grid-template-columns:repeat(var(--c,8),max-content);gap:6px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .fgs-tabs::-webkit-scrollbar{display:none}
-.fgs-tabs button{flex:none;font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:5px 13px;cursor:pointer}
+.fgs-tabs button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:5px 13px;cursor:pointer}
 .fgs-tabs button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:700}
 .fgs-body .grp>.hb>h3{display:none}
 .fgs-body .grp>.hb{margin:0}
@@ -3014,13 +3015,11 @@ function renderGroups() {
     const panes = groups.map(g => { const d = document.createElement('div'); d.className = 'mpane'; g[0].before(d); g.forEach(k => d.append(k)); return d; });
     const bar = document.createElement('div'); bar.className = 'mtabs'; bar.setAttribute('role', 'tablist');
     let cur = 0;
-    const wrap = document.createElement('div'); wrap.className = 'mtabbar';
-    const mk = (t, d, lb) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tnav'; b.textContent = t; b.setAttribute('aria-label', lb); b.addEventListener('click', () => sel(Math.max(0, Math.min(panes.length - 1, cur + d)))); return b; };
-    const pv = mk('‹', -1, '上一個'), nx = mk('›', 1, '下一個');
+    const nav = cardNav(d => { const n = Math.max(0, Math.min(panes.length - 1, cur + d)); if (n !== cur) { sel(n); bar.scrollIntoView({ block: 'nearest' }); } });
     const sel = n => { cur = n; panes.forEach((d, i) => { d.hidden = i !== n; }); [...bar.children].forEach((b, i) => b.setAttribute('aria-selected', i === n));
-      if (bar.children[n]) bar.scrollTo({ left: bar.children[n].offsetLeft - 8, behavior: 'smooth' }); pv.disabled = n <= 0; nx.disabled = n >= panes.length - 1; };
+      if (bar.children[n]) bar.scrollTo({ left: bar.children[n].offsetLeft - 8, behavior: 'smooth' }); nav.set(n, panes.length - 1); };
     panes.forEach((_, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.textContent = names[i] || ('其他' + i); b.addEventListener('click', () => sel(i)); bar.append(b); });
-    wrap.append(pv, bar, nx); intro.after(wrap); sel(0);
+    tabCols(bar, panes.length); intro.after(bar); panes[panes.length - 1].after(nav); sel(0);
   })();
   main.querySelectorAll('.vline').forEach(b => b.addEventListener('click', () => {
     if (verse.classList.contains('quiz')) { const show = !b.classList.contains('shown'); b.classList.toggle('shown', show); if (show) Review.record(+b.dataset.card); return; }
@@ -3030,6 +3029,14 @@ function renderGroups() {
 let pendingFocus = null, startQuiz = false;
 
 // ---- functional-group detail as a bottom sheet: opens at ~62% height, drag/swipe up to expand, down to shrink or close
+function tabCols(bar, n) { const rows = n <= 5 ? 1 : n <= 10 ? 2 : 3; bar.style.setProperty('--c', Math.ceil(n / rows)); }
+function cardNav(onGo) {
+  const d = document.createElement('div'); d.className = 'cnav';
+  d.innerHTML = '<button type="button" data-d="-1">‹ 上一張</button><button type="button" data-d="1">下一張 ›</button>';
+  d.querySelectorAll('button').forEach(b => b.addEventListener('click', () => onGo(+b.dataset.d)));
+  d.set = (n, last) => { d.children[0].disabled = n <= 0; d.children[1].disabled = n >= last; };
+  return d;
+}
 const FgSheet = (() => {
   let bg, sh, body, tabs, tbar, art = null, ph = null, full = false;
   const HALF = () => Math.round(innerHeight * 0.62), FULL = () => Math.round(innerHeight * 0.94);
@@ -3037,9 +3044,8 @@ const FgSheet = (() => {
     bg = document.createElement('div'); bg.className = 'fgsheet-bg'; bg.hidden = true;
     sh = document.createElement('div'); sh.className = 'fgsheet'; sh.hidden = true;
     sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', '官能基詳細說明');
-    sh.innerHTML = '<div class="fgs-head"><i class="fgs-grip"></i><div class="fgs-row"><span id="fgs-tip">往上推看全部</span><button type="button" id="fgs-x">關閉</button></div></div><div class="fgs-tabbar" hidden><button type="button" class="tnav" data-d="-1" aria-label="上一個">‹</button><div class="fgs-tabs"></div><button type="button" class="tnav" data-d="1" aria-label="下一個">›</button></div><div class="fgs-body"></div>';
+    sh.innerHTML = '<div class="fgs-head"><i class="fgs-grip"></i><div class="fgs-row"><span id="fgs-tip">往上推看全部</span><button type="button" id="fgs-x">關閉</button></div></div><div class="fgs-tabbar" hidden><div class="fgs-tabs"></div></div><div class="fgs-body"></div>';
     body = sh.querySelector('.fgs-body'); tabs = sh.querySelector('.fgs-tabs'); tbar = sh.querySelector('.fgs-tabbar');
-    tbar.querySelectorAll('.tnav').forEach(b => b.addEventListener('click', () => { if (tbar._go) tbar._go(+b.dataset.d); }));
     document.body.append(bg, sh);
     bg.addEventListener('click', close);
     sh.querySelector('#fgs-x').addEventListener('click', close);
@@ -3091,15 +3097,15 @@ const FgSheet = (() => {
   }
   function mkTabs(card) {
     const figs = [...card.querySelectorAll(':scope > .hb > figure')];
-    tabs.innerHTML = ''; tbar.hidden = !figs.length; tbar._go = null; let cur = 0;
+    tabs.innerHTML = ''; tbar.hidden = !figs.length; let cur = 0, nav = null;
     const panes = [];
     [...card.children].forEach(el => { if (!el.classList.contains('hb')) panes.push([el, 0]); });
     figs.forEach((f, i) => panes.push([f, i + 1]));
     const sel = n => {
       panes.forEach(([el, k]) => { el.style.display = !figs.length || k === n ? '' : 'none'; });
       cur = n; tabs.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-selected', i === n));
-      const bs = tabs.children; if (bs[n]) tabs.scrollTo({ left: bs[n].offsetLeft - 8, behavior: 'smooth' });
-      const nv = tbar.querySelectorAll('.tnav'); nv[0].disabled = n <= 0; nv[1].disabled = n >= bs.length - 1;
+      const bs = tabs.children; if (bs[n]) tabs.scrollTo({ left: bs[n].offsetLeft - 12, behavior: 'smooth' });
+      if (nav) nav.set(n, figs.length);
       const hb = card.querySelector(':scope > .hb'); if (hb) hb.style.display = !figs.length || n > 0 ? '' : 'none';
       body.scrollTop = 0;
       const cv = card.querySelector('canvas'); if (cv) dispatchEvent(new Event('resize'));
@@ -3109,8 +3115,9 @@ const FgSheet = (() => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('role', 'tab');
       b.addEventListener('click', () => sel(i)); tabs.append(b);
     });
-    tbar._go = d => { const n = Math.max(0, Math.min(figs.length, cur + d)); if (n !== cur) sel(n); };
-    card._resetTabs = () => { panes.forEach(([el]) => { el.style.display = ''; }); const hb = card.querySelector(':scope > .hb'); if (hb) hb.style.display = ''; };
+    tabCols(tabs, figs.length + 1);
+    nav = cardNav(d => { const n = Math.max(0, Math.min(figs.length, cur + d)); if (n !== cur) sel(n); }); card.append(nav);
+    card._resetTabs = () => { nav.remove(); panes.forEach(([el]) => { el.style.display = ''; }); const hb = card.querySelector(':scope > .hb'); if (hb) hb.style.display = ''; };
     sel(0);
   }
   function restore() { if (art && art._resetTabs) { art._resetTabs(); delete art._resetTabs; } tbar.hidden = true; if (ph && ph.parentNode) ph.replaceWith(art); else if (art) art.remove(); art = ph = null; }
@@ -5712,6 +5719,7 @@ function goBack() {
   return true;
 }
 (function swipeBack() {
+  return; // removed: right-swipe to previous page caused accidental jumps
   const ind = document.createElement('div');
   ind.className = 'swipe-ind'; ind.setAttribute('aria-hidden', 'true'); ind.textContent = '‹';
   document.body.appendChild(ind);
