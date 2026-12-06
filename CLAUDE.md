@@ -59,5 +59,10 @@
 - 每次改 gtd/index.html 推上 GitHub 後，也用 publish_files（mode patch）把 index.html、icon.svg 發布到上面的 Artifact，不要改掉已宣告的 db／user 能力。
 - 語音校正詞庫存在 db 的 `meta/vocab`（`{text}`，一行一個名詞，「=」後面是常被聽錯的寫法）。Roke 說某個名詞常被聽錯、或請 Claude 加進詞庫時，先 db_list `meta` 取得版本，再用 ifVersion 更新 text（保留原有各行）。Claude 幫 Roke 加待辦時也要參考詞庫的正確寫法。
 - 已宣告能力：db、user、sample（收集時 AI 校正）、dictation（只有電腦版 Chrome／桌面版有，iPhone 與 Claude App 沒有）。重新發布時不要改掉。
-- 「同步 GTD」流程（2026-12-06 起，Roke 選的收集方式）：Roke 平常用 Siri 把待辦丟進 iPhone 提醒事項的「GTD 收件匣」清單（也可能在預設清單「提醒事項」）。Roke 說「同步 GTD」時：用 reminder_search_v0 讀這兩個清單未完成的項目 → 依 `meta/vocab` 詞庫與上下文修正聽錯的名詞 → 先 db_list `items` 比對，已在 GTD 裡的不要重複加 → 有日期的放 calendar 填 due，沒有的放 inbox → 寫入成功後才用 reminder_delete_v0 刪掉「GTD 收件匣」裡搬過的項目；預設清單裡的項目只搬不刪，除非 Roke 說可以刪。回報時列出搬了哪些、改了哪些字。
+- 「同步 GTD」流程（2026-12-06 起，Roke 選的收集方式）：Roke 平常用 Siri 把待辦丟進 iPhone 提醒事項的「GTD 收件匣」清單（也可能在預設清單「提醒事項」）。Roke 說「同步 GTD」時：
+  1. 用 reminder_search_v0 讀這兩個清單未完成的項目，並 db_get `meta/synced`（`{ids:{提醒事項id: GTD item id}}`，記錄搬過的提醒事項）與 db_list `items`。
+  2. 一律用提醒事項的 id 比對，不用標題：id 已在 `meta/synced` 的不再搬（即使 GTD 裡已刪除或清空）。若對應的 GTD item 已是 done 或已不存在，用 reminder_update_v0 把那筆提醒事項設為完成（completion_date）。
+  3. 新的項目依 `meta/vocab` 詞庫與上下文修正聽錯的名詞，寫成 `items/<id>` 並帶 `rid`（提醒事項 id）；有日期的放 calendar 填 due，沒有的放 inbox。寫入成功後把 id 加進 `meta/synced`（帶 ifVersion）。
+  4. 「GTD 收件匣」清單裡搬過的項目用 reminder_delete_v0 刪掉；預設清單「提醒事項」裡的只搬不刪（但第 2 步的完成同步照做），除非 Roke 說可以刪。
+  5. 回報時列出搬了哪些、改了哪些字、哪些提醒事項被設為完成。
 - 設計：極簡風（黑白灰、細線 SVG 圖示），不用 emoji。
