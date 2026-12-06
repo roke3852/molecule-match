@@ -86,7 +86,7 @@
 .pkst{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--muted)}.pks{all:unset;cursor:pointer;padding:4px 12px;border:1px solid var(--line);border-radius:999px;font-family:var(--mono);color:var(--ink)}.pks.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent)}
 .dkm{display:flex;align-items:center;gap:8px;margin:8px 0 6px}.dkm .seg{flex:1;display:flex}.dkm .seg button{flex:1}.lareas{display:flex;margin:4px 0 10px}.lareas button{flex:1}.lareas small{opacity:.7;font-size:11px}
 .spt{width:100%;border-collapse:collapse;font-size:13px}.spt th{font-weight:500;color:var(--muted);font-size:11.5px;text-align:left;padding:4px 3px}.spt td{padding:4px 3px;border-top:1px solid var(--line);vertical-align:middle}.spt td:first-child{white-space:nowrap;width:1%;padding-right:8px}.spt td small{display:block;color:var(--muted);font-size:10.5px;font-weight:400}.spt input{width:100%;min-width:0;box-sizing:border-box;padding:7px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:14px}
-.spsv{width:100%;height:auto;display:block;margin:4px 0 8px}.spmini{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:6px 0 2px;background:var(--line)}.spmini i{display:block;height:100%}
+.spsv{width:100%;height:auto;display:block;margin:4px 0 10px}.spleg{display:flex;gap:14px;font-size:12.5px;margin:2px 0 6px}.spleg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}.spmini{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:6px 0 2px;background:var(--line)}.spmini i{display:block;height:100%}
 .knob.c1{background:#9a5b3c}.knob.c2{background:#c0834f}.knob.c3{background:#cfa660}.knob.c4{background:#86ad9b}.knob.c5{background:#6c92b2}.knob.c6{background:#5f6f9e}
 .sldv.c1,.tnow b.c1{color:#c08465}.sldv.c2,.tnow b.c2{color:#d29a6a}.sldv.c3,.tnow b.c3{color:#d6b06d}.sldv.c4,.tnow b.c4{color:#86ad9b}.sldv.c5,.tnow b.c5{color:#7fa3c2}.sldv.c6,.tnow b.c6{color:#8592bd}
 .gseg button.c1.on,.ct.c1{background:#9a5b3c}.gseg button.c2.on,.ct.c2{background:#c0834f}.gseg button.c3.on,.ct.c3{background:#b8913f}.gseg button.c4.on,.ct.c4{background:#6f9884}.gseg button.c5.on,.ct.c5{background:#5a7fa0}.gseg button.c6.on,.ct.c6{background:#4f5f8c}
@@ -1846,14 +1846,15 @@ async function pdfPour(x,b,M,W,y,F,MONO,C){
   else if(b.pours&&!P){x.font=`400 22px ${MONO}`;x.fillStyle=C.mut;String(b.pours).split('\n').forEach(l=>wrapText(x,l,W-M*2).forEach(z=>{x.fillText(z,M,y);y+=32}))}
   if(b.bed||has(b.bedS)||b.bedN){y+=10;x.font=`700 24px ${F}`;x.fillStyle=C.ink;x.fillText('沖完的粉層',M,y+20);y+=34;const y0=y;if(b.bed){const im=await svgImg(bedSvg(b.bed,180,true));if(im)x.drawImage(im,M,y,180,112)}const tx=M+(b.bed?210:0);let ty=y+26;const nm=(BEDS.find(z=>z[0]===b.bed)||[])[1];if(nm){x.font=`700 26px ${F}`;x.fillStyle=C.ink;x.fillText(nm,tx,ty);ty+=38}if(has(b.bedS)){for(let i=1;i<=5;i++){x.fillStyle=i<=b.bedS?C.acc:'#e8e2d8';x.beginPath();x.roundRect(tx+(i-1)*30,ty-14,24,14,7);x.fill()}x.font=`400 21px ${F}`;x.fillStyle=C.mut;x.fillText(`平整完整度 ${b.bedS}／5・${BEDW[b.bedS]}`,tx+164,ty);ty+=34}if(b.bedN){x.font=`400 21px ${F}`;x.fillStyle=C.mut;wrapText(x,b.bedN,W-tx-M).forEach(l=>{x.fillText(l,tx,ty);ty+=30})}y=Math.max(y0+120,ty)+10}
   return y+10}
-async function pdfSplit(x,b,M,W,y,F,MONO,C){const c=spCalc(b);
-  const im=await svgImg(splitSvg(b,true));let ly=y;if(im){const w=520,h=w*im.height/im.width;x.drawImage(im,M,y,w,h);ly=y+h+10}
-  const cs=spCupSvg(b);let ry=y;if(cs){const im2=await svgImg(pdfCup(cs));if(im2){x.drawImage(im2,W-M-500,y,500,368);x.font=`400 18px ${F}`;x.fillStyle=C.mut;x.fillText('累積路徑：只喝到第幾杯為止的萃取率與濃度，最後一點＝整杯',W-M-500,y+410);ry=y+430}}
-  y=Math.max(ly,ry)+10;
-  const cols=[['',M],['時間',M+160],['液重 g',M+360],['TDS',M+520],['萃取率',M+680],['貢獻',M+860]];x.font=`500 20px ${F}`;x.fillStyle=C.mut;cols.forEach(([l,cx])=>x.fillText(l,cx,y));y+=14;
-  c.R.forEach(r=>{y+=40;x.strokeStyle=C.line;x.lineWidth=1;x.beginPath();x.moveTo(M,y-28);x.lineTo(W-M,y-28);x.stroke();x.font=`800 22px ${F}`;x.fillStyle=SPC[r.i];x.fillText(`第${r.i+1}杯`,M,y);x.font=`400 16px ${F}`;x.fillStyle=C.mut;if(has(r.w1))x.fillText(`${Math.round(r.w0||0)}–${Math.round(r.w1)}g`,M+74,y);
-    x.font=`500 22px ${MONO}`;x.fillStyle=C.ink;[has(r.t1)?fmtTime(r.t0||0)+'–'+fmtTime(r.t1):'—',r.liq??'—',r.tds!=null?r.tds.toFixed(2):'—',r.ey!=null?r1(r.ey)+'%':'—',r.pct!=null?Math.round(r.pct)+'%':'—'].forEach((v,j)=>x.fillText(String(v),cols[j+1][1],y))});
-  y+=44;x.font=`700 23px ${F}`;x.fillStyle=C.ink;x.fillText(c.liq!=null?`合計：液重 ${r1(c.liq)} g・計算 TDS ${c.tds.toFixed(2)}${c.mix!=null?`（實測 ${c.mix}）`:''}・總萃取率 ${c.ey!=null?r1(c.ey)+'%':'—'}`:'還沒填每杯的液重和 TDS',M,y);return y+40}
+async function pdfSplit(x,b,M,W,y,F,MONO,C){const c=spCalc(b),G=spCharts(b,true);
+  if(G){if(G.pv){x.font=`500 20px ${F}`;[[SPS[0],'這次'],[SPS[1],'上次 '+when(G.pv.ts)]].forEach(([col,l],i)=>{const lx=M+i*200;x.fillStyle=col;x.beginPath();x.arc(lx+8,y-6,8,0,7);x.fill();x.fillStyle=C.mut;x.fillText(l,lx+24,y)});y+=24}
+    const cw=(W-M*2-40)/2,cell=async(k,cx,cy)=>{x.font=`700 23px ${F}`;x.fillStyle=C.ink;x.fillText(SPTX[k][0],cx,cy+22);const im=await svgImg(G[k]);if(!im)return cy+40;const h=cw*im.height/im.width;x.drawImage(im,cx,cy+34,cw,h);return cy+34+h};
+    let a=await cell('tds',M,y),bb=await cell('cum',M+cw+40,y);y=Math.max(a,bb)+20;a=await cell('bar',M,y);bb=await cell('fin',M+cw+40,y);y=Math.max(a,bb)+16;
+    x.font=`400 18px ${F}`;x.fillStyle=C.mut;wrapText(x,'合杯路徑：把杯子依序倒在一起時整杯的位置，數字是倒到第幾杯，大圓點是全部倒完。',W-M*2).forEach(l=>{x.fillText(l,M,y);y+=26});y+=16}
+  const cols=[['',M],['時間',M+150],['液重',M+330],['TDS',M+440],['萃取',M+560],['累積 TDS',M+690],['累積萃取',M+850]];x.font=`500 19px ${F}`;x.fillStyle=C.mut;cols.forEach(([l,cx])=>x.fillText(l,cx,y));y+=14;
+  c.R.forEach(r=>{y+=38;x.strokeStyle=C.line;x.lineWidth=1;x.beginPath();x.moveTo(M,y-27);x.lineTo(W-M,y-27);x.stroke();x.font=`800 21px ${F}`;x.fillStyle=SPC[r.i];x.fillText(`第${r.i+1}杯`,M,y);x.font=`400 15px ${F}`;x.fillStyle=C.mut;if(has(r.w1))x.fillText(`${Math.round(r.w0||0)}–${Math.round(r.w1)}g`,M+70,y);
+    x.font=`500 21px ${MONO}`;x.fillStyle=C.ink;[has(r.t1)?fmtTime(r.t0||0)+'–'+fmtTime(r.t1):'—',r.liq??'—',r.tds!=null?r.tds.toFixed(2):'—',r.ey!=null?r1(r.ey)+'%':'—',r.cum?r.cum.tds.toFixed(2):'—',r.cum&&r.cum.ey!=null?r1(r.cum.ey)+'%':'—'].forEach((v,j)=>x.fillText(String(v),cols[j+1][1],y))});
+  y+=42;x.font=`700 22px ${F}`;x.fillStyle=C.ink;x.fillText(c.liq!=null?`合計：液重 ${r1(c.liq)} g・計算 TDS ${c.tds.toFixed(2)}${c.mix!=null?`（實測 ${c.mix}）`:''}・總萃取率 ${c.ey!=null?r1(c.ey)+'%':'—'}`:'還沒填每杯的液重和 TDS',M,y);return y+40}
 async function brewCanvas(b){
   const bean=beanById(b.beanId),W=1240,M=80,F='-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif',MONO='ui-monospace,Menlo,monospace';
   const CVH=13000,cv=document.createElement('canvas');cv.width=W;cv.height=CVH;const x=cv.getContext('2d');
@@ -2222,32 +2223,44 @@ document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset
   if(k==='mix')F.split.mix=v;else{const c=F.split.cups[+i]=F.split.cups[+i]||{};c[k]=v}spSync();try{draftSave&&draftSave()}catch(_){}});
 function spAuto(q){const P=(fPourPts(F.pours,F.water)||[]).filter(p=>p.lab!=null);if(P.length<2){if(!q)toast('注水段要有兩段以上才能自動切');return}
   const n=Math.min(6,P.length);F.split.n=n;for(let i=0;i<n;i++){const c=F.split.cups[i]=F.split.cups[i]||{};c.w1=Math.round(i===n-1?(+F.water||P[P.length-1].w):P[i].w)}if(q)return;drawForm();toast(`依 ${P.length} 段注水切成 ${n} 杯`)}
-function splitSvg(b,pdf){const c=spCalc(b);if(!c)return '';const R=c.R,W=360,ink=pdf?'#1b2421':'var(--ink)',mut=pdf?'#5c6965':'var(--muted)',line=pdf?'#ddd5c8':'var(--line)',ff='font-family:-apple-system,PingFang TC,Noto Sans TC,sans-serif';
-  const mx=Math.max(...R.map(r=>r.tds||0),.1);let y=4,o='';
-  o+=`<text x="0" y="${y+11}" style="${ff};font-size:11.5px;fill:${mut}">萃取貢獻：每杯溶出的物質佔整杯多少</text>`;y+=20;let x0=0;
-  R.forEach(r=>{if(r.pct==null)return;const w=r.pct/100*W;o+=`<rect x="${x0.toFixed(1)}" y="${y}" width="${Math.max(0,w-2).toFixed(1)}" height="28" rx="4" style="fill:${SPC[r.i]}"/>`+(w>30?`<text x="${(x0+w/2).toFixed(1)}" y="${y+18}" text-anchor="middle" style="${ff};font-size:12px;font-weight:700;fill:#fff">${Math.round(r.pct)}%</text>`:'');x0+=w});
-  if(!x0)o+=`<rect x="0" y="${y}" width="${W}" height="28" rx="4" style="fill:${line}"/><text x="${W/2}" y="${y+18}" text-anchor="middle" style="${ff};font-size:11px;fill:${mut}">填了每杯液重和 TDS 才會畫</text>`;y+=44;
-  o+=`<text x="0" y="${y+11}" style="${ff};font-size:11.5px;fill:${mut}">每杯 TDS</text>`;y+=18;
-  R.forEach(r=>{const bw=r.tds!=null?r.tds/mx*(W-170):0;o+=`<text x="0" y="${y+15}" style="${ff};font-size:12.5px;font-weight:700;fill:${SPC[r.i]}">第${r.i+1}杯</text><text x="46" y="${y+15}" style="${ff};font-size:10.5px;fill:${mut}">${has(r.w1)?Math.round(r.w0||0)+'–'+Math.round(r.w1)+'g':''}</text><rect x="112" y="${y+3}" width="${W-172}" height="16" rx="4" style="fill:${line};opacity:.55"/>${r.tds!=null?`<rect x="112" y="${y+3}" width="${bw.toFixed(1)}" height="16" rx="4" style="fill:${SPC[r.i]}"/>`:''}<text x="${W}" y="${y+16}" text-anchor="end" style="font-family:ui-monospace,Menlo,monospace;font-size:12.5px;font-weight:700;fill:${ink}">${r.tds!=null?r.tds.toFixed(2):'—'}</text>`;y+=27});
-  return `<svg ${pdf?'xmlns="http://www.w3.org/2000/svg" ':''}viewBox="0 0 ${W} ${y+2}" width="${W}" height="${y+2}" class="spsv">${o}</svg>`}
-/* 累積路徑：只喝到第 k 杯為止，這杯咖啡在金杯圖的哪裡 */
-function spCupSvg(b){const c=spCalc(b);if(!c)return '';const P=c.R.filter(r=>r.cum&&r.cum.ey!=null);if(!P.length)return '';
-  const W=340,H=250,l=40,r=12,t=10,bt=30,ex=P.map(r=>r.cum.ey),ty=P.map(r=>r.cum.tds),xm=Math.max(24,Math.ceil(Math.max(...ex)/2)*2+2),y0=Math.min(.8,Math.floor(Math.min(...ty)*2)/2),y1=Math.max(1.6,Math.ceil(Math.max(...ty)*2)/2),
-    X=v=>l+v/xm*(W-l-r),Y=v=>t+(y1-v)/(y1-y0)*(H-t-bt),ys=(y1-y0)>2?.5:.25;
-  let o=`<svg class="lmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="切杯累積路徑"><rect x="${l}" y="${t}" width="${W-l-r}" height="${H-t-bt}" fill="var(--sunken)" stroke="var(--line)"/>`;
-  for(let v=0;v<=xm;v+=4)o+=`<line x1="${X(v)}" x2="${X(v)}" y1="${t}" y2="${H-bt}" stroke="var(--line)" stroke-width=".6"/><text x="${X(v)}" y="${H-bt+14}" text-anchor="middle" class="tk">${v}%</text>`;
-  for(let v=Math.ceil(y0/ys)*ys;v<=y1+1e-6;v+=ys)o+=`<line x1="${l}" x2="${W-r}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)" stroke-width=".6"/><text x="${l-5}" y="${(Y(v)+3).toFixed(1)}" text-anchor="end" class="tk">${+v.toFixed(2)}</text>`;
-  o+=`<rect x="${X(18)}" y="${Y(1.45)}" width="${X(22)-X(18)}" height="${Y(1.15)-Y(1.45)}" fill="#e8b04a" fill-opacity=".22" stroke="#e8b04a" stroke-width="1.2"/><text x="${(X(18)+X(22))/2}" y="${Y(1.45)-4}" text-anchor="middle" class="tk" style="fill:#c8902a">金杯</text>`;
-  o+=`<text x="${W-r}" y="${H-4}" text-anchor="end" class="tk">累積萃取率 →</text><text x="4" y="${t+8}" class="tk">TDS</text>`;
-  const pts=P.map(r=>[X(r.cum.ey),Y(r.cum.tds)]);
-  if(pts.length>1)o+=`<polyline points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="4 3"/>`;
-  P.forEach((q,j)=>{const[x,y]=pts[j],last=j===P.length-1;o+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${last?10:8}" fill="${SPC[q.i]}" stroke="var(--surface)" stroke-width="2"/><text x="${x.toFixed(1)}" y="${(y+3.5).toFixed(1)}" text-anchor="middle" style="font-size:10px;font-weight:800;fill:#fff;font-family:sans-serif">${q.i+1}</text>`+(last?`<text x="${(x>W*.55?x-14:x+14).toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="${x>W*.55?'end':'start'}" class="tk lbl">整杯 ${r1(q.cum.ey)}%・${q.cum.tds.toFixed(2)}</text>`:'')});
-  return o+'</svg>'}
-function splitHtml(b){const c=spCalc(b);if(!c)return '';const sp=spOf(b);
-  return `<fieldset class="spf"><legend>切杯結果（${sp.n} 杯）</legend>${splitSvg(b)}
-    <table class="spt spv"><tr><th></th><th>時間</th><th>液重</th><th>TDS</th><th>萃取</th><th>貢獻</th></tr>${c.R.map(r=>`<tr><td><b style="color:${SPC[r.i]}">第${r.i+1}杯</b><small>${has(r.w1)?Math.round(r.w0||0)+'–'+Math.round(r.w1)+'g':''}</small></td><td class="mono">${has(r.t1)?fmtTime(r.t0||0)+'–'+fmtTime(r.t1):'—'}</td><td class="mono">${r.liq??'—'}</td><td class="mono">${r.tds!=null?r.tds.toFixed(2):'—'}</td><td class="mono">${r.ey!=null?r1(r.ey)+'%':'—'}</td><td class="mono">${r.pct!=null?Math.round(r.pct)+'%':'—'}</td></tr>`).join('')}</table>
+/* 切杯圖表：照「手沖咖啡實驗室」切杯實驗的畫法；有上一次同豆子的切杯實驗就一起畫出來比較 */
+const SPS=['#b5533c','#7f97ad'];
+function spPrev(b){return exps().find(x=>x.id!==b.id&&x.beanId===b.beanId&&x.ts<b.ts&&spCalc(x)&&spCalc(x).liq!=null)||null}
+function spCol(pdf){return pdf?{ink:'#1b2421',mut:'#5c6965',line:'#d6cdbf',bg:'#fbf8f3',gold:'#c8902a'}:{ink:'var(--ink)',mut:'var(--muted)',line:'var(--line)',bg:'var(--surface)',gold:'#e8b04a'}}
+function spChart(series,o,pdf){const K=spCol(pdf),W=340,H=o.h||210,L=40,B=30,T=14,R=14,X=x=>L+(x-o.x0)/(o.x1-o.x0)*(W-L-R),Y=y=>H-B-(y-o.y0)/(o.y1-o.y0)*(H-B-T),ax=`font-size:9.5px;fill:${K.mut};font-family:ui-monospace,Menlo,monospace`;
+  let s=`<svg ${pdf?'xmlns="http://www.w3.org/2000/svg" width="680" height="'+H*2+'" ':''}viewBox="0 0 ${W} ${H}" class="spsv" role="img" aria-label="${esc(o.al||'')}">`;
+  if(o.gold){const gx=Math.max(o.x0,18),gx1=Math.min(o.x1,22),gy=Math.max(o.y0,1.15),gy1=Math.min(o.y1,1.45);if(gx1>gx&&gy1>gy)s+=`<rect x="${X(gx)}" y="${Y(gy1)}" width="${X(gx1)-X(gx)}" height="${Y(gy)-Y(gy1)}" fill="${K.gold}" fill-opacity=".16" stroke="${K.gold}" stroke-opacity=".7"/><text x="${X(gx)+3}" y="${Y(gy1)-4}" style="${ax};fill:${K.gold}">金杯區</text>`}
+  s+=`<line x1="${L}" y1="${H-B}" x2="${W-R}" y2="${H-B}" stroke="${K.line}"/><line x1="${L}" y1="${T}" x2="${L}" y2="${H-B}" stroke="${K.line}"/>`;
+  (o.xt||ticks(o.x0,o.x1,4).filter(v=>v>=o.x0-1e-9&&v<=o.x1+1e-9)).forEach(v=>{s+=`<text x="${X(v)}" y="${H-B+14}" text-anchor="middle" style="${ax}">${o.xf?o.xf(v):+v.toFixed(2)}</text>`});
+  for(const v of ticks(o.y0,o.y1,3).filter(v=>v>=o.y0-1e-9&&v<=o.y1+1e-9)){s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${K.line}" stroke-width=".5" stroke-dasharray="2 3"/><text x="${L-5}" y="${Y(v)+3.5}" text-anchor="end" style="${ax}">${+v.toFixed(2)}</text>`}
+  s+=`<text x="${W-R}" y="${H-3}" text-anchor="end" style="${ax}">${o.xl||''}</text><text x="4" y="10" style="${ax}">${o.yl||''}</text>`;
+  series.slice().reverse().forEach((se,ri)=>{const si=series.length-1-ri,c=SPS[si],pts=se.filter(q=>q.y!=null&&q.x!=null);
+    if(pts.length>1)s+=`<polyline points="${pts.map(q=>X(q.x).toFixed(1)+','+Y(q.y).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="1.8" stroke-opacity=".8"/>`;
+    pts.forEach((q,i)=>{const last=i===pts.length-1&&o.end;s+=`<circle cx="${X(q.x).toFixed(1)}" cy="${Y(q.y).toFixed(1)}" r="${last?8:3.6}" fill="${c}" stroke="${K.bg}" stroke-width="1.2"/>`+(last?`<text x="${X(q.x).toFixed(1)}" y="${(Y(q.y)+3.5).toFixed(1)}" text-anchor="middle" style="font-size:9.5px;font-weight:800;fill:#fff;font-family:sans-serif">${si?'上':'這'}</text>`:o.num?`<text x="${(X(q.x)+5).toFixed(1)}" y="${(Y(q.y)-5).toFixed(1)}" style="${ax};fill:${c};font-weight:700">${q.n||i+1}</text>`:'')})});
+  return s+'</svg>'}
+const spPad=(a,b,f)=>{const d=(b-a)*f||.1;return [a-d,b+d]};
+function spCharts(b,pdf){const c=spCalc(b);if(!c||c.liq==null)return null;const pv=spPrev(b),C=[c].concat(pv?[spCalc(pv)]:[]);
+  const n=Math.max(...C.map(z=>z.R.length)),tds=C.map(z=>z.R.map((r,i)=>({x:i+1,y:r.tds}))),tv=[].concat(...tds).map(q=>q.y).filter(v=>v!=null);
+  const cum=C.map(z=>z.R.filter(r=>r.cum).map(r=>({x:r.cum.ey,y:r.cum.tds,n:r.i+1}))),all=[].concat(...cum);
+  const fin=C.map(z=>[{x:z.ey,y:z.mix??z.tds}]),xr=spPad(Math.min(18,...fin.map(f=>f[0].x)),Math.max(22,...fin.map(f=>f[0].x)),.12),yr=spPad(Math.min(1.15,...fin.map(f=>f[0].y)),Math.max(1.45,...fin.map(f=>f[0].y)),.15);
+  const K=spCol(pdf),BW=340,bh=C.length*34+24;let bar=`<svg ${pdf?`xmlns="http://www.w3.org/2000/svg" width="680" height="${bh*2}" `:''}viewBox="0 0 ${BW} ${bh}" class="spsv">`;const X=v=>40+v/Math.max(24,...C.map(z=>z.ey||0))*(BW-80);
+  C.forEach((z,si)=>{const y=6+si*34;let x0=40;bar+=`<text x="0" y="${y+17}" style="font-size:11px;font-weight:700;fill:${SPS[si]};font-family:sans-serif">${si?'上次':'這次'}</text>`;
+    z.R.forEach((r,k)=>{if(r.ey==null)return;const w=X(r.ey)-40;bar+=`<rect x="${x0.toFixed(1)}" y="${y}" width="${Math.max(0,w-1.5).toFixed(1)}" height="24" style="fill:${SPS[si]};fill-opacity:${(1-k*.62/Math.max(1,z.R.length-1)).toFixed(2)}"/>`+(r.ey>=1.5?`<text x="${(x0+w/2).toFixed(1)}" y="${y+16}" text-anchor="middle" style="font-size:10px;font-weight:700;fill:#fff;font-family:ui-monospace,Menlo,monospace">${r1(r.ey)}</text>`:'');x0+=w});
+    bar+=`<text x="${BW}" y="${y+16}" text-anchor="end" style="font-size:11px;font-weight:700;fill:${K.ink};font-family:ui-monospace,Menlo,monospace">${z.ey!=null?r1(z.ey)+'%':''}</text>`});
+  bar+=`<line x1="${X(18)}" x2="${X(18)}" y1="2" y2="${bh-16}" stroke="${K.gold}" stroke-dasharray="3 2"/><line x1="${X(22)}" x2="${X(22)}" y1="2" y2="${bh-16}" stroke="${K.gold}" stroke-dasharray="3 2"/><text x="${(X(18)+X(22))/2}" y="${bh-4}" text-anchor="middle" style="font-size:9.5px;fill:${K.gold};font-family:sans-serif">金杯 18–22%</text></svg>`;
+  return{pv,C,
+    tds:spChart(tds,{x0:.6,x1:n+.4,y0:0,y1:Math.max(...tv,.5)*1.12,xt:Array.from({length:n},(_,i)=>i+1),xf:v=>'第 '+v+' 杯',yl:'濃度 TDS %',yd:1,al:'每一杯單獨的濃度'},pdf),
+    bar,
+    cum:spChart(cum,{x0:0,x1:Math.max(22,...all.map(q=>q.x))+1.5,y0:0,y1:Math.max(1.5,...all.map(q=>q.y))*1.08,gold:1,end:1,num:1,xl:'累積萃取率 %',yl:'濃度 %',yd:1,al:'合杯在金杯圖上的軌跡'},pdf),
+    fin:spChart(fin,{x0:xr[0],x1:xr[1],y0:yr[0],y1:yr[1],gold:1,end:1,xl:'萃取率 %',yl:'濃度 %',al:'整杯的金杯圖位置',h:190},pdf)}}
+const SPTX={tds:['每一杯單獨的濃度','越後面的杯子越淡；第 1 杯通常濃好幾倍，但量最少。'],bar:['每一杯貢獻多少萃取率','整條是整杯的萃取率，每一格是那一杯帶出來的份量（越淡色越後面）。'],cum:['合杯在金杯圖上怎麼走','單獨一杯不能直接放上金杯圖，因為萃取率是一杯一杯累加的。這張是把杯子依序倒在一起時的位置：數字是倒到第幾杯，大圓點是全部倒完。'],fin:['全部倒完的位置（放大）','']};
+function splitHtml(b){const c=spCalc(b);if(!c)return '';const sp=spOf(b),G=spCharts(b);
+  const leg=G&&G.pv?`<div class="spleg"><span><i style="background:${SPS[0]}"></i>這次</span><span><i style="background:${SPS[1]}"></i>上次 ${esc(when(G.pv.ts))}（${spOf(G.pv).n} 杯）</span></div>`:'';
+  return `<fieldset class="spf"><legend>切杯結果（${sp.n} 杯）</legend>${leg}
+    ${G?['tds','bar','cum','fin'].map(k=>`<div class="grp">${SPTX[k][0]}</div>${SPTX[k][1]?`<div class="sub">${SPTX[k][1]}</div>`:''}${G[k]}`).join(''):'<div class="sub">填了每杯的液重和 TDS 就會畫出圖表。</div>'}
+    <table class="spt spv"><tr><th></th><th>液重</th><th>TDS</th><th>萃取</th><th>累積<br>TDS</th><th>累積<br>萃取</th></tr>${c.R.map(r=>`<tr><td><b style="color:${SPC[r.i]}">第${r.i+1}杯</b><small>${has(r.w1)?Math.round(r.w0||0)+'–'+Math.round(r.w1)+'g':''}${has(r.t1)?'・'+fmtTime(r.t0||0)+'–'+fmtTime(r.t1):''}</small></td><td class="mono">${r.liq??'—'}</td><td class="mono">${r.tds!=null?r.tds.toFixed(2):'—'}</td><td class="mono">${r.ey!=null?r1(r.ey)+'%':'—'}</td><td class="mono">${r.cum?r.cum.tds.toFixed(2):'—'}</td><td class="mono">${r.cum&&r.cum.ey!=null?r1(r.cum.ey)+'%':'—'}</td></tr>`).join('')}</table>
     <div class="sub" style="margin:6px 0">${spTotTxt(c)}</div>
-    ${spCupSvg(b)?`<div class="grp">累積路徑</div><div class="sub">每個點＝只喝到第幾杯為止，這杯咖啡的萃取率和濃度；最後一點就是整杯。</div>${spCupSvg(b)}`:''}</fieldset>`}
+    ${G&&G.pv?(()=>{const a=c,z=spCalc(G.pv),d=(x,y,dp)=>x!=null&&y!=null?(x-y>=0?'+':'−')+Math.abs(x-y).toFixed(dp):'—';return `<div class="sub">和上次比：第 1 杯濃度 ${d(a.R[0].tds,z.R[0].tds,2)}、第 1 杯萃取 ${d(a.R[0].ey,z.R[0].ey,1)}；整杯濃度 ${d(a.mix??a.tds,z.mix??z.tds,2)}、萃取率 ${d(a.ey,z.ey,1)}</div>`})():''}</fieldset>`}
 function splitMini(b){const c=spCalc(b);if(!c||c.liq==null)return `<span class="sub">${spOf(b).n} 杯・還沒量</span>`;return `<span class="spmini">${c.R.map(r=>r.pct!=null?`<i style="width:${r.pct}%;background:${SPC[r.i]}"></i>`:'').join('')}</span>`}
 function expArea(){const L=exps();return `<div class="between" style="margin-top:6px"><h2 style="margin:0">實驗區</h2><button class="btn sm pri" data-act="newSplit">新切杯實驗</button></div>
   <div class="sub" style="margin:4px 0 10px">切杯實驗：同一次沖煮依注水階段切成幾杯，每杯各自量 TDS、記風味，看萃取怎麼一路變化。這裡的紀錄不會算進一般沖煮紀錄和統計。</div>
