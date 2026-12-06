@@ -1633,7 +1633,7 @@ window.BGM=(()=>{
     <div class="err" id="tErr"></div>
   </div>
   <button class="t-more" id="tMore" type="button" aria-label="咖啡宇宙：更多咖啡 App 與遊戲">咖啡宇宙</button>
-  <div class="t-foot">© 2026 Jim Lu　ver. 14.1</div>
+  <div class="t-foot">© 2026 Jim Lu　ver. 14.2</div>
 </div>
 <nav class="modes" aria-label="導覽"><div class="in">
   <button class="homebtn" id="homeBtn" type="button" hidden>‹ 主選單</button>
@@ -2669,7 +2669,7 @@ function planSegments(plan,starts,durs){
 function grindMul(c,g){const L=Math.log;
   if(g>=650){const u=Math.min(1.4,L(g/650)/L(1000/650));return Math.exp(u*L(c.gc||1));}
   const u=Math.min(1.4,L(650/g)/L(650/400));return Math.exp(u*L(c.gfi||1));}
-var CAL={q0:.35,qn:.9,pa:4,pd:25,clogK:6,clog0:.2,chan:1,bloomTau:30,clumpK:.6,clumpTau:200,kettleCool:.025,bedCool:.04,kp:1.6};  // percolation flow and pour-agitation, fitted to World Brewers Cup champion recipes (drawdown time, EY ≈ 19%)
+var CAL={room:25,q0:.35,qn:.9,pa:4,pd:25,clogK:6,clog0:.2,chan:1,bloomTau:30,clumpK:.6,clumpTau:200,kettleCool:.025,bedCool:.04,kp:2.15};  // percolation flow and pour-agitation, fitted to World Brewers Cup champion recipes (drawdown time, EY ≈ 19%)；2026-12-06 加入室溫乾粉吸熱後，kp 由 1.6 重新校正為 2.15，冠軍配方平均萃取率維持 19.1%
 // 注水擾動（0–1）：一次注的水越多、越急，越會把中心的粉往外推（中心凹洞、粉堆到杯壁），原本的粉層被打亂。
 // 小量多次（粕谷 10 段）和粗研磨（粉粒重、不易被推動）擾動低，分層得以保留。
 // 注水高度（壺嘴到粉床）：低≈3 cm、中≈6–10 cm、高≈15 cm 以上。水柱落得越高，打進粉床越深、擾動越大，細粉也越容易被沖到濾紙底部；水柱在空氣中的降溫很小
@@ -2733,7 +2733,8 @@ function simulate(method,p){
   // kettle cools once off the base; pour-over beds also lose heat to the air (immersion vessels are treated as insulated)
   const HEAT=method==='po';
   const pourTemp=t=>{let v=p.temp,hd=0;if(PL){for(let i=0;i<PL.length;i++)if(t>=PL[i].s&&t<PL[i].e){if(PT)v=PT[i];if(p.planHeight)hd=hOf(p,i).dT;break;}}return (HEAT?v-CAL.kettleCool*t:v)+hd;};
-  let T=PT?PT[0]:p.temp;
+  // 乾粉是室溫：手沖時粉層從室溫開始，第一注的熱水要先把粉加熱（熱容量約水的 0.4 倍，見下面的 M）
+  let T=HEAT&&!OFF.hotdry?CAL.room:(PT?PT[0]:p.temp);
   function pour(t){
     if(method==='im') return t<10?W/10:0;
     if(SW&&!PL) return t<20?W/20:0;
@@ -4065,6 +4066,30 @@ function spWhyHTML(R){const A=R[0],c=A.cups,n=c.length,TOT=CMP.reduce((a,x)=>a+x
    F2('模型裡是哪些因素在拉扯',pick+s+'</svg>','把模型裡的機制一個一個關掉，看方案 '+SPN[ci]+'（'+R[ci].plan.join('/')+'）和 A 的萃取率差距會少多少，就知道每個因素貢獻多少（單位：萃取率 %）。'+
      big.slice(0,3).map(r=>'<br>・<b>'+r.n+'</b>（'+(r.c>0?'+':'−')+Math.abs(r.c).toFixed(2)+'）：'+r.d).join('')+
      '<br>各項加起來不會剛好等於總差距，因為它們會互相影響。例如流走的水少了，留在粉裡的水就更容易變濃。小於 0.05 的項目大多是這種互相影響的零頭，不用太在意。');}
+  /* 結塊是怎麼來的：四格圖解 */
+  {const PW=168,PH=172,cl='#c9a674',wet='#5a3820',dry='#8a6a48',wa='#7fb4c8';
+   const panel=(ox,oy,n,t1,t2,k)=>{const Y0=oy+30,Y1=oy+122,xl=y=>ox+18+(y-Y0)*30/92,xr=y=>ox+PW-18-(y-Y0)*30/92,gy=oy+70;
+     let g=tx(ox+4,oy+12,n+'. '+t1,'sp-dt');
+     if(k===0){g+='<path d="M'+xl(gy-16)+' '+(gy-16)+' L'+xr(gy-16)+' '+(gy-16)+' L'+xr(gy)+' '+gy+' L'+xl(gy)+' '+gy+'Z" fill="'+wa+'" fill-opacity=".6"/>';}
+     g+='<path d="M'+xl(gy)+' '+gy+' L'+xr(gy)+' '+gy+' L'+xr(Y1)+' '+Y1+' L'+xl(Y1)+' '+Y1+'Z" fill="'+(k===0?dry:wet)+'"/>';
+     if(k===0){g+='<path d="M'+xl(gy)+' '+gy+' L'+xr(gy)+' '+gy+' L'+xr(gy+14)+' '+(gy+14)+' L'+xl(gy+14)+' '+(gy+14)+'Z" fill="'+wet+'"/>';
+       [[.3,8],[.5,4],[.68,10],[.42,16],[.6,20],[.25,22]].forEach(([fx,dy])=>{const x=xl(gy)+(xr(gy)-xl(gy))*fx;g+='<circle cx="'+x+'" cy="'+(gy-4-dy*.6)+'" r="'+(2+dy%3)+'" fill="none" stroke="#e6edf2" stroke-width="1"/>';});
+       g+=tx(ox+PW/2,Y1+14,'上面的水還在等粉吸','sp-ax','middle');}
+     if(k===1||k===2){const cx=ox+PW/2+8;
+       if(k===1)g+='<path d="M'+(cx+4)+' '+(gy-14)+' C'+(cx-10)+' '+(gy+10)+','+(cx+14)+' '+(gy+30)+','+(cx-2)+' '+(gy+44)+' S'+(cx-6)+' '+(Y1-6)+','+(ox+PW/2)+' '+Y1+'" fill="none" stroke="'+wa+'" stroke-width="5" stroke-linecap="round"/><path d="M'+(ox+PW/2)+' '+(Y1+2)+' L'+(ox+PW/2)+' '+(Y1+12)+'" stroke="'+wa+'" stroke-width="3"/>'+
+         '<path d="M'+(ox+PW/2-5)+' '+(Y1+8)+' L'+(ox+PW/2)+' '+(Y1+14)+' L'+(ox+PW/2+5)+' '+(Y1+8)+'" fill="none" stroke="'+wa+'" stroke-width="2"/>';
+       [[.24,gy+11,12,6],[.7,gy+15,11,6],[.4,gy+28,12,6],[.64,gy+35,9,5],[.47,gy+44,8,4]].forEach(([fx,y,rx,ry])=>{const x=xl(y)+(xr(y)-xl(y))*fx;g+='<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+cl+'" stroke="#f3e2c0" stroke-width="'+(k===2?1.5:.8)+'"'+(k===2?' stroke-dasharray="3 2"':'')+'/>';});
+       if(k===2){const y=gy+15,x=xl(y)+(xr(y)-xl(y))*.7;g+='<line x1="'+(x+12)+'" y1="'+y+'" x2="'+(ox+PW-6)+'" y2="'+(oy+20)+'" stroke="var(--muted)"/>'+tx(ox+PW-4,oy+28,'乾的','sp-ax','end');}
+       g+=tx(ox+PW/2,Y1+(k===1?26:14),k===1?'流出去的水幾乎沒萃取':'結塊裡的粉泡不到水','sp-ax','middle');}
+     if(k===3){g+='<path d="M'+xl(gy)+' '+gy+' L'+xr(gy)+' '+gy+' L'+xr(gy+5)+' '+(gy+5)+' L'+xl(gy+5)+' '+(gy+5)+'Z" fill="'+wa+'" fill-opacity=".5"/>'+tx(ox+PW/2,Y1+14,'沒有縫，整床粉一起溶','sp-ax','middle');}
+     g+='<path d="M'+(ox+18)+' '+Y0+' L'+(ox+PW-18)+' '+Y0+' L'+xr(Y1)+' '+Y1+' L'+xl(Y1)+' '+Y1+'Z" fill="none" stroke="var(--muted)" stroke-width="1.5"/>';
+     return g+tx(ox+4,oy+PH-4,t2,'sp-ax');};
+   const s='<svg viewBox="0 0 '+W+' '+(PH*2+8)+'" class="sp-dg" role="img" aria-label="悶蒸時結塊怎麼形成的四格圖解">'+
+     panel(0,0,1,'熱水倒下，粉在冒泡','粉還在排氣，吸水很慢',0)+panel(172,0,2,'吸不下的水找縫衝下去','第 1 注越多，衝下去越多',1)+
+     panel(0,PH+8,3,'縫旁邊的粉沒濕透','變成一塊一塊乾的',2)+panel(172,PH+8,4,'第 1 注剛好被吸完','粉均勻濕透，沒有縫',3)+'</svg>';
+   F2('結塊是怎麼來的',s,'剛倒熱水時，粉一邊冒泡排出二氧化碳、一邊慢慢吸水（1）。這時倒得比粉能吸住的多，多出來的水不會等，會找一條縫直接衝到底下流走（2）。水走的那條路旁邊，有些粉被氣泡和乾粉包住，一直沒濕透，變成一塊一塊的（3）。'+
+     '<br>結塊裡的粉泡不到水，等於暫時少了這些粉在萃取，要好幾分鐘才慢慢吸到水（模型裡大約 2 分多鐘消掉一半；攪拌、佈粉針會快很多）。如果第 1 注剛好被粉吸完（4），就沒有水衝下去，也就不太會結塊。'+
+     '<br>模型裡，流走的水跟粉重差不多多（這裡約 '+SPX.dose+' ml）時，結塊就到頂了，再多流走也不會更糟。');}
   /* 機制一：悶蒸時直接流走的水，和它留下的乾結塊 */
   {const t2=Math.max(...R.map(r=>r.T0[1]||40)),x1=Math.min(150,Math.max(...R.map(r=>r.T0[Math.min(2,r.T0.length-1)]||90))+20);
    const pk=R.map(r=>Math.max(...r.ts.filter(z=>z.t<t2).map(z=>z.cl))*100);
@@ -4093,7 +4118,7 @@ function spWhyHTML(R){const A=R[0],c=A.cups,n=c.length,TOT=CMP.reduce((a,x)=>a+x
     s+=R.map((r,i)=>rc(L+i*72,H-10,10,4,SPC[i%4])+tx(L+i*72+14,H-6,'方案 '+SPN[i],'sp-ax')).join('');
     const d0=Math.max(...R.map(r=>r.cups[0].bt))-Math.min(...R.map(r=>r.cups[0].bt)),dose=SPX.dose,mix=ml=>(ml*4.18*SPX.temp+dose*1.7*25)/(ml*4.18+dose*1.7);
     const big=R.reduce((a,r)=>r.cups[0].ml>a.cups[0].ml?r:a,R[0]),sm=R.reduce((a,r)=>r.cups[0].ml<a.cups[0].ml?r:a,R[0]);
-    F2('粉層溫度',s+'</svg>','每一杯期間粉層的平均溫度。在模型裡，第 1 杯各方案只差 '+d0.toFixed(1)+'°C，對結果影響很小，差別主要來自上面那幾個因素。<br>但模型把乾粉當成跟熱水一樣熱。實際上乾粉是室溫，會把第 1 注的水吸熱降溫：粗算 '+dose+' g 室溫的粉，第 1 注 '+big.cups[0].ml+' ml 約降到 '+mix(big.cups[0].ml).toFixed(0)+'°C，'+sm.cups[0].ml+' ml 約降到 '+mix(sm.cups[0].ml).toFixed(0)+'°C（還沒算濾杯吸熱）。所以第 1 注越少，悶蒸越冷，前段萃取會更慢，這部分要靠實測確認。');}
+    F2('粉層溫度',s+'</svg>','每一杯期間粉層的平均溫度。乾粉是室溫，第 1 注的熱水倒下去要先把粉加熱，所以第 1 杯最冷；第 1 注越少，悶蒸時越冷，溶得越慢。第 1 杯期間 '+R.map((r,i)=>SPN[i]+' '+r.cups[0].bt.toFixed(1)+'°C').join('、')+'（水溫 '+SPX.temp+'°C）。後面的注水會把粉層慢慢帶回接近水溫。');}
   }
   const tabs='<div class="sp-wtabs" role="tablist" aria-label="說明分頁"><button type="button" role="tab" data-wt="1" aria-selected="'+(WT===1)+'">每一杯的差異</button>'+(R.length>1?'<button type="button" role="tab" data-wt="2" aria-selected="'+(WT===2)+'">'+R.length+' 個方案的差異</button>':'')+'</div>';
   return '<h3 class="sp-h3">為什麼會這樣</h3>'+tabs+'<div class="sp-why">'+(WT===1?'<p class="sp-q">同一個方案裡，注一樣多的水，為什麼每一杯都不一樣？</p>'+h1:'<p class="sp-q">總水量一樣，只是分配不同，為什麼合杯的結果不一樣？</p>'+h2)+'<p class="label">圖裡的數字來自這一頁的模型計算，會跟著上面的設定即時更新。</p></div>';}
