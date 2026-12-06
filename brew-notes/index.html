@@ -84,6 +84,15 @@
 .pkd{display:flex;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}.pkd svg{max-width:100%;height:auto}
 .pkpm{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}.pkpm button{all:unset;cursor:pointer;width:52px;height:44px;border:1px solid var(--line);border-radius:12px;text-align:center;font-size:22px;color:var(--ink)}.pkpm span{font-size:12px;color:var(--muted)}
 .pkst{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--muted)}.pks{all:unset;cursor:pointer;padding:4px 12px;border:1px solid var(--line);border-radius:999px;font-family:var(--mono);color:var(--ink)}.pks.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.lareas{display:flex;margin:4px 0 10px}.lareas button{flex:1}.lareas small{opacity:.7;font-size:11px}
+.spt{width:100%;border-collapse:collapse;font-size:13px}.spt th{font-weight:500;color:var(--muted);font-size:11.5px;text-align:left;padding:4px 3px}.spt td{padding:4px 3px;border-top:1px solid var(--line);vertical-align:middle}.spt td:first-child{white-space:nowrap;width:1%;padding-right:8px}.spt td small{display:block;color:var(--muted);font-size:10.5px;font-weight:400}.spt input{width:100%;min-width:0;box-sizing:border-box;padding:7px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:14px}
+.spsv{width:100%;height:auto;display:block;margin:4px 0 8px}.spmini{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:6px 0 2px;background:var(--line)}.spmini i{display:block;height:100%}
+.knob.c1{background:#9a5b3c}.knob.c2{background:#c0834f}.knob.c3{background:#cfa660}.knob.c4{background:#86ad9b}.knob.c5{background:#6c92b2}.knob.c6{background:#5f6f9e}
+.sldv.c1,.tnow b.c1{color:#c08465}.sldv.c2,.tnow b.c2{color:#d29a6a}.sldv.c3,.tnow b.c3{color:#d6b06d}.sldv.c4,.tnow b.c4{color:#86ad9b}.sldv.c5,.tnow b.c5{color:#7fa3c2}.sldv.c6,.tnow b.c6{color:#8592bd}
+.gseg button.c1.on,.ct.c1{background:#9a5b3c}.gseg button.c2.on,.ct.c2{background:#c0834f}.gseg button.c3.on,.ct.c3{background:#b8913f}.gseg button.c4.on,.ct.c4{background:#6f9884}.gseg button.c5.on,.ct.c5{background:#5a7fa0}.gseg button.c6.on,.ct.c6{background:#4f5f8c}
+.sldt .sg.c1{background:#9a5b3c}.sldt .sg.c2{background:#c0834f}.sldt .sg.c3{background:#cfa660}.sldt .sg.c4{background:#86ad9b}.sldt .sg.c5{background:#6c92b2}.sldt .sg.c6{background:#5f6f9e}
+.ssv em.c1{color:#c08465}.ssv em.c2{color:#d29a6a}.ssv em.c3{color:#d6b06d}.ssv em.c4{color:#86ad9b}.ssv em.c5{color:#7fa3c2}.ssv em.c6{color:#8592bd}
+.bt-cut{width:100%;margin:8px 0 0;padding:12px;font-size:16px;font-weight:700}.bt-cuts{font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.6}
 .pt-g{grid-column:1/-1}.pgr{flex:0 0 64px!important;border-left:1px solid var(--line);padding-left:10px}.pgr input{font-size:18px;font-weight:700;font-family:var(--mono)}
 .pt-w{margin-top:8px}
 .prat{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:12px 0 6px;padding:12px;border-radius:14px;background:linear-gradient(135deg,color-mix(in srgb,#a8774c 16%,var(--sunken)),color-mix(in srgb,#6390b6 16%,var(--sunken)))}
@@ -722,7 +731,14 @@ const QW={'-1':'差','-0.5':'偏差','0':'普通','0.5':'好','1':'很好','1.5'
 const qWord=v=>QW[String(v)]||(QW[String(Math.round(v*2)/2)]?'≈'+QW[String(Math.round(v*2)/2)]:'');
 let RELM=(()=>{try{return localStorage.getItem('bn-relmode')!=='direct'}catch(e){return true}})();
 const REL=[['acid','酸'],['sweet','甜'],['bitter','苦'],['body','厚度']];
-const TEMPS=[['hot','高溫'],['warm','中溫'],['room','常溫']];
+const T3=[['hot','高溫'],['warm','中溫'],['room','常溫']];let TEMPS=T3;
+/* 切杯實驗：同一杯依注水階段切成 2–6 杯，每杯當成一個「溫度」記錄；TEMPS 依目前這筆紀錄切換 */
+const SPC=['#9a5b3c','#c0834f','#cfa660','#86ad9b','#6c92b2','#5f6f9e'];
+const spOf=b=>b&&b.split&&b.split.n?b.split:null;
+function useT(b){const sp=spOf(b);if(!sp){TEMPS=T3;return}sp.cups=sp.cups||[];TEMPS=Array.from({length:sp.n},(_,i)=>['c'+(i+1),'第'+(i+1)+'杯']);
+  TEMPS.forEach(([k],i)=>{const c=sp.cups[i]||{},w0=i?(sp.cups[i-1]||{}).w1:0;TRANGE[k]=has(c.w1)?`${has(w0)?Math.round(w0):'?'}–${Math.round(c.w1)}g`:'';TCOL[k]=SPC[i]})}
+const TLM=[['三溫平均','各杯平均'],['哪個溫度最好喝','哪一杯最好喝'],['降溫時的風味變化','各杯的風味變化'],['降溫後消失','後面的杯消失'],['降溫後出現','後面的杯出現'],['高溫→中溫→常溫','第 1 杯→最後一杯'],['以高溫為基準','以第 1 杯為基準'],['三溫落差','各杯落差'],['三個溫度','各杯'],['溫度權重','各杯權重']];
+function TL(v){if(TEMPS===T3||typeof v!=='string')return v;for(const[a,b]of TLM)v=v.split(a).join(b);return v}
 const WHEEL={'花香':['白花','茉莉','玫瑰','洋甘菊','橙花','紅茶'],'莓果':['草莓','藍莓','覆盆莓','黑莓','蔓越莓'],'柑橘':['檸檬','葡萄柚','柳橙','萊姆','佛手柑'],'酸感':['明亮酸','蘋果酸','檸檬酸','酒石酸'],'核果熱帶':['水蜜桃','杏桃','芒果','鳳梨','荔枝','百香果'],'其他水果':['蘋果','葡萄','梨','櫻桃','李子','椰子','石榴','桃子'],'果乾':['葡萄乾','蜜棗','無花果','李子乾'],'發酵':['酒香','威士忌','蘭姆','過度發酵','紅酒','熟透','醋酸感'],'甜感':['蜂蜜','焦糖','黑糖','楓糖','香草','奶油','軟糖','紅糖','糖漿','甜香'],'堅果可可':['杏仁','榛果','花生','牛奶巧克力','黑巧克力','可可','巧克力'],'香料':['肉桂','丁香','胡椒','豆蔻','茴香','辣椒'],'烘焙':['穀物','烤麵包','煙燻','焦苦','麥芽','烘烤','灰燼'],'草本':['青草','生豆味','草本','乾草','草藥','豆莢','未熟','蔬菜'],'木質調':['木質','雪松','松木','檀香','橡木','菸草'],'口感':['奶油感','絲滑','圓潤','果汁感','茶感','水感','輕盈','厚實'],'澀感':['乾澀','收斂','粉感','砂紙感','茶澀','刮舌','金屬感','生青澀'],'雜味':['紙板','陳舊','泥土','霉味','橡膠','藥味','鹹味']};
 const WCOL={'花香':'#e0719c','莓果':'#c73a5a','柑橘':'#efa521','核果熱帶':'#ee7a3c','其他水果':'#8fb84a','果乾':'#9b4d63','發酵':'#b0a23a','甜感':'#d2914f','堅果可可':'#8c5e3e','香料':'#bd4a33','烘焙':'#73513b','草本':'#4aa86a','木質調':'#a07f58','口感':'#7f9ccc','澀感':'#8b909a','酸感':'#c9b43a','雜味':'#7aa3b5'};
 const wCat=w=>{w=String(w||'').trim();if(WHEEL[w])return w;if(w.includes('/'))return w.split('/')[0];for(const c in WHEEL)if(WHEEL[c].includes(w))return c;return null};
@@ -840,9 +856,11 @@ function demoData(){
 let DEMO=null;
 const isDemo=()=>S.loaded.beans&&S.loaded.brews&&!S.beans.length&&!S.brews.length;
 const beans=()=>isDemo()?(DEMO=DEMO||demoData()).beans:S.beans;
-const brews=()=>(isDemo()?(DEMO=DEMO||demoData()).brews:S.brews).slice().sort((a,b)=>b.ts-a.ts);
+const allBrews=()=>(isDemo()?(DEMO=DEMO||demoData()).brews:S.brews);
+const brews=()=>allBrews().filter(b=>!b.split).slice().sort((a,b)=>b.ts-a.ts);
+const exps=()=>allBrews().filter(b=>b.split).slice().sort((a,b)=>b.ts-a.ts);
 const beanById=id=>beans().find(b=>b.id===id);
-const brewById=id=>brews().find(b=>b.id===id);
+const brewById=id=>allBrews().find(b=>b.id===id);
 const brewsOf=id=>brews().filter(b=>b.beanId===id).reverse(); // oldest first
 
 /* ---------- domain logic ---------- */
@@ -931,7 +949,9 @@ function vLog(){
   const all=brews(),isS=b=>isSmp(beanById(b.beanId)),nS=all.filter(isS).length,hasS=S.beans.some(isSmp),src=hasS?(S.logSrc||'stock'):'stock',bs=src==='smp'?all.filter(isS):all.filter(b=>!isS(b)),ready=beans().filter(b=>beanStatus(b).c==='good'&&!isSmp(b));
   const wk=all.filter(b=>b.ts>Date.now()-7*DAY),top=wk.map(rk).filter(x=>x!=null).sort((a,b)=>b-a)[0];
   const dr=draftGet();
-  return demoBanner()+(dr?`<div class="draftbar"><span>有一杯還沒記完<br><small>${esc(draftLabel(dr))}</small></span><button class="btn sm" data-act="draftDrop">捨棄</button><button class="btn sm pri" data-act="draftGo">接著記</button></div>`:'')+`${logTiles(all,wk,top)}
+  const area=S.logArea||'log',atabs=`<div class="seg lareas">${[['log','沖煮紀錄'],['exp','實驗區']].map(([k,l])=>`<button type="button" class="${area===k?'on':''}" data-act="logArea" data-v="${k}">${l}${k==='exp'&&exps().length?` <small>${exps().length}</small>`:''}</button>`).join('')}</div>`;
+  if(area==='exp')return demoBanner()+atabs+expArea();
+  return demoBanner()+atabs+(dr?`<div class="draftbar"><span>有一杯還沒記完<br><small>${esc(draftLabel(dr))}</small></span><button class="btn sm" data-act="draftDrop">捨棄</button><button class="btn sm pri" data-act="draftGo">接著記</button></div>`:'')+`${logTiles(all,wk,top)}
   <div class="between" style="margin-top:6px"><h2 style="margin:0">沖煮紀錄</h2>${src==='smp'?'':`<div class="seg" style="flex-wrap:nowrap">${[['bean','依豆子'],['list','時間列表']].map(([k,l])=>`<button class="chip ${(S.logMode||'bean')===k?'on':''}" data-act="logMode" data-v="${k}">${l}</button>`).join('')}</div>`}</div>
   ${hasS?`<div class="seg btab" style="margin-top:8px">${(()=>{const nb=k=>new Set(all.filter(x=>k==='smp'?isS(x):!isS(x)).map(x=>x.beanId)).size;return [['stock','庫存豆',all.length-nS,'自己買的',SRCI.stock],['smp',SMP,nS,'朋友交換的',SRCI.smp]].map(([k,l,n,d,ic])=>`<button type="button" class="srcb ${src===k?'on':''}" data-act="logSrc" data-v="${k}"><span class="srci">${ic}</span><span class="srct"><b>${l}</b><small>${nb(k)} 支豆子</small></span><span class="srcn">${n}<small>杯</small></span></button>`).join('')})()}</div>`:''}
   ${!bs.length?(src==='smp'?`<div class="card sub">還沒有${SMP}的紀錄。在「記一杯」的豆子選單裡，從「${SMP}」那一組選豆子。</div>`:'<div class="card sub">還沒有紀錄。按下方「＋ 記一杯」開始。</div>'):src==='smp'?bs.map(b=>`<div class="smrow">${brewCard(b)}<button type="button" class="smcup" data-act="detail" data-id="${esc(b.id)}">${hasCup(b)?cupMini([b]):'<span>沒有<br>TDS／萃取率</span>'}${hasCup(b)?`<b class="smz">${zoneOf(+b.ey,+b.tds)}</b><small>${b.ey}%・${b.tds}</small>`:''}</button></div>`).join(''):S.logMode==='list'?bs.map(brewCard).join(''):logGroups(bs)}`;
@@ -1264,14 +1284,14 @@ const SDEF={wT:{hot:30,warm:40,room:30},wA:{sweet:25,balance:15,clean:20,body:15
 const scoreCfg=()=>{const g=(S.gear||[]).find(x=>x.id==='cfg-score');return g?{...SDEF,...g,wT:{...SDEF.wT,...(g.wT||{})},wA:{...SDEF.wA,...(g.wA||{})}}:SDEF};
 const SKEYS=['fa','ra','acid','sweet','bitter','body','astr','huigan'],SFALL={fa:.5,ra:.5,acid:3.5,sweet:3,bitter:.5,body:2,astr:.5,huigan:.5};
 let MED=null,MEDN=-1;
-function medians(){const n=S.brews.length;if(MED&&MEDN===n)return MED;MED={};MEDN=n;
+function medians(){const n=S.brews.length+'|'+TEMPS[0][0];if(MED&&MEDN===n)return MED;MED={};MEDN=n;
   for(const[t]of TEMPS){MED[t]={};for(const k of SKEYS){const v=S.brews.map(b=>b.temps?.[t]?.s?.[k]).filter(has).map(Number).sort((a,c)=>a-c);MED[t][k]=v.length?v[Math.floor(v.length/2)]:SFALL[k]}}return MED}
 function qScore(q){let a=0,w=0;const pres=QI.filter(([k])=>has(q?.[k]));if(!pres.length)return null;const mean=pres.reduce((p,[k])=>p+ +q[k],0)/pres.length;
   for(const[k,,wt]of QI){if((k==='q_fin'||k==='q_clean'||k==='q_bitter')&&!has(q[k]))continue;const v=has(q[k])?+q[k]:mean;a+=wt*(60+20*v);w+=wt}return Math.round(a/w)}
 function qualTotal(b){const c=scoreCfg(),hasT=t=>Object.values(b.temps?.[t]?.q||{}).some(has);
   if(!TEMPS.some(([t])=>hasT(t))){if(b.q&&Object.values(b.q).some(has)){const v=qScore(b.q);return{v,per:{hot:v,warm:v,room:v},conf:Math.round(QI.filter(([k])=>has(b.q[k])).length/6*100),q:true}}return null}
   const per={};let sum=0,ws=0,got=0,acc={};const first=TEMPS.find(([t])=>hasT(t))[0];acc={...b.temps[first].q};
-  for(const[t]of TEMPS){if(hasT(t)){got++;acc={...acc,...b.temps[t].q}}per[t]=qScore(acc);sum+=c.wT[t]*per[t];ws+=c.wT[t]}
+  for(const[t]of TEMPS){if(hasT(t)){got++;acc={...acc,...b.temps[t].q}}per[t]=qScore(acc);sum+=(c.wT[t]??30)*per[t];ws+=(c.wT[t]??30)}
   return{v:Math.round(sum/ws),per,conf:Math.round(got/3*100),q:true}}
 function brewTotal(b){
   {const qt=qualTotal(b);if(qt)return qt}
@@ -1281,7 +1301,7 @@ function brewTotal(b){
   for(const[t]of TEMPS){const s=b.temps?.[t]?.s||{},inh=t!=='hot'&&Object.keys(s).length,v=k=>{all++;if(has(s[k])){got++;return+s[k]}if(inh&&has(hs[k])){got++;return+hs[k]}return M[t][k]};
     const fa=v('fa'),ra=v('ra'),acid=v('acid'),sweet=v('sweet'),bitter=v('bitter'),body=v('body'),astr=v('astr'),hg=v('huigan');
     const p={aroma:Math.min(1,((fa+ra)/2)/c.aromaFull),sweet:sweet/5,balance:1-Math.min(1,Math.abs(acid-(sweet+.25))/2),clean:1-Math.min(1,(bitter+.7*astr)/3),body:Math.min(1,body/c.bodyIdeal),finish:Math.min(1,hg/c.finishFull)};
-    let a=0,w=0;for(const k in c.wA){a+=c.wA[k]*p[k];w+=c.wA[k]}per[t]=Math.round(a/w*100);sum+=c.wT[t]*per[t];ws+=c.wT[t]}
+    let a=0,w=0;for(const k in c.wA){a+=c.wA[k]*p[k];w+=c.wA[k]}per[t]=Math.round(a/w*100);sum+=(c.wT[t]??30)*per[t];ws+=(c.wT[t]??30)}
   return{v:Math.round(sum/ws),per,conf:Math.round(got/all*100),est:true}}
 const rk=b=>{const t=brewTotal(b);return t?t.v:has(b.score)?Math.round(b.score*20):null};
 function rankHtml(list){
@@ -1606,7 +1626,7 @@ async function calibrate(){migClean();
     if(fixCfg)await store.save('gear',{...g,aromaFull:Math.max(4,g.aromaFull||0),calV:CAL.v});
     if(n)toast(`已把 ${n} 杯的香氣換成新尺度，原始分數記在每杯最下方`)}catch(e){}
   calBusy=false}
-function render(){setTimeout(calibrate,0);
+function render(){useT(null);setTimeout(calibrate,0);
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===S.view));
   if(!(S.loaded.beans&&S.loaded.brews)){$('#main').innerHTML='<div class="card sub">讀取中…</div>';return}
   const m=$('#main'),top=m.scrollTop;
@@ -1730,7 +1750,8 @@ function flavorVizHtml(b){const r=radarSvg(b,{ink:'currentColor',axes:RAXP}),df=
   return `${qAvgHtml(b)}<fieldset class="fviz"><legend>風味特性</legend>${r?`<div class="radarw">${r}</div><div class="sub" style="text-align:center;margin-top:-4px">這杯的個性：越往外越明顯，形狀沒有好壞之分</div>`:''}${df?`<div class="grp" style="margin-top:12px">缺點（越短越好）</div>${df}`:''}${fw.length?flavorTabs(b,fw):''}</fieldset>`}
 /* ---------- 完整紀錄 PDF ---------- */
 function svgImg(svg){return new Promise(res=>{const im=new Image();im.onload=()=>res(im);im.onerror=()=>res(null);im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
-function cupSvgPdf(b){if(!has(b.ey)||!has(b.tds))return null;const m=brewCup(b).match(/<svg[\s\S]*?<\/svg>/);if(!m)return null;
+function cupSvgPdf(b){if(!has(b.ey)||!has(b.tds))return null;const m=brewCup(b).match(/<svg[\s\S]*?<\/svg>/);if(!m)return null;return pdfCup(m[0])}
+function pdfCup(m0){const m=[m0];
   const V={'--muted':'#5c6965','--ink':'#1b2421','--line':'#d6cdbf','--accent':'#6b4f36','--good':'#2b7a57','--warn':'#a8690f','--surface':'#fbf8f3','--card':'#ffffff','--bg':'#fbf8f3','--sunken':'#efe9df','--cold':'#3f6f9a'};
   let v=m[0].replace(/var\((--[a-z-]+)\)/g,(_,k)=>V[k]||'#888').replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="680" height="524" ');
   const css=`<style>.tk{font-size:9px;fill:#5c6965;font-family:ui-monospace,Menlo,monospace}.gz{font-size:8px;fill:#5c6965;opacity:.8}.gz.gc{font-size:10px;font-weight:700;fill:#c8902a;opacity:1}.gt{font-size:7px;fill:#5c6965;opacity:.6}.lbl{fill:#1b2421;font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif;font-size:11px;font-weight:600;paint-order:stroke;stroke:#fbf8f3;stroke-width:3px}text{font-family:-apple-system,'PingFang TC','Noto Sans TC',sans-serif}</style>`;
@@ -1825,9 +1846,18 @@ async function pdfPour(x,b,M,W,y,F,MONO,C){
   else if(b.pours&&!P){x.font=`400 22px ${MONO}`;x.fillStyle=C.mut;String(b.pours).split('\n').forEach(l=>wrapText(x,l,W-M*2).forEach(z=>{x.fillText(z,M,y);y+=32}))}
   if(b.bed||has(b.bedS)||b.bedN){y+=10;x.font=`700 24px ${F}`;x.fillStyle=C.ink;x.fillText('沖完的粉層',M,y+20);y+=34;const y0=y;if(b.bed){const im=await svgImg(bedSvg(b.bed,180,true));if(im)x.drawImage(im,M,y,180,112)}const tx=M+(b.bed?210:0);let ty=y+26;const nm=(BEDS.find(z=>z[0]===b.bed)||[])[1];if(nm){x.font=`700 26px ${F}`;x.fillStyle=C.ink;x.fillText(nm,tx,ty);ty+=38}if(has(b.bedS)){for(let i=1;i<=5;i++){x.fillStyle=i<=b.bedS?C.acc:'#e8e2d8';x.beginPath();x.roundRect(tx+(i-1)*30,ty-14,24,14,7);x.fill()}x.font=`400 21px ${F}`;x.fillStyle=C.mut;x.fillText(`平整完整度 ${b.bedS}／5・${BEDW[b.bedS]}`,tx+164,ty);ty+=34}if(b.bedN){x.font=`400 21px ${F}`;x.fillStyle=C.mut;wrapText(x,b.bedN,W-tx-M).forEach(l=>{x.fillText(l,tx,ty);ty+=30})}y=Math.max(y0+120,ty)+10}
   return y+10}
+async function pdfSplit(x,b,M,W,y,F,MONO,C){const c=spCalc(b);
+  const im=await svgImg(splitSvg(b,true));let ly=y;if(im){const w=520,h=w*im.height/im.width;x.drawImage(im,M,y,w,h);ly=y+h+10}
+  const cs=spCupSvg(b);let ry=y;if(cs){const im2=await svgImg(pdfCup(cs));if(im2){x.drawImage(im2,W-M-500,y,500,368);x.font=`400 18px ${F}`;x.fillStyle=C.mut;x.fillText('累積路徑：只喝到第幾杯為止的萃取率與濃度，最後一點＝整杯',W-M-500,y+410);ry=y+430}}
+  y=Math.max(ly,ry)+10;
+  const cols=[['',M],['時間',M+160],['液重 g',M+360],['TDS',M+520],['萃取率',M+680],['貢獻',M+860]];x.font=`500 20px ${F}`;x.fillStyle=C.mut;cols.forEach(([l,cx])=>x.fillText(l,cx,y));y+=14;
+  c.R.forEach(r=>{y+=40;x.strokeStyle=C.line;x.lineWidth=1;x.beginPath();x.moveTo(M,y-28);x.lineTo(W-M,y-28);x.stroke();x.font=`800 22px ${F}`;x.fillStyle=SPC[r.i];x.fillText(`第${r.i+1}杯`,M,y);x.font=`400 16px ${F}`;x.fillStyle=C.mut;if(has(r.w1))x.fillText(`${Math.round(r.w0||0)}–${Math.round(r.w1)}g`,M+74,y);
+    x.font=`500 22px ${MONO}`;x.fillStyle=C.ink;[has(r.t1)?fmtTime(r.t0||0)+'–'+fmtTime(r.t1):'—',r.liq??'—',r.tds!=null?r.tds.toFixed(2):'—',r.ey!=null?r1(r.ey)+'%':'—',r.pct!=null?Math.round(r.pct)+'%':'—'].forEach((v,j)=>x.fillText(String(v),cols[j+1][1],y))});
+  y+=44;x.font=`700 23px ${F}`;x.fillStyle=C.ink;x.fillText(c.liq!=null?`合計：液重 ${r1(c.liq)} g・計算 TDS ${c.tds.toFixed(2)}${c.mix!=null?`（實測 ${c.mix}）`:''}・總萃取率 ${c.ey!=null?r1(c.ey)+'%':'—'}`:'還沒填每杯的液重和 TDS',M,y);return y+40}
 async function brewCanvas(b){
   const bean=beanById(b.beanId),W=1240,M=80,F='-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif',MONO='ui-monospace,Menlo,monospace';
   const CVH=13000,cv=document.createElement('canvas');cv.width=W;cv.height=CVH;const x=cv.getContext('2d');
+  useT(b);if(spOf(b)){const ft=x.fillText.bind(x);x.fillText=(t,...a)=>ft(TL(String(t)),...a)}
   const C={bg:'#fbf8f3',ink:'#1b2421',mut:'#5c6965',line:'#ddd5c8',acc:'#6b4f36',good:'#2b7a57',warn:'#a8690f',neg:'#7a5a44'};
   x.fillStyle=C.bg;x.fillRect(0,0,W,CVH);x.fillStyle=C.ink;x.fillRect(0,0,W,150);x.fillStyle='#fff';x.font=`800 54px ${F}`;x.fillText('沖煮紀錄',M,92);
   x.font=`400 24px ${F}`;x.fillStyle='#d9d2c6';x.fillText(when(b.ts),M,128);x.textAlign='right';x.fillText('沖煮筆記 · Made by Jim Lu',W-M,92);x.textAlign='left';
@@ -1849,10 +1879,12 @@ async function brewCanvas(b){
   /* ④ 結果測量 */
   Hc(4,'結果測量');
   /* 金杯圖 */
+  if(spOf(b)){H(`切杯結果（${spOf(b).n} 杯）`);y=await pdfSplit(x,b,M,W,y,F,MONO,C)}else{
   H('萃取風味圖（TDS × 萃取率，2023 新版沖煮控制圖）');{const cs=cupSvgPdf(b);if(cs){const im=await svgImg(cs);if(im){x.drawImage(im,M,y,520,401);const z=zoneOf(+b.ey,+b.tds);x.font=`800 30px ${F}`;x.fillStyle=z==='金杯'?'#c8902a':C.acc;x.fillText(z,M+560,y+60);x.font=`500 24px ${MONO}`;x.fillStyle=C.ink;x.fillText(`萃取率 ${b.ey}%`,M+560,y+110);x.fillText(`TDS ${b.tds}`,M+560,y+148);x.font=`400 22px ${F}`;x.fillStyle=C.mut;
       const r=+b.tds>1.45?0:+b.tds<1.15?2:1,c=+b.ey<18?0:+b.ey>22?2:1;let ly=y+196;wrapText(x,'這區常見風味：'+GTASTE[r][c],W-M-(M+560)).forEach(l=>{x.fillText(l,M+560,ly);ly+=32});const pf=prefOf(b.ey,b.tds);if(pf){ly+=12;x.fillStyle='#2b7a57';wrapText(x,pf,W-M-(M+560)).forEach(l=>{x.fillText(l,M+560,ly);ly+=32})}
       ly+=12;x.font=`400 19px ${F}`;x.fillStyle=C.mut;wrapText(x,'框外不代表失敗，只是風味走向不同；分區依 UC Davis × SCA 新版沖煮控制圖。',W-M-(M+560)).forEach(l=>{x.fillText(l,M+560,ly);ly+=28});y+=Math.max(412,ly-y+10)}}
     else{x.font=`400 24px ${F}`;x.fillStyle=C.mut;x.fillText('這杯沒有 TDS 和萃取率（或液重），沒辦法畫萃取風味圖。',M,y);y+=40}}
+  }
   /* ⑤ 風味品嚐 */
   FB.push(y);Hc(5,'風味品嚐');
   /* 香氣 */
@@ -1943,7 +1975,7 @@ function sensScale(b){const{T,rows}=scaleRows(b);if(!rows.length)return'';let h=
       ${r.vals.map(o=>{if(o.v==null)return'';const k=o.v+'',n=cnt[k]=(cnt[k]||0)+1,same=r.vals.filter(z=>z.v!=null&&z.v+''===k).length,off=same>1?(n-1-(same-1)/2)*8:0;return `<b class="dot ${o.t} ${o.inh?'inh':''}" style="left:${P(o.v)}%;top:calc(50% + ${off}px);z-index:${3-TI(o.t)}" title="${TEMPS[TI(o.t)][1]} ${o.v}"></b>`}).join('')}</div></div></div>`};
   G.forEach(g=>{const IR=rows.filter(r=>r.g===g&&!r.q),QR=rows.filter(r=>r.g===g&&r.q);
     h+=`<div class="ssgrp"><div class="ssg"><span>${g}</span></div><div class="ssgb" style="--qw:${maxQ?Math.round(150*(46+maxQ*96)/212)+8:0}px"><div class="ssgi">${IR.length?`<div class="ssr ax iwr"><span class="ssl"></span><span class="ssv"></span><div class="ssa iwa">${['微弱','輕','中等','明顯','強烈'].map((t,v)=>`<span style="left:${v*25}%" class="${v===2?'mid':''}">${t}</span>`).join('')}</div></div>`:''}${IR.map(irow).join('')}</div>${QR.length?`<div class="ssgq">${qScaleSvg()}${QR.map(r=>qThermSvg(r)).join('')}</div>`:maxQ?'<div class="ssgq e"></div>':''}</div></div>`});
-  const ax=`<div class="ssgb hd" style="--qw:${maxQ?Math.round(150*(46+maxQ*96)/212)+8:0}px"><div class="ssgi"><div class="ssr ax"><span class="ssl"></span><span class="ssv">${TEMPS.map(([t,l])=>`<em class="${t}">${l[0]}</em>`).join('')}</span><div class="ssa">${[1,2,3,4,5].map(v=>`<span style="left:${(v-1)*25}%">${v}</span>`).join('')}</div></div></div>${maxQ?'<div class="ssgq hq">品質（越上面越好）</div>':''}</div>`;
+  const ax=`<div class="ssgb hd" style="--qw:${maxQ?Math.round(150*(46+maxQ*96)/212)+8:0}px"><div class="ssgi"><div class="ssr ax"><span class="ssl"></span><span class="ssv">${TEMPS.map(([t,l])=>`<em class="${t}">${/^c\d/.test(t)?t.slice(1):l[0]}</em>`).join('')}</span><div class="ssa">${[1,2,3,4,5].map(v=>`<span style="left:${(v-1)*25}%">${v}</span>`).join('')}</div></div></div>${maxQ?'<div class="ssgq hq">品質（越上面越好）</div>':''}</div>`;
   return `<fieldset class="sscale s2"><legend>感官刻度</legend><div class="sslg">${T.map(([t,l])=>`<span><b class="dot ${t}"></b>${l}</span>`).join('')}<span><b class="dot hot inh"></b>沿用高溫</span><span class="rgk"><i></i>溫度間變化</span></div>
     <details class="sshint"><summary>怎麼看</summary>每一組（嗅覺、味覺…）左邊是強度：三欄是高、中、常溫的數字，刻度 0–5 越右越強；苦、澀的線是棕色，越右缺點越明顯；灰色膠囊是三個溫度之間的落差。右邊綠底是同一組的品質，直立刻度越上面越好，粗線是「普通」，菱形是三個溫度，灰色膠囊是三溫落差。</details>${ax}${h}</fieldset>`}
 /* 哪個溫度最好喝 */
@@ -1985,7 +2017,7 @@ async function scaleCanvas(x,b,M,W,y,F,C,BR){const{T,rows}=scaleRows(b);if(!rows
   const dot=(cx,cy,c,inh)=>{x.beginPath();x.arc(cx,cy,9,0,7);x.fillStyle=C.bg;x.fill();x.beginPath();x.arc(cx,cy,inh?5.5:7,0,7);if(inh){x.strokeStyle=c;x.lineWidth=3;x.stroke()}else{x.fillStyle=c;x.fill()}};
   x.font=`500 19px ${F}`;let lx=M;T.forEach(([t,l])=>{dot(lx+8,y-6,col[t]);x.fillStyle=C.mut;x.fillText(l,lx+22,y);lx+=100});dot(lx+8,y-6,col.hot,1);x.fillStyle=C.mut;x.fillText('沿用高溫',lx+22,y);y+=30;
   x.font=`700 20px ${F}`;x.fillStyle=C.mut;x.textAlign='center';x.fillText('強度（風味有多明顯，不代表好壞）',(L+R)/2,y+20);if(maxQ){x.fillStyle=C.good;x.fillText('品質（越上面越好）',QX+QW/2,y+20)}y+=30;
-  const IWD=['','微弱','輕','中等','明顯','強烈'],PX=v=>L+Math.max(0,(v-1)/4)*TW;x.textAlign='center';[1,2,3,4,5].forEach(v=>{x.font=`500 16px ${F}`;x.fillStyle=C.mut;x.fillText(String(v),PX(v),y+16)});x.font=`500 17px ${F}`;TEMPS.forEach(([t,l],i)=>{x.fillStyle=col[t];x.fillText(l[0],VX[i],y+16)});x.textAlign='left';y+=26;
+  const IWD=['','微弱','輕','中等','明顯','強烈'],PX=v=>L+Math.max(0,(v-1)/4)*TW;x.textAlign='center';[1,2,3,4,5].forEach(v=>{x.font=`500 16px ${F}`;x.fillStyle=C.mut;x.fillText(String(v),PX(v),y+16)});x.font=`500 17px ${F}`;TEMPS.forEach(([t,l],i)=>{x.fillStyle=col[t];x.fillText(/^c\d/.test(t)?t.slice(1):l[0],VX[i],y+16)});x.textAlign='left';y+=26;
   for(const g of G){const IR=rows.filter(r=>r.g===g&&!r.q),QR=rows.filter(r=>r.g===g&&r.q);
     if(BR&&g!==G[0])BR.push(y);y+=12;x.font=`700 19px ${F}`;x.fillStyle=C.mut;x.fillText(g,M,y+16);x.fillStyle=C.line;x.fillRect(M+x.measureText(g).width+12,y+10,W-2*M-x.measureText(g).width-12,1);y+=26;const y0=y;
     if(IR.length){[1,2,3,4,5].forEach(v=>{const px=PX(v);x.textAlign=v===1?'left':v===5?'right':'center';x.font=`${v===3?700:400} 16px ${F}`;x.fillStyle=v===3?C.ink:'#8f877c';x.fillText(IWD[v],px,y+16)});x.textAlign='left';y+=24}
@@ -2169,35 +2201,87 @@ function styleFormHtml(){const sp=id=>{const v=specV(F,id);return `<div class="s
   <div class="grp">酸質型態</div>${sp('ac')}
   <div class="grp">口感象限<small class="sub" style="font-weight:400;margin-left:6px">點格子標位置${F.mq?'・'+mqWord(F.mq):''}</small></div><div class="sub" style="font-size:11.5px;margin:-2px 0 4px">上下＝酸味強弱，左右＝醇度（口感厚薄）輕重；越靠外側特性越明顯。</div><div class="mqw">${mqSvg(F.mq,260,false,'stMq')}</div>${F.mq?`<button type="button" class="btn sm" data-act="stMqClr">清除位置</button>`:''}`}
 function styleHtml(b){const av=specV(b,'ar'),cv=specV(b,'ac');if(av==null&&cv==null&&!b.mq)return'';return `<fieldset class="stf"><legend>風格</legend>${[['ar','香氣走向',av],['ac','酸質型態',cv]].filter(q=>q[2]!=null).map(([id,l,v])=>`<div class="spr"><small>${l}</small><b>${specWord(id,v)}</b></div><div class="spw">${specSvg(id,v,300)}</div>`).join('')}${b.mq?`<div class="stv"><div><small>口感</small><b>${mqWord(b.mq)}</b></div><div class="mqw">${mqSvg(b.mq,200)}</div></div>`:''}</fieldset>`}
+/* ===== 切杯實驗 ===== */
+function spCalc(b){const sp=spOf(b);if(!sp)return null;sp.cups=sp.cups||[];const dose=+b.dose||0,R=[];let L=0,Sd=0;
+  for(let i=0;i<sp.n;i++){const c=sp.cups[i]||{},pv=i?(sp.cups[i-1]||{}):{},liq=has(c.liq)?+c.liq:null,tds=has(c.tds)?+c.tds:null,sol=liq!=null&&tds!=null?liq*tds/100:null;if(sol!=null){L+=liq;Sd+=sol}
+    R.push({i,k:'c'+(i+1),w0:i?pv.w1:0,w1:c.w1,t0:i?pv.t1:0,t1:c.t1,liq,tds,sol,ey:sol!=null&&dose?sol/dose*100:null})}
+  R.forEach(r=>r.pct=r.sol!=null&&Sd?r.sol/Sd*100:null);let cl=0,cs=0;R.forEach(r=>{if(r.sol==null){r.cum=null;return}cl+=r.liq;cs+=r.sol;r.cum={ey:dose?cs/dose*100:null,tds:cs/cl*100}});
+  return{R,liq:L||null,tds:L?Sd/L*100:null,ey:Sd&&dose?Sd/dose*100:null,mix:has(sp.mix)?+sp.mix:null,dose}}
+function spTotTxt(c){if(!c||c.liq==null)return '填了每杯的液重和 TDS，會算出各杯萃取貢獻和整杯合計。';
+  return `合計：液重 <b>${r1(c.liq)} g</b>・計算 TDS <b>${c.tds.toFixed(2)}</b>${c.mix!=null?`（實測 ${c.mix}）`:''}・總萃取率 <b>${c.ey!=null?r1(c.ey)+'%':'—'}</b>${c.dose?'':'（要先填粉重）'}`}
+function spSync(){if(!F||!spOf(F))return;const c=spCalc(F);if(c.liq!=null){F.bev=r1(c.liq);F.tds=c.mix!=null?c.mix:+c.tds.toFixed(2);if(c.ey!=null)F.ey=r2(c.ey)}
+  c.R.forEach(r=>{const e=document.getElementById('spE'+r.i);if(e)e.textContent=r.pct!=null?Math.round(r.pct)+'%':'—'});const t=document.getElementById('spTot');if(t)t.innerHTML=spTotTxt(c)}
+function splitFormHtml(){const sp=F.split,c=spCalc(F),inp=(i,k,v,ph='')=>`<input data-sp="${i}:${k}" type="text" inputmode="decimal" class="mono" value="${has(v)?v:''}" placeholder="${ph}">`;
+  return `<fieldset class="spf"><legend>切杯</legend><div class="grp" style="margin-top:2px">切成幾杯</div><div class="seg">${[2,3,4,5,6].map(n=>`<button type="button" data-act="spN" data-v="${n}" class="${sp.n===n?'on':''}">${n} 杯</button>`).join('')}</div>
+    <div class="row" style="margin:8px 0;align-items:center"><button type="button" class="btn sm" data-act="spAuto">依注水段自動切</button><span class="sub" style="flex:1">沖的時候在計時器按「換杯」，會自動記下每杯的時間和克數。</span></div>
+    <table class="spt"><tr><th></th><th>接到 g</th><th>液重 g</th><th>TDS %</th><th>貢獻</th></tr>${c.R.map(r=>`<tr><td><b style="color:${SPC[r.i]}">第${r.i+1}杯</b>${has(r.t1)?`<small>${fmtTime(r.t0||0)}–${fmtTime(r.t1)}</small>`:''}</td><td>${inp(r.i,'w1',r.w1,r.i===sp.n-1&&has(F.water)?F.water:'')}</td><td>${inp(r.i,'liq',r.liq)}</td><td>${inp(r.i,'tds',r.tds)}</td><td class="mono" id="spE${r.i}">${r.pct!=null?Math.round(r.pct)+'%':'—'}</td></tr>`).join('')}</table>
+    <div class="sub" id="spTot" style="margin-top:6px">${spTotTxt(c)}</div>
+    <label class="f">混合後實測 TDS（選填）${inp('m','mix',sp.mix)}</label>
+    <div class="sub">「接到」是這杯接到注水第幾克為止；液重要實際秤，第 1 杯會比注水少很多（粉會先吸走約 2 倍粉重的水）。</div></fieldset>`}
+document.addEventListener('input',e=>{const t=e.target;if(!t.dataset||!t.dataset.sp||!F||!spOf(F))return;const[i,k]=t.dataset.sp.split(':'),v=t.value.trim()===''?null:+t.value;if(v!=null&&isNaN(v))return;
+  if(k==='mix')F.split.mix=v;else{const c=F.split.cups[+i]=F.split.cups[+i]||{};c[k]=v}spSync();try{draftSave&&draftSave()}catch(_){}});
+function spAuto(){const P=(fPourPts(F.pours,F.water)||[]).filter(p=>p.lab!=null);if(P.length<2){toast('注水段要有兩段以上才能自動切');return}
+  const n=Math.min(6,P.length);F.split.n=n;for(let i=0;i<n;i++){const c=F.split.cups[i]=F.split.cups[i]||{};c.w1=Math.round(i===n-1?(+F.water||P[P.length-1].w):P[i].w)}drawForm();toast(`依 ${P.length} 段注水切成 ${n} 杯`)}
+function splitSvg(b,pdf){const c=spCalc(b);if(!c)return '';const R=c.R,W=360,ink=pdf?'#1b2421':'var(--ink)',mut=pdf?'#5c6965':'var(--muted)',line=pdf?'#ddd5c8':'var(--line)',ff='font-family:-apple-system,PingFang TC,Noto Sans TC,sans-serif';
+  const mx=Math.max(...R.map(r=>r.tds||0),.1);let y=4,o='';
+  o+=`<text x="0" y="${y+11}" style="${ff};font-size:11.5px;fill:${mut}">萃取貢獻：每杯溶出的物質佔整杯多少</text>`;y+=20;let x0=0;
+  R.forEach(r=>{if(r.pct==null)return;const w=r.pct/100*W;o+=`<rect x="${x0.toFixed(1)}" y="${y}" width="${Math.max(0,w-2).toFixed(1)}" height="28" rx="4" style="fill:${SPC[r.i]}"/>`+(w>30?`<text x="${(x0+w/2).toFixed(1)}" y="${y+18}" text-anchor="middle" style="${ff};font-size:12px;font-weight:700;fill:#fff">${Math.round(r.pct)}%</text>`:'');x0+=w});
+  if(!x0)o+=`<rect x="0" y="${y}" width="${W}" height="28" rx="4" style="fill:${line}"/><text x="${W/2}" y="${y+18}" text-anchor="middle" style="${ff};font-size:11px;fill:${mut}">填了每杯液重和 TDS 才會畫</text>`;y+=44;
+  o+=`<text x="0" y="${y+11}" style="${ff};font-size:11.5px;fill:${mut}">每杯 TDS</text>`;y+=18;
+  R.forEach(r=>{const bw=r.tds!=null?r.tds/mx*(W-170):0;o+=`<text x="0" y="${y+15}" style="${ff};font-size:12.5px;font-weight:700;fill:${SPC[r.i]}">第${r.i+1}杯</text><text x="46" y="${y+15}" style="${ff};font-size:10.5px;fill:${mut}">${has(r.w1)?Math.round(r.w0||0)+'–'+Math.round(r.w1)+'g':''}</text><rect x="112" y="${y+3}" width="${W-172}" height="16" rx="4" style="fill:${line};opacity:.55"/>${r.tds!=null?`<rect x="112" y="${y+3}" width="${bw.toFixed(1)}" height="16" rx="4" style="fill:${SPC[r.i]}"/>`:''}<text x="${W}" y="${y+16}" text-anchor="end" style="font-family:ui-monospace,Menlo,monospace;font-size:12.5px;font-weight:700;fill:${ink}">${r.tds!=null?r.tds.toFixed(2):'—'}</text>`;y+=27});
+  return `<svg ${pdf?'xmlns="http://www.w3.org/2000/svg" ':''}viewBox="0 0 ${W} ${y+2}" width="${W}" height="${y+2}" class="spsv">${o}</svg>`}
+/* 累積路徑：只喝到第 k 杯為止，這杯咖啡在金杯圖的哪裡 */
+function spCupSvg(b){const c=spCalc(b);if(!c)return '';const P=c.R.filter(r=>r.cum&&r.cum.ey!=null);if(!P.length)return '';
+  const W=340,H=250,l=40,r=12,t=10,bt=30,ex=P.map(r=>r.cum.ey),ty=P.map(r=>r.cum.tds),xm=Math.max(24,Math.ceil(Math.max(...ex)/2)*2+2),y0=Math.min(.8,Math.floor(Math.min(...ty)*2)/2),y1=Math.max(1.6,Math.ceil(Math.max(...ty)*2)/2),
+    X=v=>l+v/xm*(W-l-r),Y=v=>t+(y1-v)/(y1-y0)*(H-t-bt),ys=(y1-y0)>2?.5:.25;
+  let o=`<svg class="lmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="切杯累積路徑"><rect x="${l}" y="${t}" width="${W-l-r}" height="${H-t-bt}" fill="var(--sunken)" stroke="var(--line)"/>`;
+  for(let v=0;v<=xm;v+=4)o+=`<line x1="${X(v)}" x2="${X(v)}" y1="${t}" y2="${H-bt}" stroke="var(--line)" stroke-width=".6"/><text x="${X(v)}" y="${H-bt+14}" text-anchor="middle" class="tk">${v}%</text>`;
+  for(let v=Math.ceil(y0/ys)*ys;v<=y1+1e-6;v+=ys)o+=`<line x1="${l}" x2="${W-r}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--line)" stroke-width=".6"/><text x="${l-5}" y="${(Y(v)+3).toFixed(1)}" text-anchor="end" class="tk">${+v.toFixed(2)}</text>`;
+  o+=`<rect x="${X(18)}" y="${Y(1.45)}" width="${X(22)-X(18)}" height="${Y(1.15)-Y(1.45)}" fill="#e8b04a" fill-opacity=".22" stroke="#e8b04a" stroke-width="1.2"/><text x="${(X(18)+X(22))/2}" y="${Y(1.45)-4}" text-anchor="middle" class="tk" style="fill:#c8902a">金杯</text>`;
+  o+=`<text x="${W-r}" y="${H-4}" text-anchor="end" class="tk">累積萃取率 →</text><text x="4" y="${t+8}" class="tk">TDS</text>`;
+  const pts=P.map(r=>[X(r.cum.ey),Y(r.cum.tds)]);
+  if(pts.length>1)o+=`<polyline points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="4 3"/>`;
+  P.forEach((q,j)=>{const[x,y]=pts[j],last=j===P.length-1;o+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${last?10:8}" fill="${SPC[q.i]}" stroke="var(--surface)" stroke-width="2"/><text x="${x.toFixed(1)}" y="${(y+3.5).toFixed(1)}" text-anchor="middle" style="font-size:10px;font-weight:800;fill:#fff;font-family:sans-serif">${q.i+1}</text>`+(last?`<text x="${(x>W*.55?x-14:x+14).toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="${x>W*.55?'end':'start'}" class="tk lbl">整杯 ${r1(q.cum.ey)}%・${q.cum.tds.toFixed(2)}</text>`:'')});
+  return o+'</svg>'}
+function splitHtml(b){const c=spCalc(b);if(!c)return '';const sp=spOf(b);
+  return `<fieldset class="spf"><legend>切杯結果（${sp.n} 杯）</legend>${splitSvg(b)}
+    <table class="spt spv"><tr><th></th><th>時間</th><th>液重</th><th>TDS</th><th>萃取</th><th>貢獻</th></tr>${c.R.map(r=>`<tr><td><b style="color:${SPC[r.i]}">第${r.i+1}杯</b><small>${has(r.w1)?Math.round(r.w0||0)+'–'+Math.round(r.w1)+'g':''}</small></td><td class="mono">${has(r.t1)?fmtTime(r.t0||0)+'–'+fmtTime(r.t1):'—'}</td><td class="mono">${r.liq??'—'}</td><td class="mono">${r.tds!=null?r.tds.toFixed(2):'—'}</td><td class="mono">${r.ey!=null?r1(r.ey)+'%':'—'}</td><td class="mono">${r.pct!=null?Math.round(r.pct)+'%':'—'}</td></tr>`).join('')}</table>
+    <div class="sub" style="margin:6px 0">${spTotTxt(c)}</div>
+    ${spCupSvg(b)?`<div class="grp">累積路徑</div><div class="sub">每個點＝只喝到第幾杯為止，這杯咖啡的萃取率和濃度；最後一點就是整杯。</div>${spCupSvg(b)}`:''}</fieldset>`}
+function splitMini(b){const c=spCalc(b);if(!c||c.liq==null)return `<span class="sub">${spOf(b).n} 杯・還沒量</span>`;return `<span class="spmini">${c.R.map(r=>r.pct!=null?`<i style="width:${r.pct}%;background:${SPC[r.i]}"></i>`:'').join('')}</span>`}
+function expArea(){const L=exps();return `<div class="between" style="margin-top:6px"><h2 style="margin:0">實驗區</h2><button class="btn sm pri" data-act="newSplit">新切杯實驗</button></div>
+  <div class="sub" style="margin:4px 0 10px">切杯實驗：同一次沖煮依注水階段切成幾杯，每杯各自量 TDS、記風味，看萃取怎麼一路變化。這裡的紀錄不會算進一般沖煮紀錄和統計。</div>
+  ${L.length?L.map(b=>{const bean=beanById(b.beanId),c=spCalc(b);return `<button class="card bc lgc" data-act="detail" data-id="${esc(b.id)}" style="display:block;text-align:left;width:100%"><div class="title bc-name">${esc(bean?bean.name:'已刪除的豆子')}</div><div class="bc-meta">${when(b.ts)}・切 ${spOf(b).n} 杯${b.method?'・'+esc(b.method):''}</div>${splitMini(b)}${c&&c.ey!=null?`<div class="bc-meta mono">整杯 萃取率 ${r1(c.ey)}%・TDS ${(c.mix??c.tds).toFixed(2)}</div>`:''}</button>`}).join(''):'<div class="card sub">還沒有實驗。按「新切杯實驗」開始。</div>'}`}
 function detail(id){
-  const b=brewById(id);if(!b)return;const bean=beanById(b.beanId);
+  const b=brewById(id);if(!b)return;useT(b);const bean=beanById(b.beanId);
   const temps=curveSvg2(b)+flavorVizHtml(b)+sensScale(b)+`<details class="heatd"><summary>看數字表</summary>${sensGrid(b)}</details>`;
-  openSheet(`<div class="sheet-head"><b>${when(b.ts)}</b><span class="row" style="margin:0;flex-wrap:nowrap"><button class="btn sm" data-act="brewPdf" data-id="${esc(b.id)}">PDF</button><button class="btn sm" data-act="close">關閉</button></span></div><div class="sheet-body">
+  openSheet(TL(`<div class="sheet-head"><b>${when(b.ts)}</b><span class="row" style="margin:0;flex-wrap:nowrap"><button class="btn sm" data-act="brewPdf" data-id="${esc(b.id)}">PDF</button><button class="btn sm" data-act="close">關閉</button></span></div><div class="sheet-body">
     <div class="between"><div><div class="title">${b.blend?'混豆：'+esc(b.blend.name):esc(bean?bean.name:'已刪除的豆子')}</div>${b.blend?`<div class="sub">${esc(b.blend.parts.map(p=>(p.beanId&&beanById(p.beanId)?beanById(p.beanId).name:p.name)+' '+p.pct+'%'+(has(p.g)?'（'+p.g+' g）':'')).join('＋'))}</div>`:''}<div class="sub">${has(b.restDay)?`養豆第 ${b.restDay} 天`:''}</div></div>${totBox(b)}</div>
     ${brewKeyHtml(b)}${beanBrief(b)}
     <fieldset><legend>參數</legend>${b.recName?`<div class="sub" style="margin-bottom:4px">配方：${esc(b.recName)}${b.preName?'（'+esc(b.preName)+'）':''}</div>`:''}${gearViz(b)}${recipeViz(b)}<details class="heatd"><summary>看數字表</summary><dl class="kv mono">${PARAMS.map(p=>`<dt>${p.l}</dt><dd>${esc(fmtP(p,b[p.k],b))}</dd>`).join('')}<dt>TDS</dt><dd>${b.tds??'—'}</dd><dt>萃取率</dt><dd>${has(b.ey)?b.ey+'%':'—'}</dd></dl></details></fieldset>
     <fieldset><legend>沖煮手法${b.method?'：'+esc(b.method):''}</legend>${pourBars(b)||'<div class="sub">沒有記注水段。</div>'}${fPourPts(b.pours,b.water)?`<button type="button" class="btn sm bt-open" data-act="btBrew" data-id="${esc(b.id)}">照這杯的注水計時</button>`:''}</fieldset>
     ${bedHtml(b)}
-    ${brewCup(b)}
+    ${spOf(b)?splitHtml(b):brewCup(b)}
     ${disturbed(b)?`<fieldset class="condf"><legend>品飲狀態</legend><div>${esc(condTxt(b))}${b.condN?'：'+esc(b.condN):''}</div><div class="sub">這杯的感受可能受干擾，分數僅供參考。用相同參數再沖一次，比較準。</div><div class="row" style="margin-top:6px"><button class="btn sm pri" data-act="retest" data-id="${esc(b.id)}">相同參數重測</button></div></fieldset>`:(b.cond||[]).includes('ok')?'<div class="sub" style="margin:4px 0">品飲狀態：正常</div>':''}
     ${b.target||b.met?`<fieldset><legend>測試目的</legend><div>${esc(b.target||'')}</div>${b.met?`<div><span class="pill ${b.met==='yes'?'good':b.met==='part'?'warn':'muted'}">${MET[b.met]}</span></div>`:''}</fieldset>`:''}
     ${(b.flavors||[]).length?`<fieldset><legend>風味</legend><div class="row">${flavHtml(b.flavors)}</div></fieldset>`:''}${temps}
     ${styleHtml(b)}${tempBestHtml(b)}${brewSummaryHtml(b)}
     ${b.next?`<fieldset><legend>下次調整方向</legend><div style="white-space:pre-line">${esc(b.next)}</div></fieldset>`:''}
     ${(b.calLog||[]).filter(l=>l.ch&&l.ch.length).map(l=>`<fieldset class="calf"><legend>尺度校正紀錄</legend><div class="sub">${new Date(l.at).toLocaleDateString('zh-TW')}　${esc(l.label)}</div><table class="calt"><tr><th></th><th>項目</th><th>原始</th><th>修正後</th></tr>${l.ch.map(c=>`<tr><td>${(TEMPS.find(t=>t[0]===c.t)||[,c.t])[1]}</td><td>${SCL[c.k]||c.k}</td><td class="mono">${c.from}</td><td class="mono"><b>${c.to}</b></td></tr>`).join('')}</table></fieldset>`).join('')}
-  </div><div class="sheet-foot"><button class="btn danger" data-act="delBrew" data-id="${esc(b.id)}">刪除</button><button class="btn" data-act="editBrew" data-id="${esc(b.id)}">編輯</button><button class="btn pri" data-act="new" data-base="${esc(b.id)}">以此再沖一杯</button></div>`);
+  </div><div class="sheet-foot"><button class="btn danger" data-act="delBrew" data-id="${esc(b.id)}">刪除</button><button class="btn" data-act="editBrew" data-id="${esc(b.id)}">編輯</button><button class="btn pri" data-act="new" data-base="${esc(b.id)}">以此再沖一杯</button></div>`));
 }
 /* brew form */
 function copyParams(from){const o={};PARAMS.forEach(p=>o[p.k]=from?from[p.k]??null:null);return o}
-function startBrew({baseId,beanId,editId}={},force){
+function startBrew({baseId,beanId,editId,split}={},force){
   const dr=draftGet();
   if(dr&&!force){if(editId&&dr.F.id===editId){draftResume();return}
-    openSheet(`<div class="sheet-head"><b>有一杯還沒記完</b><button class="btn sm" data-act="close">取消</button></div><div class="sheet-body"><div class="card">${esc(draftLabel(dr))}</div><div class="sub">要接著記這一杯，還是捨棄它開新的？</div></div><div class="sheet-foot"><button class="btn" data-act="draftNew" data-o='${esc(JSON.stringify({baseId,beanId,editId}))}'>捨棄，開新的</button><button class="btn pri" data-act="draftGo">接著記</button></div>`);return}
+    openSheet(`<div class="sheet-head"><b>有一杯還沒記完</b><button class="btn sm" data-act="close">取消</button></div><div class="sheet-body"><div class="card">${esc(draftLabel(dr))}</div><div class="sub">要接著記這一杯，還是捨棄它開新的？</div></div><div class="sheet-foot"><button class="btn" data-act="draftNew" data-o='${esc(JSON.stringify({baseId,beanId,editId,split}))}'>捨棄，開新的</button><button class="btn pri" data-act="draftGo">接著記</button></div>`);return}
   if(isDemo()){location.hash='beans';startBean();toast('先新增你的第一支豆子');return}
   if(!S.beans.length){startBean();toast('先新增一支豆子');return}
-  if(editId){F=JSON.parse(JSON.stringify(brewById(editId)));F._edit=true;F.temps=F.temps||{};F.rel=F.rel||{};F.flavors=F.flavors||[];F._slot='hot';{const calc=has(F.tds)&&has(F.bev)&&has(F.dose)&&F.dose>0?r2(F.tds*(+F.bev+(+F.bypass||0))/F.dose):null;F.eyManual=has(F.ey)&&!(calc!=null&&Math.abs(F.ey-calc)<0.06)}autoEY();drawForm();return}
-  let base=baseId?brewById(baseId):beanId?brewsOf(beanId).slice(-1)[0]:brews()[0];
+  if(editId){F=JSON.parse(JSON.stringify(brewById(editId)));F._edit=true;F.temps=F.temps||{};F.rel=F.rel||{};F.flavors=F.flavors||[];F._slot=spOf(F)?'c1':'hot';{const calc=has(F.tds)&&has(F.bev)&&has(F.dose)&&F.dose>0?r2(F.tds*(+F.bev+(+F.bypass||0))/F.dose):null;F.eyManual=has(F.ey)&&!(calc!=null&&Math.abs(F.ey-calc)<0.06)}autoEY();drawForm();return}
+  let base=baseId?brewById(baseId):beanId?brewsOf(beanId).slice(-1)[0]:split?(exps()[0]||brews()[0]):brews()[0];
   F={id:newId(),ts:Date.now(),beanId:beanId||(base&&beanById(base.beanId)?base.beanId:S.beans[0].id),baseId:base?base.id:null,...copyParams(base),target:base?base.target||'':'',met:null,score:null,rel:{},flavors:[],mode:'quick',temps:{},note:'',dry:'',next:'',tds:null,ey:null,bev:null,_slot:'hot'};
+  if(split||(base&&base.split)){const bs=spOf(base);F.split={n:bs?bs.n:4,cups:bs?bs.cups.map(c=>({w1:c.w1})):[]};F.mode='full';F._slot='c1'}
   drawForm();
 }
 /* 分溫度記風味：切到中溫／常溫時，先帶入上一個溫度記的風味，只要刪掉沒有的、補上新出現的 */
@@ -2221,7 +2305,7 @@ function fGoldHtml(){if(!F||!has(F.tds)||!has(F.ey))return '<div class="sub fgh"
   return `<div class="fgold"><div class="row" style="align-items:center;gap:6px;margin:6px 0 2px"><span class="zb ${z==='金杯'?'zg':''}">${z}</span><span class="sub">萃取率 ${ey}%・TDS ${tds}</span></div>${s}<div class="sub" style="margin-top:4px">${mv}${d.length?`要進${T.n}框：${d.join('；')}。`:`已經在${T.n}框裡 ✓`}</div></div>`}
 function slot(){const k=F._slot;F.temps[k]=F.temps[k]||{s:{},f:[],n:''};F.temps[k].s=F.temps[k].s||{};F.temps[k].f=F.temps[k].f||[];F.temps[k].q=F.temps[k].q||{};return F.temps[k]}
 const flavTarget=()=>F.mode==='full'?slot().f:F.flavors;
-function drawForm(){setTimeout(wovDraw,0);
+function drawForm(){setTimeout(wovDraw,0);useT(F);if(spOf(F)){F.mode='full';if(!TEMPS.some(t=>t[0]===F._slot))F._slot='c1'}
   const body=$('#sheetIn .sheet-body'),top=body?body.scrollTop:0;
   const bean=beanById(F.beanId),base=F.baseId?brewById(F.baseId):null,rd=restDay(bean,F.ts),st=bean?beanStatus(bean):null;
   const dl=k=>[...new Set(gear(k).map(g=>g.name).concat(brews().map(b=>b[k])).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
@@ -2237,7 +2321,7 @@ function drawForm(){setTimeout(wovDraw,0);
       ${SC.map(g=>`<div class="sgsec"><div class="sgrp"><span class="gi">${ico(GICO[g[0]])}</span>${g[0]}${peekBtn()}<span class="gseg">${TEMPS.map(([t,l])=>`<button type="button" class="${t} ${F._slot===t?'on':''}" data-act="slot" data-v="${t}">${l}<small>${TRANGE[t].replace('約 ','').replace('°C','°')}</small>${tDone(t)?'<i class="tdn"></i>':''}</button>`).join('')}</span></div>`+fillRow(g[0])+g[1].map(([k,l])=>`<div class="srow ${has(slot().s[k])||slot().d?.[k]?'boxed':''}"><span>${ib(k)}${l}${k==='overall'&&F.mode==='full'?(()=>{const v=ovSuggest(F._slot);return v!=null?`<button type="button" class="ovsug" data-act="ovSug">建議 ${v}</button>`:''})():''}</span><div class="arc">${sRow(k)}${has(slot().s[k])||slot().d?.[k]?`${k!=='overall'?wheelPick(k,slot().d?.[k],'wpickS'):''}`:''}</div></div>`+((QATF[g[0]]||{})[k]||[]).map(q=>`<div class="srow q ${QSOLO[q]?'solo':''}"><span>${ib(q)}${QLBF[q]}${QSOLO[q]?`<small class="qsl">${QSOLO[q]}</small>`:''}</span>${qRow(q,slot().q[q],true)}</div>`).join('')).join('')+'</div>').join('')}
       `:
     `<div class="grp">品質（−1 差、0 普通、0.5 好、1 很好、1.5 優異、2 傑出）<small class="sub" style="display:block;font-weight:400">換算總評：普通 60、好 70、很好 80、優異 90、傑出 100</small></div>${QI.map(([k,l])=>`<div class="srow q"><span>${l}</span>${qRow(k,(F.q||{})[k],false)}</div>`).join('')}`+(base?`<div class="sub">跟上一杯（${when(base.ts)}）比</div>${REL.map(([k,l])=>`<div class="srow"><span>${l}</span><div class="seg txt">${[[-1,'↓ 少'],[0,'＝'],[1,'↑ 多']].map(o=>`<button type="button" data-act="rel" data-k="${k}" data-v="${o[0]}" class="${F.rel[k]===o[0]?'on':''}">${o[1]}</button>`).join('')}</div></div>`).join('')}`:'<div class="sub">這是這支豆子的第一杯，之後的紀錄會拿它當比較基準。</div>');
-  openSheet(`<div class="sheet-head"><b>${F._edit?'編輯紀錄':'記一杯'}</b><button class="btn sm" data-act="close">取消</button></div><div class="sheet-body">
+  openSheet(`<div class="sheet-head"><b>${spOf(F)?(F._edit?'編輯切杯實驗':'切杯實驗'):F._edit?'編輯紀錄':'記一杯'}</b><button class="btn sm" data-act="close">取消</button></div><div class="sheet-body">
     ${true?`<fieldset><legend>貼上筆記</legend>${F._paste?`<label class="f">把整段沖煮筆記貼在這裡<textarea id="f-_pasteText" data-f="_pasteText" data-t="str" rows="6">${esc(F._pasteText||'')}</textarea></label><div class="row"><button type="button" class="btn sm pri" data-act="parse">自動填寫</button><span class="sub" id="parseMsg">${esc(F._parseMsg||'')}</span></div>`:`<div class="row"><button type="button" class="btn sm pri" data-act="voice">語音記一杯（有提示卡）</button><button type="button" class="btn sm" data-act="pasteToggle">貼上文字筆記，自動填寫下面的欄位</button><span class="sub">${esc(F._parseMsg||'')}</span></div>`}</fieldset>`:''}
     ${projects().length?`<fieldset><legend>實驗專案</legend><label class="f">加入實驗<select data-prjsel>${['<option value="">不加入</option>'].concat(projects().map(p=>`<option value="${esc(p.id)}" ${F._prj===p.id?'selected':''}>${esc(p.name)}（變因：${XL(p.v)}）</option>`)).join('')}</select></label>${F._prj&&prjById(F._prj)?`<div class="sub">已帶入這個實驗的固定條件，只要改「${XL(prjById(F._prj).v)}」。</div>`:''}</fieldset>`:''}
     <fieldset><legend>豆子</legend>${blendFormHtml()}${F.blend||F._bl?'':`<label class="f">豆子<select id="f-beanId" data-f="beanId" data-t="str">${(()=>{const o=b=>`<option value="${esc(b.id)}" ${b.id===F.beanId?'selected':''}>${esc(b.name)}</option>`,sm=S.beans.filter(b=>isSmp(b)&&(!b.archived||b.id===F.beanId));return S.beans.filter(b=>!isSmp(b)).map(o).join('')+(sm.length?`<optgroup label="${SMP}">${sm.map(o).join('')}</optgroup>`:'')})()}</select></label>`}
@@ -2247,7 +2331,7 @@ function drawForm(){setTimeout(wovDraw,0);
       ${paramsHtml(inp,ta)}
       <datalist id="dl-grinder">${dl('grinder')}</datalist><datalist id="dl-paper">${dl('paper')}</datalist><datalist id="dl-kettle">${dl('kettle')}</datalist><datalist id="dl-water">${[...new Set(gear('water').map(g=>g.name).concat(brews().map(b=>b.h2o)).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('')}</datalist><datalist id="dl-dripper">${dl('dripper')}</datalist><datalist id="dl-method">${dl('method')}</datalist><datalist id="dl-target">${dl('target')}</datalist></fieldset>
     ${bedFormHtml()}
-    <fieldset><legend>Difluid</legend><div class="grid3">${inp('tds','TDS %','num')}${inp('bev','咖啡液重 g','num')}${inp('ey','萃取率 %','num')}</div>${has(F.bypass)&&+F.bypass>0?`<div class="sub">有 Bypass：液重填加水前的重量、TDS 量加水後的，萃取率會用（液重＋${F.bypass}g）計算。</div>`:''}
+    ${spOf(F)?splitFormHtml():''}<fieldset ${spOf(F)?'style="display:none"':''}><legend>Difluid</legend><div class="grid3">${inp('tds','TDS %','num')}${inp('bev','咖啡液重 g','num')}${inp('ey','萃取率 %','num')}</div>${has(F.bypass)&&+F.bypass>0?`<div class="sub">有 Bypass：液重填加水前的重量、TDS 量加水後的，萃取率會用（液重＋${F.bypass}g）計算。</div>`:''}
       <div class="sub">填了 TDS、液重與粉重，萃取率會自動算出。</div><div id="fGold">${fGoldHtml()}</div>
       ${S.canPhoto?`<div class="row"><button type="button" class="btn sm" data-act="photo">從照片讀取數字</button><span class="sub" id="photoMsg">${esc(F._photoMsg||'')}</span></div>`:''}</fieldset>
     <fieldset><legend>測試目的</legend>${base&&base.next&&!F._edit?`<div class="sub" style="white-space:pre-line">上一杯寫的調整方向：\n${esc(base.next)}</div>`:''}${ta('target','這杯要測試什麼、想沖出什麼',2,'例如 降一格到 29，看能否維持酸甜平衡並增加濃郁度')}
@@ -2441,7 +2525,7 @@ function btMove(ph,t){const p=document.getElementById('btPath'),dot=document.get
 function btOpen(txt,water,opt={}){const S0=btSteps(txt,water);if(!S0||!S0.length){toast('分段注水寫成「0:40 120」或「60ml 4ml/s 40s」一行一段，才能計時');return}
   let o=document.getElementById('btO');if(!o){o=document.createElement('div');o.id='btO';document.body.appendChild(o)}
   const pref=(()=>{try{return JSON.parse(localStorage.getItem('bn-bt')||'{}')}catch(e){return{}}})();
-  Object.assign(BT,{on:true,steps:S0,water:Math.max(water||0,S0[S0.length-1].w1),title:opt.title||'',from:opt.from||null,run:false,el:0,st:0,fired:{},snd:pref.snd!==false,voice:!!pref.voice,done:false});
+  Object.assign(BT,{cuts:[],sp:opt.from==='form'&&typeof F==='object'&&F&&spOf(F)?1:0,on:true,steps:S0,water:Math.max(water||0,S0[S0.length-1].w1),title:opt.title||'',from:opt.from||null,run:false,el:0,st:0,fired:{},snd:pref.snd!==false,voice:!!pref.voice,done:false});
   o.className='on';btRender();btTick()}
 function btSavePref(){try{localStorage.setItem('bn-bt',JSON.stringify({snd:BT.snd,voice:BT.voice}))}catch(e){}}
 function btNow(){return BT.run?BT.el+(performance.now()-BT.st)/1000:BT.el}
@@ -2453,6 +2537,7 @@ function btRender(){const o=document.getElementById('btO');if(!o)return;const S=
   <div id="btNow" class="bt-now"></div><div id="btNext" class="bt-next"></div>
   <div class="bt-bar"><div class="trk">${bar}<i id="btHead" class="head"></i></div></div>
   <ol class="bt-list">${S.map(s=>`<li id="btL${s.i}"><span class="mono">${btF(s.t0)}</span><b>${btIco(s.sty)}注到 ${+s.w1.toFixed(0)} g</b><em>+${+s.add.toFixed(0)} g${s.bloom?' · 悶蒸':''}${s.hint?' · '+esc(s.hint):''}</em></li>`).join('')}<li id="btL${S.length}"><span class="mono">${btF(S[S.length-1].t1)}</span><b>等流乾</b><em>流完按「完成」記下總時間</em></li></ol>
+  ${BT.sp?`<button type="button" class="btn pri bt-cut" data-bt="cut" id="btCut">換杯</button><div class="bt-cuts" id="btCuts"></div>`:''}
   <div class="bt-ft"><button type="button" class="btn" data-bt="reset">重置</button><button type="button" class="btn pri" id="btGo" data-bt="go">開始</button><button type="button" class="btn" data-bt="done">完成</button></div></div>`;
   o.onclick=btClick;btPaint()}
 function btNowSet(el,h){const k=h.indexOf('<div class="bt-tx">'),ic=k>0?h.slice(0,k):'';const tx=el.querySelector(':scope>.bt-tx');if(el._ic===ic&&tx){const t2=h.slice(k+19,h.length-6);if(tx.innerHTML!==t2)tx.innerHTML=t2;return}el._ic=ic;el.innerHTML=h}
@@ -2467,6 +2552,7 @@ function btPaint(){if(!BT.on)return;const t=btNow(),ph=btPhase(t),S=BT.steps,T=M
   const nxs=ph.k==='pour'?S[ph.i+1]:ph.k==='wait'?S[ph.i+1]:null;nx.innerHTML=nxs?`${ph.k==='wait'?'再下一注':'下一注'} ${btF(nxs.t0)}：注到 ${+nxs.w1.toFixed(0)} g`:ph.k==='drain'?'':'最後一注';
   $$('btHead').style.left=Math.min(100,t/T*100)+'%';S.forEach(s=>{const li=$$('btL'+s.i);li&&(li.className=t>=s.t1?'past':ph.k==='pour'&&ph.i===s.i?'cur':ph.k==='wait'&&ph.i===s.i?'nxt':'')});const ld=$$('btL'+S.length);ld&&(ld.className=ph.k==='drain'?'cur':'');
   $$('btGo').textContent=BT.run?'暫停':t>0?'繼續':'開始';
+  if(BT.sp&&$$('btCut')){const k=BT.cuts.length;$$('btCut').textContent=`換杯（換到第 ${k+2} 杯）`;$$('btCut').disabled=k>=5;$$('btCuts').innerHTML=`正在接第 <b>${k+1}</b> 杯`+(k?'　'+BT.cuts.map((c,i)=>`第${i+1}杯 ${btF(i?BT.cuts[i-1].t:0)}–${btF(c.t)}（到 ${Math.round(c.w)}g）`).join('　'):'')}
   /* 提示音：每注前 3、2、1 秒短嗶，開始長嗶，注完雙嗶 */
   if(BT.run){S.forEach(s=>{for(const k of [3,2,1]){const id=s.i+'c'+k;if(!BT.fired[id]&&t>=s.t0-k&&t<s.t0-k+.9&&s.t0-k>=0){BT.fired[id]=1;btBeep(660,.08,.18)}}
       if(!BT.fired[s.i+'s']&&t>=s.t0&&t<s.t0+1){BT.fired[s.i+'s']=1;btBeep(988,.35,.3);btVib(200);btSay(`注到${Math.round(s.w1)}克`)}
@@ -2475,11 +2561,12 @@ function btTick(){if(!BT.on)return;btPaint();requestAnimationFrame(()=>setTimeou
 let btLock=null;async function btWake(on){try{if(on&&navigator.wakeLock)btLock=await navigator.wakeLock.request('screen');else if(btLock){btLock.release();btLock=null}}catch(e){}}
 function btClick(e){const b=e.target.closest('[data-bt]');if(!b)return;const a=b.dataset.bt;
   if(a==='go'){if(BT.run){BT.el=btNow();BT.run=false;btWake(false)}else{BT.st=performance.now();BT.run=true;btWake(true);if(BT.el===0){BT.fired={};const f=BT.steps[0];if(f.t0===0){BT.fired['0s']=1;btBeep(988,.35,.3);btVib(200);btSay(`注到${Math.round(f.w1)}克`)}}}btPaint()}
-  else if(a==='reset'){BT.run=false;BT.el=0;BT.fired={};btWake(false);btPaint()}
+  else if(a==='cut'){if(BT.cuts.length>=5)return;const t=btNow(),ph=btPhase(t),S=BT.steps,w=ph.k==='pour'?ph.w:ph.k==='wait'?(ph.i?S[ph.i-1].w1:0):BT.water;BT.cuts.push({t,w});btBeep(1175,.12,.3);btVib(80);btPaint()}
+  else if(a==='reset'){BT.run=false;BT.el=0;BT.fired={};BT.cuts=[];btWake(false);btPaint()}
   else if(a==='snd'){BT.snd=!BT.snd;btSavePref();btRender();if(BT.snd)btBeep()}
   else if(a==='voice'){BT.voice=!BT.voice;btSavePref();btRender();if(BT.voice)btSay('語音提示開啟')}
   else if(a==='x'){btClose()}
-  else if(a==='done'){const t=Math.round(btNow());btClose();if(t<5)return;if(BT.from==='form'&&typeof F==='object'&&F){F.time=t;drawForm();toast('已記下時間 '+btF(t))}else toast('總時間 '+btF(t))}}
+  else if(a==='done'){const t=Math.round(btNow());btClose();if(t<5)return;if(BT.from==='form'&&typeof F==='object'&&F){F.time=t;if(BT.sp&&spOf(F)&&BT.cuts.length){const C=BT.cuts,n=Math.min(6,C.length+1);F.split.n=n;for(let i=0;i<n;i++){const c=F.split.cups[i]=F.split.cups[i]||{};if(i<C.length){c.t1=Math.round(C[i].t);c.w1=Math.round(C[i].w)}else{c.t1=t;c.w1=Math.round(+F.water||BT.water)}}}drawForm();toast('已記下時間 '+btF(t)+(BT.sp&&BT.cuts.length?`，切成 ${BT.cuts.length+1} 杯`:''))}else toast('總時間 '+btF(t))}}
 function btClose(){BT.on=false;BT.run=false;btWake(false);try{speechSynthesis.cancel()}catch(e){}const o=document.getElementById('btO');if(o){o.className='';o.innerHTML=''}}
 function fPourSvg(){return pourChart(F.pours,F.water,F.time)}
 let PCID=0;
@@ -4236,6 +4323,10 @@ document.addEventListener('click',async ev=>{
   else if(a==='cmpTP'){cmpTempPop(el.dataset.v)}
   else if(a==='fwT__'){const fs=el.closest('fieldset')||document;fs.querySelectorAll('[data-fwp]').forEach(d=>d.hidden=d.dataset.fwp!==el.dataset.v);fs.querySelectorAll('[data-act="fwT"]').forEach(x=>x.classList.toggle('on',x===el))}
   else if(a==='roastPop'){roastPop(el.dataset.id)}
+  else if(a==='logArea'){S.logArea=v;render()}
+  else if(a==='newSplit'){S.logArea='exp';startBrew({split:true})}
+  else if(a==='spN'){F.split.n=+v;drawForm()}
+  else if(a==='spAuto'){spAuto()}
   else if(a==='tadvSet'){F.temp=+el.dataset.v;drawForm();toast('水溫設為 '+el.dataset.v+'°C')}
   else if(a==='cmpOnly'){S.cmpOnly=!S.cmpOnly;cmpView(S.cmpA,S.cmpB)}
   else if(a==='ihelp'){ihelpShow(el.dataset.k)}
