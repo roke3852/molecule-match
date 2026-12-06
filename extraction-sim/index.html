@@ -361,6 +361,7 @@ body.j-lock{overflow:hidden}
 .sp-fig{margin:0;display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:14px}
 .sp-fig figcaption{font-family:var(--f-display);font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
 .sp-fig figcaption b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-family:var(--f-body);font-size:13px}
+.sp-fig p b{color:var(--ink);font-weight:700}
 .sp-fig p{margin:0;font-size:14px;line-height:1.7;color:var(--muted);max-width:38em}
 .sp-dg{width:100%;max-width:520px;height:auto;align-self:center}
 .sp-dt{font-size:11px;fill:var(--ink)}.sp-di{font-size:10.5px;fill:#fff;font-weight:700}
@@ -1627,7 +1628,7 @@ window.BGM=(()=>{
     <div class="err" id="tErr"></div>
   </div>
   <button class="t-more" id="tMore" type="button" aria-label="咖啡宇宙：更多咖啡 App 與遊戲">咖啡宇宙</button>
-  <div class="t-foot">© 2026 Jim Lu　ver. 13.8</div>
+  <div class="t-foot">© 2026 Jim Lu　ver. 13.9</div>
 </div>
 <nav class="modes" aria-label="導覽"><div class="in">
   <button class="homebtn" id="homeBtn" type="button" hidden>‹ 主選單</button>
@@ -4009,6 +4010,25 @@ function spWhyHTML(R){const A=R[0],c=A.cups,n=c.length,TOT=CMP.reduce((a,x)=>a+x
       s+=tx(x,bot+14,'第 '+(k+1)+' 杯','sp-dt','middle');}
     s+='<line x1="10" y1="'+bot+'" x2="'+(W-10)+'" y2="'+bot+'" stroke="var(--line)"/>'+rc(10,4,10,10,SPC[0])+tx(24,13,'A（'+A.plan.join('/')+'）')+rc(176,4,10,10,SPC[pi%4])+tx(190,13,SPN[pi]+'（'+P2.plan.join('/')+'）');
     h+=fig('⑤','改變分配，萃取就換位置',s+'</svg>','每一杯帶走多少萃取（% 粉重）。方案 '+SPN[pi]+' 第 1 注少，第 1 杯少拿了 '+Math.abs(c[0].eyc-q[0].eyc).toFixed(1)+'%，留在粉裡被比較大的第 2 注沖出來。合杯萃取率 A '+A.ey.toFixed(1)+'%、'+SPN[pi]+' '+P2.ey.toFixed(1)+'%。');}
+  /* ⑦ 合杯在金杯圖上為什麼會移動 */
+  {const pts=R.filter(r=>r.tds!=null).map((r,i)=>({x:r.ey,y:r.tds,k:SPN[R.indexOf(r)],c:SPC[R.indexOf(r)%4],r}));
+   if(pts.length>1){const Vm=pts.reduce((a,p)=>a+p.r.V,0)/pts.length,dose=SPX.dose,x0=Math.min(...pts.map(p=>p.x))-1,x1=Math.max(...pts.map(p=>p.x))+1,f=x=>x*dose/Vm,y0=f(x0)-.04,y1=f(x1)+.04;
+    const H=190,L=40,T=12,B=30,X=x=>L+(x-x0)/(x1-x0)*(W-L-12),Y=y=>H-B-(y-y0)/(y1-y0)*(H-B-T);
+    let s='<svg viewBox="0 0 '+W+' '+H+'" class="sp-dg" role="img" aria-label="各方案合杯落在同一條粉水比斜線上">';
+    const gx0=Math.max(x0,GOLD.ey[0]),gx1=Math.min(x1,GOLD.ey[1]),gy0=Math.max(y0,GOLD.tds[0]),gy1=Math.min(y1,GOLD.tds[1]);
+    if(gx1>gx0&&gy1>gy0)s+=rc(X(gx0),Y(gy1),X(gx1)-X(gx0),Y(gy0)-Y(gy1),'var(--gold)',' fill-opacity=".13"');
+    s+='<line x1="'+X(x0)+'" y1="'+Y(f(x0))+'" x2="'+X(x1)+'" y2="'+Y(f(x1))+'" stroke="var(--muted)" stroke-dasharray="5 4"/>'+tx(X(x0)+6,Y(f(x0))-10,'同一個粉水比的線','sp-ax');
+    s+='<line x1="'+L+'" y1="'+(H-B)+'" x2="'+(W-12)+'" y2="'+(H-B)+'" stroke="var(--line)"/><line x1="'+L+'" y1="'+T+'" x2="'+L+'" y2="'+(H-B)+'" stroke="var(--line)"/>';
+    [x0,(x0+x1)/2,x1].forEach(v=>{s+=tx(X(v),H-B+14,v.toFixed(1),'sp-ax','middle');});[y0,(y0+y1)/2,y1].forEach(v=>{s+=tx(L-4,Y(v)+4,v.toFixed(2),'sp-ax','end');});
+    s+=tx(W-12,H-3,'萃取率 %','sp-ax','end')+tx(L+4,T+2,'濃度 %','sp-ax');
+    pts.forEach(p=>{s+='<circle cx="'+X(p.x).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'" r="8" fill="'+p.c+'"/>'+tx(X(p.x),Y(p.y)+3.6,p.k,'sp-pn','middle');});
+    const d=pts.slice(1).map(p=>p.k+'（'+p.r.plan.join('/')+'）'+(p.x>=pts[0].x?'多':'少')+' '+Math.abs(p.x-pts[0].x).toFixed(1)+'%').join('；');
+    h+=fig('⑦','總水量一樣，為什麼合杯位置會動',s+'</svg>',
+      '三個點都落在同一條斜線上。粉和水都一樣，杯量也差不多（約 '+Vm.toFixed(0)+' ml），所以濃度只跟「帶出多少咖啡」有關，帶得多就沿著斜線往右上走。改變分配，改的就是帶出多少：'+
+      '<br>・<b>大的一注把粉裡的液體沖淡。</b>粉裡的液體越濃，東西溶得越慢；一大注下去把它沖淡，溶出就變快。'+
+      '<br>・<b>注得越大，攪動越強。</b>水把粉翻得更開，接觸更充分。'+
+      '<br>・<b>第 1 注太少，悶蒸吃虧。</b>水幾乎全被粉吸住，能溶東西的液體少，前段帶出的少。'+
+      '<br>這幾個效果互相拉扯，和方案 A 比：'+d+'。');}}
   /* ⑥ 粉層溫度 */
   if(c.every(q=>q.bt!=null)){const all=[].concat(...R.map(r=>r.cups.map(q=>q.bt))),lo=Math.floor(Math.min(...all)-.5),hi=Math.ceil(Math.max(...all)+.5),H=176,L=34,top=12,bot=H-46,gw=(W-L-10)/n,Y=v=>bot-(v-lo)/(hi-lo)*(bot-top);
     let s='<svg viewBox="0 0 '+W+' '+H+'" class="sp-dg" role="img" aria-label="每一杯期間粉層的平均溫度">';
