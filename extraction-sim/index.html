@@ -358,6 +358,11 @@ body.j-lock{overflow:hidden}
 .sp-sum{margin:0;font-size:14px;line-height:1.7}.sp-sum b{font-family:var(--f-mono);font-weight:500;font-size:16px}
 .sp-dl{margin:0;font-size:13px;color:var(--accent);line-height:1.6}
 .sp-why{display:flex;flex-direction:column;gap:18px}
+.sp-wtabs{display:flex;border-bottom:1px solid var(--line);gap:4px;margin-top:6px}
+.sp-wtabs button{flex:1;background:transparent;border:0;border-bottom:2px solid transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:700;padding:10px 6px;cursor:pointer;margin-bottom:-1px}
+.sp-wtabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.sp-q{margin:0;font-family:var(--f-display);font-size:16px;line-height:1.6}
+.sp-cmp{margin-bottom:4px}
 .sp-fig{margin:0;display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:14px}
 .sp-fig figcaption{font-family:var(--f-display);font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
 .sp-fig figcaption b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-family:var(--f-body);font-size:13px}
@@ -1628,7 +1633,7 @@ window.BGM=(()=>{
     <div class="err" id="tErr"></div>
   </div>
   <button class="t-more" id="tMore" type="button" aria-label="咖啡宇宙：更多咖啡 App 與遊戲">咖啡宇宙</button>
-  <div class="t-foot">© 2026 Jim Lu　ver. 13.9</div>
+  <div class="t-foot">© 2026 Jim Lu　ver. 14.0</div>
 </div>
 <nav class="modes" aria-label="導覽"><div class="in">
   <button class="homebtn" id="homeBtn" type="button" hidden>‹ 主選單</button>
@@ -2686,6 +2691,7 @@ const oilFl=T=>Math.max(.3,Math.min(2.4,Math.exp((T-90)/7)));
 // 親油香氣的比例（要靠熱與水流把油帶出，或慢慢分配進水）
 const LIPO=[0,0,0,0,0,.5,.25];
 function simulate(method,p){
+  const OFF=p.off||{};  // 切杯實驗的因素拆解：關掉某個機制，看方案間的差距剩多少
   const CMPx=p.xsp?CMP.concat(p.xsp):CMP,Nx=CMPx.length;  // 手法設計會多帶「多醣類」等額外物質進來
   const dose=p.dose, W=dose*p.ratio, Vg=2*dose;
   const gf=Math.pow(650/p.grind,1.3);
@@ -2705,7 +2711,7 @@ function simulate(method,p){
   const q0=CAL.q0*DR.q*Math.pow(p.grind/650,CAL.qn)*(METAL&&method==='po'?1.1:1)*(p.qMul||1);  // qMul：實測校正的流速
   const dist=pourDisturb(method,p);
   // 被推到杯壁高處的粉：水位下降後露出水面，幾乎不再萃取（錐形較明顯）
-  const hd=PERC?.08*dist*(.3+(DR0.het??.5)):0;
+  const hd=PERC&&!OFF.dist?.08*dist*(.3+(DR0.het??.5)):0;
   const coneish=(DR0.het??.5)>=.5;
   const prepWet=(p.dig?(coneish?.05:.015):0)+(p.wdt?.05:0), prepClump=(p.wdt?.5:1)*(p.dig?.7:1);
   let oilX=0;
@@ -2714,7 +2720,7 @@ function simulate(method,p){
   const S0=CMPx.map((c,i)=>c.avail*(RS.f[i]??1)*grindMul(c,p.grind)*dose*SX*(p.bean&&p.bean[i]!=null?p.bean[i]:1));
   let Lz=new Array(Nx).fill(0);
   let S=S0.slice(), mn=new Array(Nx).fill(0), mb=new Array(Nx).fill(0), cupM=new Array(Nx).fill(0);
-  let absorbed=0,Vb=0,cupV=0,added=0;
+  let absorbed=0,Vb=0,cupV=0,added=0,chanV=0;
   const bloomV=Math.min(3*dose,W), rest=W-bloomV;
   const SW=method==='po'&&p.pattern==='switch';
   const openFirst=SW&&p.swMode==='openFirst', tcl=openFirst?(p.swClose??30):0, tsw=Math.max(p.swOpen||120,tcl+15);
@@ -2747,20 +2753,20 @@ function simulate(method,p){
     if(step%4===0){
       const Vn=nearV(t); let num=0,den=0;
       for(let i=0;i<Nx;i++){const cn=Vb>0?mn[i]/Math.max(Vn,4):0;num+=Math.max(0,S[i]-Vg*cn);den+=S[i];}
-      rec.push({t,T,R:Rf,S:S.slice(),m:mn.map((v,i)=>v+mb[i]),mn:mn.slice(),mb:mb.slice(),cupM:cupM.slice(),lost:Lz.slice(),Vb,Vn,cupV,abs:absorbed,
+      rec.push({t,T,ch:chanV,R:Rf,S:S.slice(),m:mn.map((v,i)=>v+mb[i]),mn:mn.slice(),mb:mb.slice(),cupM:cupM.slice(),lost:Lz.slice(),Vb,Vn,cupV,abs:absorbed,
         pouring:inflow>0,fl:inflow/dt,closed:closed(t),sv:boost(t,3),drive:absorbed>0?(den>0?num/den:0):1});
     }
     if(method==='im'&&t>=tmax) break;
     if(method==='po'&&((t>pourEnd&&Vb<.5)||t>=tmax)) break;
     // 提早斷水：移開濾杯（或關閥），剩下的水不進杯子
     if(method==='po'&&p.cutoff&&t>=p.cutoff) break;
-    if((PT||HEAT)&&inflow>0){const M=absorbed+Vb+.4*dose;T=M>0?(T*M+pourTemp(t)*inflow)/(M+inflow):pourTemp(t);}
-    if(HEAT){const M=absorbed+Vb+.4*dose;if(M>1)T-=CAL.bedCool*(T-25)/M*dt;}
+    if(!OFF.heat&&(PT||HEAT)&&inflow>0){const M=absorbed+Vb+.4*dose;T=M>0?(T*M+pourTemp(t)*inflow)/(M+inflow):pourTemp(t);}
+    if(HEAT&&!OFF.heat){const M=absorbed+Vb+.4*dose;if(M>1)T-=CAL.bedCool*(T-25)/M*dt;}
     { const lf=Math.min(1.6,.6*oilFl(T)*(.6+(method==='po'?pAg:0)+sb));
       for(let i=0;i<Nx;i++)kk[i]=kb[i]*Math.exp(CMPx[i].b*(T-93))*(LIPO[i]?1-LIPO[i]+LIPO[i]*lf:1); }
     added+=inflow;
     // side-wall bypass grows with the water level above the bed
-    const byp=absorbed>=Vg?inflow*DR.by*Math.max(.3,Math.min(2.5,Math.pow(Math.max(Vb,1)/60,.7))):0;
+    const byp=absorbed>=Vg&&!OFF.byp?inflow*DR.by*Math.max(.3,Math.min(2.5,Math.pow(Math.max(Vb,1)/60,.7))):0;
     if(byp){cupV+=byp;}
     const inBed=inflow-byp;
     const toAbs=Math.min(inBed,Vg-absorbed);
@@ -2769,8 +2775,8 @@ function simulate(method,p){
     // finds channels and runs to the cup with little contact (a big first pour dilutes the cup)
     if(tWet>=0){dg+=dt/(CAL.bloomTau/(1+2*sb));}
     const wg=tWet<0?0:1-Math.exp(-dg), free=inBed-toAbs;
-    const chan=(method==='po'&&!closed(t))?free*CAL.chan*(1-wg):0;
-    absorbed+=toAbs; Vb+=free-chan; cupV+=chan;
+    const chan=(method==='po'&&!closed(t)&&!OFF.chan)?free*CAL.chan*(1-wg):0;
+    absorbed+=toAbs; Vb+=free-chan; cupV+=chan; chanV+=chan;
     // that rushing water also leaves gas pockets and dry clumps that re-wet only slowly
     if(chan>0)clump=Math.min(.6,clump+CAL.clumpK*prepClump*chan/dose);
     clump*=Math.exp(-dt*(1+3*sb)/CAL.clumpTau);
@@ -2781,7 +2787,7 @@ function simulate(method,p){
     // thinner boundary layer around particles: stirring, and in percolation the turbulence of the incoming water (decays after a pour)
     if(method==='po'){let ag=1;pMig=1;if(inflow>0&&PL&&(p.planStyle||p.planHeight||p.szAg)){for(let k=0;k<PL.length;k++)if(t>=PL[k].s&&t<PL[k].e){if(p.planStyle&&p.planStyle[k]==='c')ag=.82;const hh=hOf(p,k);ag*=hh.ag;pMig=hh.mig;if(p.szAg&&k>0&&p.szRef)ag*=Math.pow(Math.max(.2,p.plan[k]/p.szRef),p.szAg);break;}}
       pAg=inflow>0?ag:pAg*Math.exp(-dt/Math.max(.1,CAL.pd||.1));}  // 中心注水：只在中間小範圍注水，粉床翻動比繞圈少
-    const kf=1+.45*sb+(method==='po'?CAL.pa*pAg:0);
+    const kf=1+.45*sb+(method==='po'&&!OFF.ag?CAL.pa*pAg:0);
     // 油脂：不溶於水，靠熱（變得好流動）和水流、攪拌的剪切力從粉粒表面帶出
     if(absorbed>0&&(Vb>0||inflow>0))oilX+=w*oilFl(T)*(.25+(method==='po'?pAg:0)+1.5*sb)*dt;
     if(SW){const c=closed(t);
@@ -2791,7 +2797,7 @@ function simulate(method,p){
     const Vn=nearV(t);
     for(let i=0;i<Nx;i++){
       const cn=mn[i]/Math.max(Vn,4);
-      let r=w*kk[i]*kf*(S[i]-Vg*cn)*dt;
+      let r=w*kk[i]*kf*(S[i]-(OFF.grad?0:Vg*cn))*dt;
       r=Math.min(r,S[i]); r=Math.max(r,-.5*mn[i]);
       S[i]-=r; mn[i]+=r;
     }
@@ -2802,8 +2808,8 @@ function simulate(method,p){
       for(let i=0;i<Nx;i++){const c=(mn[i]+mb[i])/Vb;const d=(mn[i]-Vn*c)*a;mn[i]-=d;mb[i]+=d;}
     }
     if(method==='po'&&Vb>0&&!closed(t)){
-      const out=Math.min(Vb,q0*(1-.2*sb)*Math.sqrt(Vb)*dt/Rf), f=out/Vb;
-      if(FE!=null){mig+=FE*out/W*(1+1.5*sb+.8*pAg*(inflow>0?pMig:1));Rf=1+CAL.clogK*(METAL?.5:1)*Math.max(0,mig-CAL.clog0);}
+      const out=Math.min(Vb,q0*(1-.2*sb)*Math.sqrt(OFF.flow?40:Vb)*dt/Rf), f=out/Vb;
+      if(FE!=null&&!OFF.clog){mig+=FE*out/W*(1+1.5*sb+.8*pAg*(inflow>0?pMig:1));Rf=1+CAL.clogK*(METAL?.5:1)*Math.max(0,mig-CAL.clog0);}
       for(let i=0;i<Nx;i++){const d=mn[i]*f;mn[i]-=d;cupM[i]+=d;}
       cupV+=out; Vb-=out;
     }
@@ -3916,7 +3922,8 @@ function spCalc(plan){const p=spP(plan),sim=simulate('po',p),T=spStarts(plan),cu
   const tot=pm.reduce((a,b)=>a+b,0);let taste=null,score=null;
   try{if(pv>5&&tot>0){const pf=cupProfile({tds:tot/pv*100,c:pm.map(x=>x/pv*1000),share:pm.map(x=>x/tot),oil:oilOf('po',p,sim)});taste=[['甜',pf.sweet],['酸',pf.acid],['苦',pf.bitter],['澀',pf.astr],['醇厚',pf.body]];
     const c=cupOf(pm,pv,sim.dose,sim.S0);if(c)score=Math.round(brewScore(c,styleFor(effRoast())).total);}}catch(e){}
-  return {plan,cups,tds:pv>1?tot/pv*100:null,ey:tot/sim.dose*100,V:pv,end:sim.end,taste,score,W:plan.reduce((a,b)=>a+b,0)};}
+  const ts=sim.rec.filter((r,i)=>i%2===0).map(r=>({t:r.t,v:r.Vb,d:r.drive,ch:r.ch||0}));
+  return {plan,cups,tds:pv>1?tot/pv*100:null,ey:tot/sim.dose*100,V:pv,end:sim.end,taste,score,W:plan.reduce((a,b)=>a+b,0),ts,chanV:ts.length?ts[ts.length-1].ch:0,T0:T};}
 function spChart(series,o){const W=340,H=o.h||210,L=38,B=30,T=12,R=12,X=x=>L+(x-o.x0)/(o.x1-o.x0)*(W-L-R),Y=y=>H-B-(y-o.y0)/(o.y1-o.y0)*(H-B-T);
   let s='<svg class="sp-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+spE(o.al)+'">';
   if(o.gold){const gx=Math.max(o.x0,GOLD.ey[0]),gx1=Math.min(o.x1,GOLD.ey[1]),gy=Math.max(o.y0,GOLD.tds[0]),gy1=Math.min(o.y1,GOLD.tds[1]);
@@ -3965,12 +3972,33 @@ function spOutHTML(){const R=SPX.plans.map(spCalc),A=R[0];
   h+=spWhyHTML(R);
   h+='<div class="sp-key">'+NONVOL.map(j=>'<span><i style="background:var(--'+CMP[j].id+')"></i>'+CMP[j].name+'</span>').join('')+'<span class="label">（每杯下方的色條：這一杯裡各類物質的比例）</span></div>';
   return h;}
+const SPF=[['chan','悶蒸的水直接流走','粉還在排氣、吸不下的水會找縫直接流進杯裡，幾乎沒萃取，還留下結塊。第 1 注越多，流走越多。'],
+ ['grad','粉裡的水變濃','水少的時候，泡在粉裡的那一點水很快就濃了，溶出變慢。第 1 注越少，悶蒸越吃虧。'],
+ ['flow','水位高流得快','一次注越多，水位越高、往下流得越快，水和粉相處的時間變短。'],
+ ['heat','粉層溫度','水量少時粉層降溫比較快，溶出變慢。'],
+ ['ag','注水的攪動','倒水時會翻動粉層，溶出變快。'],
+ ['dist','粉被推上杯壁','一大注會把粉推到杯壁高處，水位降下後就泡不到水。'],
+ ['byp','邊緣繞流','水位越高，越多水從濾杯邊緣繞過粉層。'],
+ ['clog','細粉堵塞','細粉被沖到濾紙底部，流速變慢。']];
+function spAbl(plans){const run=(pl,off)=>{const sim=simulate('po',Object.assign(spP(pl),{off})),L=sim.rec[sim.rec.length-1];return L.cupM.reduce((a,b)=>a+b,0)/sim.dose*100;};
+  return plans.map(pl=>{const o={full:run(pl,{})};SPF.forEach(([k])=>{o[k]=run(pl,{[k]:1});});return o;});}
 function spWhyHTML(R){const A=R[0],c=A.cups,n=c.length,TOT=CMP.reduce((a,x)=>a+x.avail,0)*100,W=340;
   const tx=(x,y,t,cl,an)=>'<text x="'+(+x).toFixed(1)+'" y="'+(+y).toFixed(1)+'" class="'+(cl||'sp-dt')+'"'+(an?' text-anchor="'+an+'"':'')+'>'+t+'</text>';
   const rc=(x,y,w,h,f,ex)=>'<rect x="'+(+x).toFixed(1)+'" y="'+(+y).toFixed(1)+'" width="'+Math.max(0,w).toFixed(1)+'" height="'+Math.max(0,h).toFixed(1)+'" fill="'+f+'"'+(ex||'')+'/>';
+  let h1='',h2='',c1=0,c2=0;const F1=(t,svg,cap)=>{h1+=fig(++c1,t,svg,cap);},F2=(t,svg,cap)=>{h2+=fig(++c2,t,svg,cap);};
   const GR='#6b4a32',fig=(no,t,svg,cap)=>'<figure class="sp-fig"><figcaption><b>'+no+'</b>'+t+'</figcaption>'+svg+'<p>'+cap+'</p></figure>';
   const P2=R.find((r,i)=>i>0&&r.cups.length>1&&r.cups[0].ml!==A.cups[0].ml&&r.W===A.W),pi=P2?R.indexOf(P2):-1;
-  let h='<h3 class="sp-h3">為什麼注一樣多的水，每杯結果不一樣</h3><div class="sp-why">';
+  const spLine=(RR,get,o)=>{const H=180,L=34,T=24,B=46,x1=o.x1,ys=[].concat(...RR.map(r=>r.ts.filter(z=>z.t<=x1).map(get))),y1=o.y1!=null?o.y1:(Math.max(...ys)*1.12||1),X=x=>L+x/x1*(W-L-10),Y=y=>H-B-y/y1*(H-B-T);
+    let s='<svg viewBox="0 0 '+W+' '+H+'" class="sp-dg" role="img" aria-label="'+o.yl+'">'+tx(L,12,o.yl,'sp-ax');
+    (RR[0].T0||[]).forEach((t0,k)=>{if(t0>x1)return;s+='<line x1="'+X(t0)+'" y1="'+T+'" x2="'+X(t0)+'" y2="'+(H-B)+'" stroke="var(--line)" stroke-dasharray="2 3"/>'+tx(X(t0)+3,T+9,'第 '+(k+1)+' 注','sp-ax');});
+    [0,y1/2,y1].forEach(v=>{s+=tx(L-4,Y(v)+4,o.yf(v),'sp-ax','end');});
+    s+='<line x1="'+L+'" y1="'+(H-B)+'" x2="'+(W-10)+'" y2="'+(H-B)+'" stroke="var(--line)"/>';
+    for(let x=0;x<=x1;x+=30)s+=tx(X(x),H-B+14,fmtT(x),'sp-ax','middle');
+    RR.forEach((r,i)=>{const pts=r.ts.filter(z=>z.t<=x1);s+='<polyline points="'+pts.map(z=>X(z.t).toFixed(1)+','+Y(get(z)).toFixed(1)).join(' ')+'" fill="none" stroke="'+SPC[i%4]+'" stroke-width="1.8"/>';});
+    const lw=(W-4)/RR.length;s+=RR.map((r,i)=>rc(4+i*lw,H-12,10,4,SPC[i%4])+tx(4+i*lw+14,H-8,SPN[i]+' '+r.plan.join('/'),'sp-ax')).join('');
+    return s+'</svg>';};
+  const WT=SPX.wt===2&&R.length>1?2:1;
+  if(WT===1){
   /* ① 乾粉吸水 */
   {const mx=Math.max(...R.map(r=>r.cups[0].ml)),x0=58,bw=196,H=R.length*36+30;let s='<svg viewBox="0 0 '+W+' '+H+'" class="sp-dg" role="img" aria-label="各方案第 1 注被粉吸住與流出的水量">';
     R.forEach((r,i)=>{const q=r.cups[0],y=6+i*36,wi=bw*q.ml/mx,wo=bw*Math.max(0,q.V)/mx;
@@ -3979,7 +4007,7 @@ function spWhyHTML(R){const A=R[0],c=A.cups,n=c.length,TOT=CMP.reduce((a,x)=>a+x
       if(wo>34)s+=tx(x0+wi-wo/2,y+18,'流出 '+q.V.toFixed(0),'sp-di','middle');else s+=tx(x0+wi+4,y+18,'流出 '+q.V.toFixed(0),'sp-dt');
       s+=tx(W,y+18,q.tds==null?'':q.tds.toFixed(2)+'%','sp-dt','end');});
     s+=rc(x0,H-18,10,10,GR)+tx(x0+14,H-9,'被粉吸住')+rc(x0+86,H-18,10,10,'var(--muted)')+tx(x0+100,H-9,'流到第 1 杯')+tx(W,H-9,'第 1 杯濃度','sp-ax','end');
-    h+=fig('①','乾粉先把水吸走',s+'</svg>','粉大約會吸住自己兩倍重的水。第 1 注被吸掉一大半，流出來的少，粉表面最好溶的東西又全在這裡，所以第 1 杯最濃。第 1 注越少，流出越少。');}
+    F1('乾粉先把水吸走',s+'</svg>','粉大約會吸住自己兩倍重的水。第 1 注被吸掉一大半，流出來的少，粉表面最好溶的東西又全在這裡，所以第 1 杯最濃。第 1 注越少，流出越少。');}
   /* ② 粉裡剩下的 */
   {const H=190,top=34,bot=H-30,sc=(bot-top)/TOT,cw=Math.min(52,(W-40)/n-14),gap=(W-40-cw*n)/Math.max(1,n);let s='<svg viewBox="0 0 '+W+' '+H+'" class="sp-dg" role="img" aria-label="每一杯之前粉裡還剩多少可溶物、這一杯帶走多少">';
     s+=tx(0,10,'粉裡還能溶出的量（佔粉重 %）','sp-ax');
@@ -3987,12 +4015,12 @@ function spWhyHTML(R){const A=R[0],c=A.cups,n=c.length,TOT=CMP.reduce((a,x)=>a+x
       s+=rc(x,bot-hRem,cw,hRem,GR,' rx="2"')+rc(x,bot-hRem,cw,hTk,'var(--accent)',' rx="2"');
       s+=tx(x+cw/2,bot-hRem+Math.min(hTk,24)/2+4,hTk>13?q.eyc.toFixed(1):'','sp-di','middle')+tx(x+cw/2,bot-hRem-4,'剩 '+rem.toFixed(0),'sp-ax','middle')+tx(x+cw/2,bot+14,'第 '+(k+1)+' 杯','sp-dt','middle')+tx(x+cw/2,bot+26,q.ml+' ml','sp-ax','middle');});
     s+='<line x1="36" y1="'+bot+'" x2="'+W+'" y2="'+bot+'" stroke="var(--line)"/>';
-    h+=fig('②','水一樣，粉裡剩的不一樣',s+'</svg>','整根是那一杯開始前粉裡還剩多少可以溶，上面亮色那段是這一杯帶走的。每注都只能從剩下的裡面拿，剩越少，同樣 '+c[n-1].ml+' ml 帶走越少。（方案 A）');}
+    F1('水一樣，粉裡剩的不一樣',s+'</svg>','整根是那一杯開始前粉裡還剩多少可以溶，上面亮色那段是這一杯帶走的。每注都只能從剩下的裡面拿，剩越少，同樣 '+c[n-1].ml+' ml 帶走越少。（方案 A）');}
   /* ③ 每杯的組成 */
   if(c.every(q=>q.mix)){const H=170,top=8,bot=H-34,cw=Math.min(52,(W-20)/n-16),gap=(W-cw*n)/n,ai=CMP.findIndex(x=>x.id==='acid'),bi=CMP.findIndex(x=>x.id==='bitter');let s='<svg viewBox="0 0 '+W+' '+H+'" class="sp-dg" role="img" aria-label="每一杯裡各類物質的比例">';
     c.forEach((q,k)=>{const x=gap/2+k*(cw+gap);let y=top;NONVOL.forEach(j=>{const hh=(bot-top)*q.mix[j]/100;s+=rc(x,y,cw,hh,'var(--'+CMP[j].id+')');y+=hh;});
       s+=tx(x+cw/2,bot+14,'第 '+(k+1)+' 杯','sp-dt','middle')+tx(x+cw/2,bot+28,'酸 '+q.mix[ai].toFixed(0)+'・苦 '+q.mix[bi].toFixed(0),'sp-ax','middle');});
-    h+=fig('③','先出來的和後出來的不一樣',s+'</svg>','有機酸、咖啡因溶得快，擠在前面幾杯；苦味大分子溶得慢，越後面比例越高。所以每杯不只濃淡不同，味道也不同。（色條依序是 '+NONVOL.map(j=>CMP[j].name).join('、')+'）');}
+    F1('先出來的和後出來的不一樣',s+'</svg>','有機酸、咖啡因溶得快，擠在前面幾杯；苦味大分子溶得慢，越後面比例越高。所以每杯不只濃淡不同，味道也不同。（色條依序是 '+NONVOL.map(j=>CMP[j].name).join('、')+'）');}
   /* ④ 殘液推進下一杯 */
   {const s='<svg viewBox="0 0 '+W+' 150" class="sp-dg" role="img" aria-label="新的一注把上一注留在粉層裡的濃液推出來">'+
       '<path d="M40 22 L170 22 L118 112 L92 112 Z" fill="none" stroke="var(--muted)" stroke-width="1.5"/>'+
@@ -4003,13 +4031,9 @@ function spWhyHTML(R){const A=R[0],c=A.cups,n=c.length,TOT=CMP.reduce((a,x)=>a+x
       '<path d="M105 114 L105 132" stroke="var(--accent)" stroke-width="3"/><path d="M99 126 L105 134 L111 126" fill="none" stroke="var(--accent)" stroke-width="2"/>'+
       '<line x1="160" y1="38" x2="196" y2="38" stroke="var(--line)"/><line x1="148" y1="58" x2="196" y2="58" stroke="var(--line)"/><line x1="126" y1="96" x2="196" y2="96" stroke="var(--line)"/><line x1="112" y1="128" x2="196" y2="128" stroke="var(--line)"/>'+
       tx(200,42,'新的一注（還很淡）')+tx(200,62,'上一注沒流完的濃液')+tx(200,100,'粉層')+tx(200,132,'流進這一杯')+'</svg>';
-    h+=fig('④','每一杯都混著上一注的濃液',s,'換杯的時候，上一注的水還在粉層裡沒流完。新的一注一倒下去，先把這層比較濃的液體推出來，所以每一杯都有一部分其實是上一注的。');}
-  /* ⑤ 改分配 */
-  if(P2){const q=P2.cups,m=Math.min(n,q.length),mx=Math.max(...c.slice(0,m).map(x=>x.eyc),...q.slice(0,m).map(x=>x.eyc)),H=180,top=40,bot=H-30,gw=(W-20)/m,bw=Math.min(24,gw/2-8);let s='<svg viewBox="0 0 '+W+' '+H+'" class="sp-dg" role="img" aria-label="兩種分配每杯的萃取貢獻">';
-    for(let k=0;k<m;k++){const x=10+k*gw+gw/2;[[c[k],SPC[0],-1],[q[k],SPC[pi%4],1]].forEach(([u,col,sd])=>{const hh=(bot-top)*u.eyc/mx,xx=sd<0?x-bw-2:x+2;s+=rc(xx,bot-hh,bw,hh,col,' rx="2"')+tx(xx+bw/2,bot-hh-4,u.eyc.toFixed(1),'sp-ax','middle');});
-      s+=tx(x,bot+14,'第 '+(k+1)+' 杯','sp-dt','middle');}
-    s+='<line x1="10" y1="'+bot+'" x2="'+(W-10)+'" y2="'+bot+'" stroke="var(--line)"/>'+rc(10,4,10,10,SPC[0])+tx(24,13,'A（'+A.plan.join('/')+'）')+rc(176,4,10,10,SPC[pi%4])+tx(190,13,SPN[pi]+'（'+P2.plan.join('/')+'）');
-    h+=fig('⑤','改變分配，萃取就換位置',s+'</svg>','每一杯帶走多少萃取（% 粉重）。方案 '+SPN[pi]+' 第 1 注少，第 1 杯少拿了 '+Math.abs(c[0].eyc-q[0].eyc).toFixed(1)+'%，留在粉裡被比較大的第 2 注沖出來。合杯萃取率 A '+A.ey.toFixed(1)+'%、'+SPN[pi]+' '+P2.ey.toFixed(1)+'%。');}
+    F1('每一杯都混著上一注的濃液',s,'換杯的時候，上一注的水還在粉層裡沒流完。新的一注一倒下去，先把這層比較濃的液體推出來，所以每一杯都有一部分其實是上一注的。');}
+  }
+  if(WT===2){
   /* ⑦ 合杯在金杯圖上為什麼會移動 */
   {const pts=R.filter(r=>r.tds!=null).map((r,i)=>({x:r.ey,y:r.tds,k:SPN[R.indexOf(r)],c:SPC[R.indexOf(r)%4],r}));
    if(pts.length>1){const Vm=pts.reduce((a,p)=>a+p.r.V,0)/pts.length,dose=SPX.dose,x0=Math.min(...pts.map(p=>p.x))-1,x1=Math.max(...pts.map(p=>p.x))+1,f=x=>x*dose/Vm,y0=f(x0)-.04,y1=f(x1)+.04;
@@ -4023,12 +4047,38 @@ function spWhyHTML(R){const A=R[0],c=A.cups,n=c.length,TOT=CMP.reduce((a,x)=>a+x
     s+=tx(W-12,H-3,'萃取率 %','sp-ax','end')+tx(L+4,T+2,'濃度 %','sp-ax');
     pts.forEach(p=>{s+='<circle cx="'+X(p.x).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'" r="8" fill="'+p.c+'"/>'+tx(X(p.x),Y(p.y)+3.6,p.k,'sp-pn','middle');});
     const d=pts.slice(1).map(p=>p.k+'（'+p.r.plan.join('/')+'）'+(p.x>=pts[0].x?'多':'少')+' '+Math.abs(p.x-pts[0].x).toFixed(1)+'%').join('；');
-    h+=fig('⑦','總水量一樣，為什麼合杯位置會動',s+'</svg>',
-      '三個點都落在同一條斜線上。粉和水都一樣，杯量也差不多（約 '+Vm.toFixed(0)+' ml），所以濃度只跟「帶出多少咖啡」有關，帶得多就沿著斜線往右上走。改變分配，改的就是帶出多少：'+
-      '<br>・<b>大的一注把粉裡的液體沖淡。</b>粉裡的液體越濃，東西溶得越慢；一大注下去把它沖淡，溶出就變快。'+
-      '<br>・<b>注得越大，攪動越強。</b>水把粉翻得更開，接觸更充分。'+
-      '<br>・<b>第 1 注太少，悶蒸吃虧。</b>水幾乎全被粉吸住，能溶東西的液體少，前段帶出的少。'+
-      '<br>這幾個效果互相拉扯，和方案 A 比：'+d+'。');}}
+    F2('總水量一樣，為什麼合杯位置會動',s+'</svg>',
+      '點都落在同一條斜線上。粉和水都一樣，杯量也差不多（約 '+Vm.toFixed(0)+' ml），所以濃度只跟「帶出多少咖啡」有關，帶得多就沿著斜線往右上走。改分配，改的就是帶出多少。和方案 A 比：'+d+'。為什麼帶出的不一樣，下面把模型裡的機制一個一個拆開來看。');}}
+  /* 因素拆解：把模型裡的機制一個一個關掉，看方案間的差距少了多少 */
+  {const AB=spAbl(R.map(r=>r.plan)),others=R.map((r,i)=>i).filter(i=>i>0);
+   let ci=SPX.cmp!=null&&others.includes(SPX.cmp)?SPX.cmp:others.reduce((a,i)=>Math.abs(AB[i].full-AB[0].full)>Math.abs(AB[a].full-AB[0].full)?i:a,others[0]);
+   const gap=AB[ci].full-AB[0].full,rows=SPF.map(([k,n,d])=>({k,n,d,c:gap-(AB[ci][k]-AB[0][k])})),big=rows.filter(r=>Math.abs(r.c)>=.03).sort((a,b)=>Math.abs(b.c)-Math.abs(a.c)),rest=gap-big.reduce((a,r)=>a+r.c,0);
+   const lines=big.concat(Math.abs(rest)>=.03?[{n:'互相影響、其他',c:rest,o:1}]:[]),mx=Math.max(.3,...lines.map(r=>Math.abs(r.c)),Math.abs(gap)),H=lines.length*28+62,NL=116,cx=NL+(W-NL)/2,sc=(W-NL-84)/2/mx;
+   let s='<svg viewBox="0 0 '+W+' '+H+'" class="sp-dg" role="img" aria-label="各因素讓方案 '+SPN[ci]+' 比方案 A 多或少萃取多少">';
+   s+='<line x1="'+cx+'" y1="20" x2="'+cx+'" y2="'+(H-22)+'" stroke="var(--line)"/>'+tx(cx-6,13,'← 讓 '+SPN[ci]+' 少萃取','sp-ax','end')+tx(cx+6,13,'讓 '+SPN[ci]+' 多萃取 →','sp-ax');
+   const bar=(y,r,col)=>{const w=Math.abs(r.c)*sc,x=r.c<0?cx-w:cx;return rc(x,y,w,16,col,' rx="2"')+tx(r.c<0?x-4:x+w+4,y+12,(r.c>0?'+':'−')+Math.abs(r.c).toFixed(2),'sp-dt',r.c<0?'end':'start');};
+   lines.forEach((r,i)=>{const y=24+i*28;s+=tx(0,y+12,r.n,r.o?'sp-ax':'sp-dt')+bar(y,r,r.o?'var(--line)':r.c>0?SPC[ci%4]:'var(--muted)');});
+   const yT=24+lines.length*28+4;s+='<line x1="0" y1="'+(yT-3)+'" x2="'+W+'" y2="'+(yT-3)+'" stroke="var(--line)"/>'+tx(0,yT+13,'總差距','sp-dt')+bar(yT+1,{c:gap},SPC[ci%4]);
+   const pick=others.length>1?'<div class="pj-chips sp-cmp">'+others.map(i=>'<button type="button" data-cmp="'+i+'" aria-pressed="'+(i===ci)+'">A 對 '+SPN[i]+'</button>').join('')+'</div>':'';
+   F2('模型裡是哪些因素在拉扯',pick+s+'</svg>','把模型裡的機制一個一個關掉，看方案 '+SPN[ci]+'（'+R[ci].plan.join('/')+'）和 A 的萃取率差距會少多少，就知道每個因素貢獻多少（單位：萃取率 %）。'+
+     big.slice(0,3).map(r=>'<br>・<b>'+r.n+'</b>（'+(r.c>0?'+':'−')+Math.abs(r.c).toFixed(2)+'）：'+r.d).join('')+
+     '<br>各項加起來不會剛好等於總差距，因為它們會互相影響。例如流走的水少了，留在粉裡的水就更容易變濃。');}
+  /* 機制一：悶蒸時直接流走的水 */
+  {const x1=Math.min(150,Math.max(...R.map(r=>r.T0[Math.min(2,r.T0.length-1)]||90))+20);
+   F2('悶蒸時多出來的水直接流走',spLine(R,z=>z.ch,{x1,yl:'直接流走的水（累計 ml）',yf:v=>v.toFixed(0)}),
+     '剛注水時粉還在冒泡排氣，水吸不進去，超過粉能吸住的那部分會找縫直接流進杯裡，幾乎沒碰到咖啡，還會留下沒濕透的結塊。第 1 注越多，這種水越多。'+R.map((r,i)=>SPN[i]+' '+r.chanV.toFixed(0)+' ml').join('、')+'。');}
+  /* 機制二：粉裡的水變濃 */
+  F2('粉裡的水很快就濃了',spLine(R,z=>z.d*100,{x1:Math.min(120,Math.max(...R.map(r=>r.T0[1]||40))+40),y1:100,yl:'粉裡還能溶多少（%）',yf:v=>v.toFixed(0)}),
+    '縱軸是溶出的「力道」：100% 是清水，越低代表泡在粉裡的水越濃、越溶不動。第 1 注很少時，粉裡只有一點點水，很快就濃了，悶蒸期間溶得慢；下一注倒進來把它沖淡，力道才回來。');
+  /* 機制三：水位 */
+  F2('水位高，流得快',spLine(R,z=>z.v,{x1:Math.min(Math.max(...R.map(r=>r.end)),240),yl:'濾杯裡的水（ml）',yf:v=>v.toFixed(0)}),
+    '一次注越多，濾杯裡的水位越高，壓力大、往下流得越快，水和粉相處的時間就短一點。最高水位 '+R.map((r,i)=>SPN[i]+' '+Math.max(...r.ts.map(z=>z.v)).toFixed(0)+' ml').join('、')+'。');
+  /* ⑤ 改分配 */
+  if(P2){const q=P2.cups,m=Math.min(n,q.length),mx=Math.max(...c.slice(0,m).map(x=>x.eyc),...q.slice(0,m).map(x=>x.eyc)),H=180,top=40,bot=H-30,gw=(W-20)/m,bw=Math.min(24,gw/2-8);let s='<svg viewBox="0 0 '+W+' '+H+'" class="sp-dg" role="img" aria-label="兩種分配每杯的萃取貢獻">';
+    for(let k=0;k<m;k++){const x=10+k*gw+gw/2;[[c[k],SPC[0],-1],[q[k],SPC[pi%4],1]].forEach(([u,col,sd])=>{const hh=(bot-top)*u.eyc/mx,xx=sd<0?x-bw-2:x+2;s+=rc(xx,bot-hh,bw,hh,col,' rx="2"')+tx(xx+bw/2,bot-hh-4,u.eyc.toFixed(1),'sp-ax','middle');});
+      s+=tx(x,bot+14,'第 '+(k+1)+' 杯','sp-dt','middle');}
+    s+='<line x1="10" y1="'+bot+'" x2="'+(W-10)+'" y2="'+bot+'" stroke="var(--line)"/>'+rc(10,4,10,10,SPC[0])+tx(24,13,'A（'+A.plan.join('/')+'）')+rc(176,4,10,10,SPC[pi%4])+tx(190,13,SPN[pi]+'（'+P2.plan.join('/')+'）');
+    F2('改變分配，萃取就換位置',s+'</svg>','每一杯帶走多少萃取（% 粉重）。方案 '+SPN[pi]+' 第 1 注少，第 1 杯少拿了 '+Math.abs(c[0].eyc-q[0].eyc).toFixed(1)+'%，留在粉裡被比較大的第 2 注沖出來。合杯萃取率 A '+A.ey.toFixed(1)+'%、'+SPN[pi]+' '+P2.ey.toFixed(1)+'%。');}
   /* ⑥ 粉層溫度 */
   if(c.every(q=>q.bt!=null)){const all=[].concat(...R.map(r=>r.cups.map(q=>q.bt))),lo=Math.floor(Math.min(...all)-.5),hi=Math.ceil(Math.max(...all)+.5),H=176,L=34,top=12,bot=H-46,gw=(W-L-10)/n,Y=v=>bot-(v-lo)/(hi-lo)*(bot-top);
     let s='<svg viewBox="0 0 '+W+' '+H+'" class="sp-dg" role="img" aria-label="每一杯期間粉層的平均溫度">';
@@ -4038,8 +4088,10 @@ function spWhyHTML(R){const A=R[0],c=A.cups,n=c.length,TOT=CMP.reduce((a,x)=>a+x
     s+=R.map((r,i)=>rc(L+i*72,H-10,10,4,SPC[i%4])+tx(L+i*72+14,H-6,'方案 '+SPN[i],'sp-ax')).join('');
     const d0=Math.max(...R.map(r=>r.cups[0].bt))-Math.min(...R.map(r=>r.cups[0].bt)),dose=SPX.dose,mix=ml=>(ml*4.18*SPX.temp+dose*1.7*25)/(ml*4.18+dose*1.7);
     const big=R.reduce((a,r)=>r.cups[0].ml>a.cups[0].ml?r:a,R[0]),sm=R.reduce((a,r)=>r.cups[0].ml<a.cups[0].ml?r:a,R[0]);
-    h+=fig('⑥','粉層溫度',s+'</svg>','每一杯期間粉層的平均溫度。在模型裡，第 1 杯各方案只差 '+d0.toFixed(1)+'°C，對結果影響很小，差別主要來自前面五點。<br>但模型把乾粉當成跟熱水一樣熱。實際上乾粉是室溫，會把第 1 注的水吸熱降溫：粗算 '+dose+' g 室溫的粉，第 1 注 '+big.cups[0].ml+' ml 約降到 '+mix(big.cups[0].ml).toFixed(0)+'°C，'+sm.cups[0].ml+' ml 約降到 '+mix(sm.cups[0].ml).toFixed(0)+'°C（還沒算濾杯吸熱）。所以第 1 注越少，悶蒸越冷，前段萃取會更慢，這部分要靠實測確認。');}
-  return h+'<p class="label">圖裡的數字來自這一頁的模型計算，會跟著上面的設定即時更新。</p></div>';}
+    F2('粉層溫度',s+'</svg>','每一杯期間粉層的平均溫度。在模型裡，第 1 杯各方案只差 '+d0.toFixed(1)+'°C，對結果影響很小，差別主要來自上面那幾個因素。<br>但模型把乾粉當成跟熱水一樣熱。實際上乾粉是室溫，會把第 1 注的水吸熱降溫：粗算 '+dose+' g 室溫的粉，第 1 注 '+big.cups[0].ml+' ml 約降到 '+mix(big.cups[0].ml).toFixed(0)+'°C，'+sm.cups[0].ml+' ml 約降到 '+mix(sm.cups[0].ml).toFixed(0)+'°C（還沒算濾杯吸熱）。所以第 1 注越少，悶蒸越冷，前段萃取會更慢，這部分要靠實測確認。');}
+  }
+  const tabs='<div class="sp-wtabs" role="tablist" aria-label="說明分頁"><button type="button" role="tab" data-wt="1" aria-selected="'+(WT===1)+'">每一杯的差異</button>'+(R.length>1?'<button type="button" role="tab" data-wt="2" aria-selected="'+(WT===2)+'">'+R.length+' 個方案的差異</button>':'')+'</div>';
+  return '<h3 class="sp-h3">為什麼會這樣</h3>'+tabs+'<div class="sp-why">'+(WT===1?'<p class="sp-q">同一個方案裡，注一樣多的水，為什麼每一杯都不一樣？</p>'+h1:'<p class="sp-q">總水量一樣，只是分配不同，為什麼合杯的結果不一樣？</p>'+h2)+'<p class="label">圖裡的數字來自這一頁的模型計算，會跟著上面的設定即時更新。</p></div>';}
 function spRender(){const a=$('spSet'),b=$('spOut');if(!a||!b)return;a.innerHTML=spSetHTML();try{b.innerHTML=spOutHTML();}catch(e){b.innerHTML='<p class="label">這組條件算不出來，調整一下注水量再試。</p>';}}
 window.splitRender=spRender;
 $('splitView').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -4047,6 +4099,8 @@ $('splitView').addEventListener('click',e=>{const b=e.target.closest('button');i
     const cur=k==='grind'?spGrind():SPX[k];SPX[k]=Math.max(R[1],Math.min(R[2],cur+(+d)*R[0]));}
   else if(b.dataset.pm){const [pi,k,d]=b.dataset.pm.split(':').map(Number),pl=SPX.plans[pi],nv=pl[k]+d;if(nv<10||nv>200)return;
     if(SPX.lock){const j=k<pl.length-1?k+1:k-1;if(pl[j]-d<10)return;pl[j]-=d;}pl[k]=nv;}
+  else if(b.dataset.wt){SPX.wt=+b.dataset.wt;}
+  else if(b.dataset.cmp){SPX.cmp=+b.dataset.cmp;}
   else if(b.dataset.pa){const [pi,a]=b.dataset.pa.split(':'),pl=SPX.plans[+pi];
     if(a==='add')pl.push(pl[pl.length-1]);else if(a==='cut')pl.pop();else if(a==='dup')SPX.plans.splice(+pi+1,0,pl.slice());else if(a==='del')SPX.plans.splice(+pi,1);
     else if(a==='sim'){const W=pl.reduce((x,y)=>x+y,0);applyParams({pattern:'pulse',dripper:SPX.dripper,dose:SPX.dose,ratio:W/SPX.dose,temp:SPX.temp,grind:spGrind(),plan:pl.slice(),planT:spStarts(pl),planD:pl.map(()=>null),planTemp:null});run();t=tMax;$('scrub').value=t;draw();window.appShow('sim',true);scrollTo(0,0);return;}}
