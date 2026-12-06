@@ -1633,7 +1633,7 @@ window.BGM=(()=>{
     <div class="err" id="tErr"></div>
   </div>
   <button class="t-more" id="tMore" type="button" aria-label="咖啡宇宙：更多咖啡 App 與遊戲">咖啡宇宙</button>
-  <div class="t-foot">© 2026 Jim Lu　ver. 14.0</div>
+  <div class="t-foot">© 2026 Jim Lu　ver. 14.1</div>
 </div>
 <nav class="modes" aria-label="導覽"><div class="in">
   <button class="homebtn" id="homeBtn" type="button" hidden>‹ 主選單</button>
@@ -2753,7 +2753,7 @@ function simulate(method,p){
     if(step%4===0){
       const Vn=nearV(t); let num=0,den=0;
       for(let i=0;i<Nx;i++){const cn=Vb>0?mn[i]/Math.max(Vn,4):0;num+=Math.max(0,S[i]-Vg*cn);den+=S[i];}
-      rec.push({t,T,ch:chanV,R:Rf,S:S.slice(),m:mn.map((v,i)=>v+mb[i]),mn:mn.slice(),mb:mb.slice(),cupM:cupM.slice(),lost:Lz.slice(),Vb,Vn,cupV,abs:absorbed,
+      rec.push({t,T,ch:chanV,cl:clump,R:Rf,S:S.slice(),m:mn.map((v,i)=>v+mb[i]),mn:mn.slice(),mb:mb.slice(),cupM:cupM.slice(),lost:Lz.slice(),Vb,Vn,cupV,abs:absorbed,
         pouring:inflow>0,fl:inflow/dt,closed:closed(t),sv:boost(t,3),drive:absorbed>0?(den>0?num/den:0):1});
     }
     if(method==='im'&&t>=tmax) break;
@@ -2776,9 +2776,9 @@ function simulate(method,p){
     if(tWet>=0){dg+=dt/(CAL.bloomTau/(1+2*sb));}
     const wg=tWet<0?0:1-Math.exp(-dg), free=inBed-toAbs;
     const chan=(method==='po'&&!closed(t)&&!OFF.chan)?free*CAL.chan*(1-wg):0;
-    absorbed+=toAbs; Vb+=free-chan; cupV+=chan; chanV+=chan;
+    absorbed+=toAbs; if(OFF.nowaste){Vb+=free;}else{Vb+=free-chan; cupV+=chan;} chanV+=chan;
     // that rushing water also leaves gas pockets and dry clumps that re-wet only slowly
-    if(chan>0)clump=Math.min(.6,clump+CAL.clumpK*prepClump*chan/dose);
+    if(chan>0&&!OFF.noclump)clump=Math.min(.6,clump+CAL.clumpK*prepClump*chan/dose);
     clump*=Math.exp(-dt*(1+3*sb)/CAL.clumpTau);
     // dry clumps: unstirred beds are not fully wetted at first
     const stirred=stirs.length&&stirs[0]<=t;
@@ -3922,7 +3922,7 @@ function spCalc(plan){const p=spP(plan),sim=simulate('po',p),T=spStarts(plan),cu
   const tot=pm.reduce((a,b)=>a+b,0);let taste=null,score=null;
   try{if(pv>5&&tot>0){const pf=cupProfile({tds:tot/pv*100,c:pm.map(x=>x/pv*1000),share:pm.map(x=>x/tot),oil:oilOf('po',p,sim)});taste=[['甜',pf.sweet],['酸',pf.acid],['苦',pf.bitter],['澀',pf.astr],['醇厚',pf.body]];
     const c=cupOf(pm,pv,sim.dose,sim.S0);if(c)score=Math.round(brewScore(c,styleFor(effRoast())).total);}}catch(e){}
-  const ts=sim.rec.filter((r,i)=>i%2===0).map(r=>({t:r.t,v:r.Vb,d:r.drive,ch:r.ch||0}));
+  const ts=sim.rec.filter((r,i)=>i%2===0).map(r=>({t:r.t,v:r.Vb,d:r.drive,ch:r.ch||0,cl:r.cl||0}));
   return {plan,cups,tds:pv>1?tot/pv*100:null,ey:tot/sim.dose*100,V:pv,end:sim.end,taste,score,W:plan.reduce((a,b)=>a+b,0),ts,chanV:ts.length?ts[ts.length-1].ch:0,T0:T};}
 function spChart(series,o){const W=340,H=o.h||210,L=38,B=30,T=12,R=12,X=x=>L+(x-o.x0)/(o.x1-o.x0)*(W-L-R),Y=y=>H-B-(y-o.y0)/(o.y1-o.y0)*(H-B-T);
   let s='<svg class="sp-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+spE(o.al)+'">';
@@ -3972,7 +3972,8 @@ function spOutHTML(){const R=SPX.plans.map(spCalc),A=R[0];
   h+=spWhyHTML(R);
   h+='<div class="sp-key">'+NONVOL.map(j=>'<span><i style="background:var(--'+CMP[j].id+')"></i>'+CMP[j].name+'</span>').join('')+'<span class="label">（每杯下方的色條：這一杯裡各類物質的比例）</span></div>';
   return h;}
-const SPF=[['chan','悶蒸的水直接流走','粉還在排氣、吸不下的水會找縫直接流進杯裡，幾乎沒萃取，還留下結塊。第 1 注越多，流走越多。'],
+const SPF=[['noclump','悶蒸留下的乾結塊','粉還在排氣時，吸不下的水找縫衝下去，留下沒濕透的結塊，那些粉要很久才泡得到水。模型裡結塊有上限，第 1 注一多就到頂。'],
+ ['nowaste','悶蒸流走的水','吸不下的水直接流進杯裡，幾乎沒萃取，等於少了這些水可以用。'],
  ['grad','粉裡的水變濃','水少的時候，泡在粉裡的那一點水很快就濃了，溶出變慢。第 1 注越少，悶蒸越吃虧。'],
  ['flow','水位高流得快','一次注越多，水位越高、往下流得越快，水和粉相處的時間變短。'],
  ['heat','粉層溫度','水量少時粉層降溫比較快，溶出變慢。'],
@@ -3992,6 +3993,7 @@ function spWhyHTML(R){const A=R[0],c=A.cups,n=c.length,TOT=CMP.reduce((a,x)=>a+x
     let s='<svg viewBox="0 0 '+W+' '+H+'" class="sp-dg" role="img" aria-label="'+o.yl+'">'+tx(L,12,o.yl,'sp-ax');
     (RR[0].T0||[]).forEach((t0,k)=>{if(t0>x1)return;s+='<line x1="'+X(t0)+'" y1="'+T+'" x2="'+X(t0)+'" y2="'+(H-B)+'" stroke="var(--line)" stroke-dasharray="2 3"/>'+tx(X(t0)+3,T+9,'第 '+(k+1)+' 注','sp-ax');});
     [0,y1/2,y1].forEach(v=>{s+=tx(L-4,Y(v)+4,o.yf(v),'sp-ax','end');});
+    if(o.cap!=null)s+='<line x1="'+L+'" y1="'+Y(o.cap)+'" x2="'+(W-10)+'" y2="'+Y(o.cap)+'" stroke="var(--fail)" stroke-dasharray="4 3"/>'+tx(W-12,Y(o.cap)-4,'上限','sp-ax','end');
     s+='<line x1="'+L+'" y1="'+(H-B)+'" x2="'+(W-10)+'" y2="'+(H-B)+'" stroke="var(--line)"/>';
     for(let x=0;x<=x1;x+=30)s+=tx(X(x),H-B+14,fmtT(x),'sp-ax','middle');
     RR.forEach((r,i)=>{const pts=r.ts.filter(z=>z.t<=x1);s+='<polyline points="'+pts.map(z=>X(z.t).toFixed(1)+','+Y(get(z)).toFixed(1)).join(' ')+'" fill="none" stroke="'+SPC[i%4]+'" stroke-width="1.8"/>';});
@@ -4062,11 +4064,14 @@ function spWhyHTML(R){const A=R[0],c=A.cups,n=c.length,TOT=CMP.reduce((a,x)=>a+x
    const pick=others.length>1?'<div class="pj-chips sp-cmp">'+others.map(i=>'<button type="button" data-cmp="'+i+'" aria-pressed="'+(i===ci)+'">A 對 '+SPN[i]+'</button>').join('')+'</div>':'';
    F2('模型裡是哪些因素在拉扯',pick+s+'</svg>','把模型裡的機制一個一個關掉，看方案 '+SPN[ci]+'（'+R[ci].plan.join('/')+'）和 A 的萃取率差距會少多少，就知道每個因素貢獻多少（單位：萃取率 %）。'+
      big.slice(0,3).map(r=>'<br>・<b>'+r.n+'</b>（'+(r.c>0?'+':'−')+Math.abs(r.c).toFixed(2)+'）：'+r.d).join('')+
-     '<br>各項加起來不會剛好等於總差距，因為它們會互相影響。例如流走的水少了，留在粉裡的水就更容易變濃。');}
-  /* 機制一：悶蒸時直接流走的水 */
-  {const x1=Math.min(150,Math.max(...R.map(r=>r.T0[Math.min(2,r.T0.length-1)]||90))+20);
-   F2('悶蒸時多出來的水直接流走',spLine(R,z=>z.ch,{x1,yl:'直接流走的水（累計 ml）',yf:v=>v.toFixed(0)}),
-     '剛注水時粉還在冒泡排氣，水吸不進去，超過粉能吸住的那部分會找縫直接流進杯裡，幾乎沒碰到咖啡，還會留下沒濕透的結塊。第 1 注越多，這種水越多。'+R.map((r,i)=>SPN[i]+' '+r.chanV.toFixed(0)+' ml').join('、')+'。');}
+     '<br>各項加起來不會剛好等於總差距，因為它們會互相影響。例如流走的水少了，留在粉裡的水就更容易變濃。小於 0.05 的項目大多是這種互相影響的零頭，不用太在意。');}
+  /* 機制一：悶蒸時直接流走的水，和它留下的乾結塊 */
+  {const t2=Math.max(...R.map(r=>r.T0[1]||40)),x1=Math.min(150,Math.max(...R.map(r=>r.T0[Math.min(2,r.T0.length-1)]||90))+20);
+   const pk=R.map(r=>Math.max(...r.ts.filter(z=>z.t<t2).map(z=>z.cl))*100);
+   F2('悶蒸時多出來的水直接流走',spLine(R,z=>z.ch,{x1,yl:'直接流走的水（累計 ml）',yf:v=>v.toFixed(0)})+spLine(R,z=>z.cl*100,{x1,y1:70,cap:60,yl:'沒濕透的結塊（%）',yf:v=>v.toFixed(0)}),
+     '剛注水時粉還在冒泡排氣，超過粉能吸住的水會找縫直接流進杯裡（上圖）。流走的水本身損失不大，真正傷的是它留下沒濕透的結塊（下圖），那些粉要很久才泡得到水。'+
+     '<br>模型裡結塊有上限（60%）：第 1 注一多，結塊很快就到頂，再多流走幾 ml 也差不多。悶蒸時結塊最高 '+R.map((r,i)=>SPN[i]+' '+pk[i].toFixed(0)+'%').join('、')+'；總共流走 '+R.map((r,i)=>SPN[i]+' '+r.chanV.toFixed(0)+' ml').join('、')+'。'+
+     '<br>所以第 1 注少一點、但結塊還是到頂的方案，省下的流走水量幫不上忙；如果它的第 2 注比較大，在粉還沒排完氣時又多流走一些，結塊被推得更高，反而會小輸。要把第 1 注壓到結塊到不了頂，才看得到好處。這個上限是模型的假設，實際上要靠實測確認。');}
   /* 機制二：粉裡的水變濃 */
   F2('粉裡的水很快就濃了',spLine(R,z=>z.d*100,{x1:Math.min(120,Math.max(...R.map(r=>r.T0[1]||40))+40),y1:100,yl:'粉裡還能溶多少（%）',yf:v=>v.toFixed(0)}),
     '縱軸是溶出的「力道」：100% 是清水，越低代表泡在粉裡的水越濃、越溶不動。第 1 注很少時，粉裡只有一點點水，很快就濃了，悶蒸期間溶得慢；下一注倒進來把它沖淡，力道才回來。');
