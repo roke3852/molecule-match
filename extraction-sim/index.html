@@ -263,7 +263,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .jp-rep td{text-align:right;border-bottom:.5pt solid #d8cfc4;padding:3pt 4pt}
 .jp-rep th:first-child,.jp-rep td:first-child{text-align:left}
 .jp-rep .jp-tot td{font-weight:700;border-bottom:1pt solid #1a1512}
-.jp-chart{width:100%;max-width:150mm;display:block;margin:4pt auto}
+.jp-chart{width:100%;max-width:150mm;display:block;margin:4pt auto 2pt}
+.jp-leg{display:flex;flex-wrap:wrap;gap:3pt 14pt;justify-content:center;font-size:9pt;color:#1a1512;margin-bottom:6pt}
+.jp-leg span{display:inline-flex;align-items:center;gap:4pt}
+.jp-gz{display:inline-block;width:14pt;height:9pt;background:#e8d9b0;border:.75pt solid #b08a3e}
 .jp-note{font-size:9pt;color:#6b5f55}
 .jp-noteb{white-space:normal;border-left:2pt solid #b08a3e;padding-left:8pt}
 .jp-rep footer{margin-top:14pt;padding-top:6pt;border-top:.5pt solid #d8cfc4;font-size:8.5pt;color:#6b5f55}
@@ -1615,7 +1618,7 @@ window.BGM=(()=>{
     <div class="err" id="tErr"></div>
   </div>
   <button class="t-more" id="tMore" type="button" aria-label="咖啡宇宙：更多咖啡 App 與遊戲">咖啡宇宙</button>
-  <div class="t-foot">© 2026 Jim Lu　ver. 13.6</div>
+  <div class="t-foot">© 2026 Jim Lu　ver. 13.6.1</div>
 </div>
 <nav class="modes" aria-label="導覽"><div class="in">
   <button class="homebtn" id="homeBtn" type="button" hidden>‹ 主選單</button>
@@ -4228,20 +4231,22 @@ function jRender(){const box=$('jList');if(!box)return;const ds=new Set(JD.del),
 window.journalRender=jRender;
 /* ---- 匯出實驗報告（PDF）：排一份白底報告，交給瀏覽器的列印存成 PDF ---- */
 const JPC=['#8a6a2f','#c0603a','#3f7d72','#b5483a'];
-function jpChart(series,o){const W=520,H=300,L=46,B=34,T=14,R=16;
+function jpChart(series,o){const W=520,H=300,L=46,B=34,T=24,R=16;
   const all=[].concat(...series.map(s=>s.pts)).filter(p=>p.y!=null);if(!all.length)return '';
   let x0=Math.min(GOLD.ey[0],...all.map(p=>p.x)),x1=Math.max(GOLD.ey[1],...all.map(p=>p.x)),y0=Math.min(GOLD.tds[0],...all.map(p=>p.y)),y1=Math.max(GOLD.tds[1],...all.map(p=>p.y));
   if(o.zero){x0=0;y0=0;}const dx=(x1-x0)*.08||1,dy=(y1-y0)*.1||.1;x0=o.zero?0:x0-dx;x1+=dx;y0=o.zero?0:y0-dy;y1+=dy;
   const X=x=>L+(x-x0)/(x1-x0)*(W-L-R),Y=y=>H-B-(y-y0)/(y1-y0)*(H-B-T);
   let s='<svg viewBox="0 0 '+W+' '+H+'" class="jp-chart"><rect x="'+X(GOLD.ey[0])+'" y="'+Y(GOLD.tds[1])+'" width="'+(X(GOLD.ey[1])-X(GOLD.ey[0]))+'" height="'+(Y(GOLD.tds[0])-Y(GOLD.tds[1]))+'" fill="#e8d9b0" fill-opacity=".55" stroke="#b08a3e"/>'+
-   '<text x="'+(X(GOLD.ey[0])+4)+'" y="'+(Y(GOLD.tds[1])-4)+'" font-size="11" fill="#8a6a2f">金杯區</text>'+
+   '<text x="'+(X(GOLD.ey[0])+4)+'" y="'+(Y(GOLD.tds[1])-4)+'" font-size="0"></text>'+
    '<line x1="'+L+'" y1="'+(H-B)+'" x2="'+(W-R)+'" y2="'+(H-B)+'" stroke="#bbb"/><line x1="'+L+'" y1="'+T+'" x2="'+L+'" y2="'+(H-B)+'" stroke="#bbb"/>';
   for(let i=0;i<=4;i++){const xv=x0+(x1-x0)*i/4,yv=y0+(y1-y0)*i/4;s+='<text x="'+X(xv)+'" y="'+(H-B+15)+'" text-anchor="middle" font-size="10" fill="#777">'+xv.toFixed(1)+'</text><text x="'+(L-6)+'" y="'+(Y(yv)+3.5)+'" text-anchor="end" font-size="10" fill="#777">'+yv.toFixed(2)+'</text>';}
-  s+='<text x="'+(W-R)+'" y="'+(H-3)+'" text-anchor="end" font-size="10" fill="#777">萃取率 %</text><text x="4" y="10" font-size="10" fill="#777">濃度 %</text>';
+  s+='<text x="'+(W-R)+'" y="'+(H-3)+'" text-anchor="end" font-size="10" fill="#777">萃取率 %</text><text x="'+L+'" y="11" font-size="10" fill="#777">濃度 %</text>';
   series.forEach(se=>{const pts=se.pts.filter(p=>p.y!=null);if(pts.length>1)s+='<polyline points="'+pts.map(p=>X(p.x).toFixed(1)+','+Y(p.y).toFixed(1)).join(' ')+'" fill="none" stroke="'+se.c+'" stroke-width="1.6"'+(se.dash?' stroke-dasharray="5 4"':'')+'/>';
-    pts.forEach((p,i)=>{const last=i===pts.length-1;s+='<circle cx="'+X(p.x).toFixed(1)+'" cy="'+Y(p.y).toFixed(1)+'" r="'+(last?6:3)+'" fill="'+(se.dash?'#fff':se.c)+'" stroke="'+se.c+'" stroke-width="1.6"/>';
-      if(last&&se.lab)s+='<text x="'+(X(p.x)+9).toFixed(1)+'" y="'+(Y(p.y)+4).toFixed(1)+'" font-size="11" font-weight="700" fill="'+se.c+'">'+jE(se.lab)+'</text>';});});
-  return s+'</svg>';}
+    pts.forEach((p,i)=>{const last=i===pts.length-1,cx=X(p.x).toFixed(1),cy=Y(p.y).toFixed(1);const big=last&&!o.zero;s+='<circle cx="'+cx+'" cy="'+cy+'" r="'+(big?7.5:last?4.5:2.6)+'" fill="'+(se.dash?'#fff':se.c)+'" stroke="'+se.c+'" stroke-width="1.6"/>';
+      if(big&&se.k)s+='<text x="'+cx+'" y="'+(+cy+3.6).toFixed(1)+'" text-anchor="middle" font-size="9.5" font-weight="700" fill="'+(se.dash?se.c:'#fff')+'">'+jE(se.k)+'</text>';});});
+  s+='</svg>';
+  const sw=se=>'<svg width="26" height="14" aria-hidden="true"><line x1="1" y1="7" x2="25" y2="7" stroke="'+se.c+'" stroke-width="1.8"'+(se.dash?' stroke-dasharray="4 3"':'')+'/><circle cx="13" cy="7" r="5" fill="'+(se.dash?'#fff':se.c)+'" stroke="'+se.c+'" stroke-width="1.5"/></svg>';
+  return s+'<div class="jp-leg"><span><i class="jp-gz"></i>金杯區</span>'+series.map(se=>'<span>'+sw(se)+(se.k?'<b style="color:'+se.c+'">'+jE(se.k)+'</b> ':'')+jE(se.lab||'')+'</span>').join('')+'</div>';}
 function jpTable(e){const rc=jCalc(e),s=e.snap,v=x=>x==null?'—':x;
   if(e.kind==='split')return s.plans.map((pl,i)=>{const r=rc[i];return '<div class="jp-sec"><h3><i style="background:'+JPC[i%4]+'"></i>方案 '+SPN[i]+'：'+pl.plan.join(' / ')+' ml</h3><table><thead><tr><th>杯</th><th>注水 ml</th><th>模型出液 ml</th><th>模型 TDS %</th><th>模型萃取 %</th><th>實測 TDS %</th><th>實測出液 g</th><th>實測萃取 %</th></tr></thead><tbody>'+
     pl.cups.map((c,k)=>{const rr=e.real.plans[i][k];return '<tr><td>'+(k+1)+'</td><td>'+c.ml+'</td><td>'+jD1(c.V)+'</td><td>'+jD2(c.tds)+'</td><td>'+jD1(c.eyc)+'</td><td>'+v(rr.tds)+'</td><td>'+v(rr.w)+'</td><td>'+jD1(r.cups[k])+'</td></tr>';}).join('')+
@@ -4251,11 +4256,11 @@ function jpTable(e){const rc=jCalc(e),s=e.snap,v=x=>x==null?'—':x;
   return '<div class="jp-sec"><table><thead><tr><th>模型 TDS %</th><th>模型萃取 %</th><th>評分</th><th>實測 TDS %</th><th>實測出液 g</th><th>實測萃取 %</th></tr></thead><tbody><tr><td>'+jD2(s.tds)+'</td><td>'+jD1(s.ey)+'</td><td>'+v(s.score)+'</td><td>'+v(e.real.tds)+'</td><td>'+v(e.real.w)+'</td><td>'+jD1(rc[0])+'</td></tr></tbody></table>'+
     (s.taste?'<p>模型口感（0–5）：'+['甜','酸','苦','澀','醇厚'].map((n,i)=>n+' '+T5(s.taste[i])).join('・')+'</p>':'')+'</div>';}
 function jpCharts(e){const rc=jCalc(e),s=e.snap;
-  if(e.kind==='split'){const ser=[];s.plans.forEach((pl,i)=>{let m=0,v=0,ey=0;const pts=pl.cups.map(c=>{m+=(c.tds||0)*c.V;v+=c.V;ey+=c.eyc;return {x:ey,y:v>0?m/v:null};});ser.push({c:JPC[i%4],pts,lab:'方案 '+SPN[i]});
-      const r=rc[i];if(r.full){let mm=0,ww=0,ee=0;const rp=e.real.plans[i].map(c=>{mm+=c.tds*c.w;ww+=c.w;ee+=c.tds*c.w/s.cfg.dose;return {x:ee,y:mm/ww};});ser.push({c:JPC[i%4],pts:rp,dash:1,lab:SPN[i]+' 實測'});}});
-    const fin=ser.map(x=>({c:x.c,dash:x.dash,lab:x.lab,pts:[x.pts[x.pts.length-1]]}));
+  if(e.kind==='split'){const ser=[];s.plans.forEach((pl,i)=>{let m=0,v=0,ey=0;const pts=pl.cups.map(c=>{m+=(c.tds||0)*c.V;v+=c.V;ey+=c.eyc;return {x:ey,y:v>0?m/v:null};});ser.push({c:JPC[i%4],pts,k:SPN[i],lab:'方案 '+SPN[i]+' 模型（'+pl.plan.join('/')+'）'});
+      const r=rc[i];if(r.full){let mm=0,ww=0,ee=0;const rp=e.real.plans[i].map(c=>{mm+=c.tds*c.w;ww+=c.w;ee+=c.tds*c.w/s.cfg.dose;return {x:ee,y:mm/ww};});ser.push({c:JPC[i%4],pts:rp,dash:1,k:SPN[i],lab:'方案 '+SPN[i]+' 實測'});}});
+    const fin=ser.map(x=>({c:x.c,dash:x.dash,k:x.k,lab:x.lab,pts:[x.pts[x.pts.length-1]]}));
     return '<div class="jp-sec"><h3>合杯在金杯圖上怎麼走</h3><p class="jp-note">把杯子依序倒在一起時合杯的位置，每個點是多倒進一杯；實線是模型，虛線是實測。</p>'+jpChart(ser,{zero:1})+'</div><div class="jp-sec"><h3>全部倒完的位置</h3>'+jpChart(fin,{})+'</div>';}
-  if(e.kind==='proj'){const ser=[];s.rows.forEach((r,k)=>{ser.push({c:JPC[k%4],pts:[{x:r.ey,y:r.tds}],lab:r.l.replace(/（.*）/,'')});const rr=e.real.rows[k];if(rr.tds!=null&&rc[k]!=null)ser.push({c:JPC[k%4],dash:1,pts:[{x:rc[k],y:rr.tds}],lab:'實測'});});
+  if(e.kind==='proj'){const ser=[];s.rows.forEach((r,k)=>{const nm=r.l.replace(/（.*）/,'');ser.push({c:JPC[k%4],pts:[{x:r.ey,y:r.tds}],k:String(k+1),lab:nm+' 模型'});const rr=e.real.rows[k];if(rr.tds!=null&&rc[k]!=null)ser.push({c:JPC[k%4],dash:1,pts:[{x:rc[k],y:rr.tds}],k:String(k+1),lab:nm+' 實測'});});
     return '<div class="jp-sec"><h3>金杯圖</h3><p class="jp-note">實心點是模型，空心點是實測。</p>'+jpChart(ser,{})+'</div>';}
   const ser=[{c:JPC[0],pts:[{x:s.ey,y:s.tds}],lab:'模型'}];if(e.real.tds!=null&&rc[0]!=null)ser.push({c:JPC[1],dash:1,pts:[{x:rc[0],y:e.real.tds}],lab:'實測'});
   return '<div class="jp-sec"><h3>金杯圖</h3>'+jpChart(ser,{})+'</div>';}
