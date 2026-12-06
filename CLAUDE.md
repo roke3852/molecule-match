@@ -16,8 +16,9 @@
 
 ## us-market：Claude App 版（AI 分析按鈕）（2026-11-26 起，Roke 的要求）
 
-- 每張大事卡與名人觀點下方有「🤖 AI 分析」按鈕（用 Claude Artifact 的 `sample` 能力），只有在 Claude App 版 https://claude.ai/artifact/RwoQxNPNwLLUQkoSwvLcWk 才能用；GitHub Pages 版按了會顯示「只能在 Claude App 裡的版本使用」並附連結。
+- 每張大事卡與名人觀點下方有「🤖 AI 分析」按鈕（用 Claude Artifact 的 `sample` 能力），只有在 Claude App 版 https://claude.ai/artifact/QgUARwN6uFdRWU2fTNcDER 才能用；GitHub Pages 版按了會顯示「只能在 Claude App 裡的版本使用」並附連結。
 - 每次更新 us-market/index.html（含排程更新）推上 GitHub 之後，也要同步更新這個 Artifact：先用 Artifact 工具 `action:"read"`、`url` 為上面網址讀一次，再用 `url` 加 `file_path: us-market/index.html`、`files: {"en/index.html": "us-market/en/index.html"}` 發布（不要傳 capabilities，沿用 sample）。不要另外新建 Artifact。
+- 2026-12-06 起改用新網址 https://claude.ai/artifact/QgUARwN6uFdRWU2fTNcDER（Roke 選的）。舊網址 RwoQxNPNwLLUQkoSwvLcWk 停在 12/3：發布前規定要先讀完整份線上版，約 855KB 讀不完，不要再同步到舊網址。新網址若之後也因同樣原因無法發布，就跳過同步並在回報裡告訴 Roke，不要另外新建。
 - 新增的大事卡、觀點不用另外寫 AI 內容；AI 分析由使用者按按鈕時即時產生，結果存在使用者瀏覽器裡（卡片 upd 變了會提示重新分析）。
 
 ## extraction-sim（手沖咖啡實驗室）：Claude App 版（手法比較 AI 分析）（2026-11-26 起）
