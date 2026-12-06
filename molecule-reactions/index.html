@@ -266,6 +266,20 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .path{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}
 .path .term{font-size:13px}
 .grp.flash{animation:flash 1.6s ease}
+.fgsheet-bg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);opacity:0;transition:opacity .25s}
+.fgsheet-bg.on{opacity:1}
+.fgsheet{position:fixed;left:0;right:0;bottom:0;z-index:41;margin:0 auto;max-width:720px;height:62dvh;background:var(--bg);border-radius:18px 18px 0 0;
+  box-shadow:0 -10px 30px rgba(0,0,0,.3);display:flex;flex-direction:column;transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1),height .28s cubic-bezier(.2,.8,.2,1)}
+.fgsheet.on{transform:none}
+.fgsheet.drag{transition:none}
+.fgs-head{flex:none;touch-action:none;cursor:grab;padding:8px 14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;user-select:none;-webkit-user-select:none}
+.fgs-grip{width:42px;height:5px;border-radius:3px;background:var(--line)}
+.fgs-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fgs-row span{font-size:12px;color:var(--muted)}
+.fgs-row button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer}
+.fgs-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 12px calc(16px + env(safe-area-inset-bottom,0px))}
+.fgs-body .grp{border:none;padding:4px 2px 10px;background:transparent}
+body.fgs-lock{overflow:hidden}
 @keyframes flash{0%,40%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
 .series{display:flex;flex-direction:column;gap:4px;overflow-x:auto}
 .srow{display:grid;grid-template-columns:52px minmax(96px,150px) minmax(150px,1fr);gap:10px;align-items:center;min-width:330px}
@@ -2106,7 +2120,7 @@ function renderGroups() {
     <section class="ladder mnemo">
       <h2>記住官能基的長相</h2>
       <p>R 代表接在後面的碳鏈，不管多長都用 R 表示；Ar 代表苯環，X 代表鹵素。先看每個官能基的結構式和一句話描述；熟了之後打開測驗模式，結構會被遮住，看名字自己畫畫看，再點開對答案。</p>
-      <div class="qbar"><button class="play" id="quiz-toggle" aria-pressed="false">測驗模式：遮住結構</button><span class="qhint" id="quiz-hint">點卡片會跳到下方的詳細說明</span><a class="qlink" href="#review">看複習紀錄 →</a></div>
+      <div class="qbar"><button class="play" id="quiz-toggle" aria-pressed="false">測驗模式：遮住結構</button><span class="qhint" id="quiz-hint">點卡片會開啟詳細說明</span><a class="qlink" href="#review">看複習紀錄 →</a></div>
       <ol class="verse" id="verse">${MNEMONIC.verse.map(([line, i]) => `<li><button class="vline" data-card="${i}" id="vline-${i}"><span class="vg">${GROUPS[i].n}<i>${GROUPS[i].gf}</i></span><span class="sdraw">${drawStruct(i)}</span><span class="vt">${line}</span><span class="vcount" data-count="${i}">${countLabel(i)}</span><span class="qmask">？</span></button></li>`).join('')}</ol>
       <h3>規則一：C=O 看右邊接什麼</h3>
       <p>醛、酮、羧酸、酯、醯胺、酸酐長得幾乎一樣：左邊是碳鏈 R，中間是 C=O（羰基）。只要看 C=O 右邊接什麼，就知道是哪一個。底色標出的就是那個右邊的鄰居。</p>
@@ -2155,18 +2169,84 @@ function renderGroups() {
     const on = !verse.classList.contains('quiz');
     verse.classList.toggle('quiz', on); qt.setAttribute('aria-pressed', on);
     qt.textContent = on ? '結束測驗：顯示全部' : '測驗模式：遮住結構';
-    document.getElementById('quiz-hint').textContent = on ? '看名字想結構，點卡片翻開答案' : '點卡片會跳到下方的詳細說明';
+    document.getElementById('quiz-hint').textContent = on ? '看名字想結構，點卡片翻開答案' : '點卡片會開啟詳細說明';
     verse.querySelectorAll('.vline').forEach(v => v.classList.remove('shown'));
   });
   main.querySelectorAll('.vline').forEach(b => b.addEventListener('click', () => {
     if (verse.classList.contains('quiz')) { const show = !b.classList.contains('shown'); b.classList.toggle('shown', show); if (show) Review.record(+b.dataset.card); return; }
-    const card = document.getElementById('grp-' + b.dataset.card);
-    card.scrollIntoView({ block: 'start', behavior: reduce.matches ? 'auto' : 'smooth' });
-    setTimeout(() => window.scrollBy(0, -70), reduce.matches ? 0 : 450);
-    card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+    FgSheet.open(document.getElementById('grp-' + b.dataset.card));
   }));
 }
 let pendingFocus = null, startQuiz = false;
+
+// ---- functional-group detail as a bottom sheet: opens at ~62% height, drag/swipe up to expand, down to shrink or close
+const FgSheet = (() => {
+  let bg, sh, body, art = null, ph = null, full = false;
+  const HALF = () => Math.round(innerHeight * 0.62), FULL = () => Math.round(innerHeight * 0.94);
+  function build() {
+    bg = document.createElement('div'); bg.className = 'fgsheet-bg'; bg.hidden = true;
+    sh = document.createElement('div'); sh.className = 'fgsheet'; sh.hidden = true;
+    sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', '官能基詳細說明');
+    sh.innerHTML = '<div class="fgs-head"><i class="fgs-grip"></i><div class="fgs-row"><span id="fgs-tip">往上推看全部</span><button type="button" id="fgs-x">關閉</button></div></div><div class="fgs-body"></div>';
+    body = sh.querySelector('.fgs-body');
+    document.body.append(bg, sh);
+    bg.addEventListener('click', close);
+    sh.querySelector('#fgs-x').addEventListener('click', close);
+    addEventListener('keydown', e => { if (e.key === 'Escape' && art) close(); });
+    addEventListener('hashchange', () => { if (art) close(true); });
+    addEventListener('resize', () => { if (art) setH(full ? FULL() : HALF()); });
+    // drag on the header
+    const head = sh.querySelector('.fgs-head');
+    let d = null;
+    head.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; d = { y: e.clientY, h: sh.offsetHeight, t: Date.now() }; sh.classList.add('drag'); head.setPointerCapture(e.pointerId); });
+    head.addEventListener('pointermove', e => { if (d) setH(Math.min(FULL(), d.h - (e.clientY - d.y))); });
+    const up = e => { if (!d) return; settle(e.clientY - d.y, Date.now() - d.t); d = null; };
+    head.addEventListener('pointerup', up); head.addEventListener('pointercancel', up);
+    // swipe on the content: when not full, swiping up expands; when full and scrolled to top, swiping down shrinks
+    let t = null;
+    body.addEventListener('touchstart', e => { if (e.target.closest('canvas') || e.touches.length > 1) { t = null; return; } t = { y: e.touches[0].clientY, h: sh.offsetHeight, t: Date.now(), on: false }; }, { passive: true });
+    body.addEventListener('touchmove', e => {
+      if (!t) return;
+      const dy = e.touches[0].clientY - t.y;
+      if (!t.on) {
+        if (Math.abs(dy) < 6) return;
+        if ((!full && dy < 0) || (body.scrollTop <= 0 && dy > 0)) { t.on = true; t.y = e.touches[0].clientY; sh.classList.add('drag'); }
+        else { t = null; return; }
+      }
+      e.preventDefault();
+      setH(Math.min(FULL(), t.h - (e.touches[0].clientY - t.y)));
+    }, { passive: false });
+    const tend = e => { if (t && t.on) settle(e.changedTouches[0].clientY - t.y, Date.now() - t.t); t = null; };
+    body.addEventListener('touchend', tend); body.addEventListener('touchcancel', tend);
+  }
+  function setH(h) { sh.style.height = Math.max(80, h) + 'px'; }
+  function settle(dy, ms) {
+    sh.classList.remove('drag');
+    const h = sh.offsetHeight, fast = ms < 300 && Math.abs(dy) > 40;
+    if ((fast && dy > 0 && !full) || h < HALF() * 0.6) return close();
+    if (fast) full = dy < 0; else full = h > (HALF() + FULL()) / 2;
+    setH(full ? FULL() : HALF()); tip();
+  }
+  function tip() { sh.querySelector('#fgs-tip').textContent = full ? '往下拉縮小' : '往上推看全部'; }
+  function open(card) {
+    if (!card) return;
+    if (!sh) build();
+    if (art) restore();
+    art = card; ph = document.createComment('grp'); card.before(ph);
+    body.append(card); body.scrollTop = 0; full = false; tip();
+    bg.hidden = sh.hidden = false; setH(HALF());
+    document.body.classList.add('fgs-lock');
+    requestAnimationFrame(() => requestAnimationFrame(() => { bg.classList.add('on'); sh.classList.add('on'); }));
+  }
+  function restore() { if (ph && ph.parentNode) ph.replaceWith(art); else if (art) art.remove(); art = ph = null; }
+  function close(now) {
+    if (!art) return;
+    bg.classList.remove('on'); sh.classList.remove('on'); document.body.classList.remove('fgs-lock');
+    const fin = () => { if (sh.classList.contains('on')) return; bg.hidden = sh.hidden = true; restore(); };
+    if (now === true || reduce.matches) fin(); else setTimeout(fin, 280);
+  }
+  return { open, close };
+})();
 
 // ---- review counts: per-viewer, saved to the viewer's private db subtree; browser storage when db is unavailable
 const Review = {
