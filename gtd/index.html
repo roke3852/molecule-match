@@ -112,7 +112,7 @@ textarea.f{min-height:76px;resize:vertical}
 <div class="toast" id="toast"><span id="toastT"></span><button id="toastB">復原</button></div>
 <script>
 "use strict";
-var KEY="gtd-v1", VER="1.4";
+var KEY="gtd-v1", VER="1.5";
 var CTX=["@家裡","@電腦","@手機","@外出","@公司","@隨時"];
 var IC={inbox:'<path d="M3.5 13.5 6 5h12l2.5 8.5V19h-17z"/><path d="M3.5 13.5h5l1.2 2.5h4.6l1.2-2.5h5"/>',next:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v4.8l3.2 2"/>',proj:'<path d="M12 3.5 20.5 8 12 12.5 3.5 8z"/><path d="M3.5 12 12 16.500 20.500 12"/><path d="M3.5 16 12 20.500 20.500 16"/>',lists:'<path d="M6 3.500h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 11.500h6M9 15h3.5"/>',review:'<path d="M12 3.800a8.200 8.200 0 1 0 7.300 4.400"/><path d="M19.800 4v4.400h-4.400"/>'};
 var TABS=[["inbox","","收件匣"],["next","","下一步"],["proj","","專案"],["lists","","清單"],["review","","回顧"]];
@@ -157,7 +157,7 @@ function todayBlock(){var d=dueNow();if(!d.length)return"";var LB={calendar:"行
   return'<div class="today"><div class="grp" style="margin-top:4px">今天與逾期（'+d.length+'）</div>'+d.map(function(x){return row(x).replace('<div class="meta">','<div class="meta"><span class="tag">'+LB[x.list]+'</span>')}).join("")+'</div>'}
 function vInbox(){var a=inList("inbox");var h='<h2>收件匣</h2><p class="hint">先收集，再一筆一筆「釐清」：它是什麼？下一步是什麼？</p>'+todayBlock();
   if(!a.length)return h+empty("","收件匣是空的。");
-  h+='<button class="btn" data-a="clarify" data-id="'+a[a.length-1].id+'">從最舊的開始釐清（共 '+a.length+' 筆）</button>';
+  h+='<button class="btn" data-a="clarify" data-id="'+a[a.length-1].id+'">開始釐清，一筆一筆清空（共 '+a.length+' 筆）</button>';
   return h+a.map(function(x){return row(x,{noCheck:1,clarify:1})}).join("")}
 function vNext(){var all=inList("next");var h='<h2>下一步行動</h2><p class="hint">依你現在所在的情境挑一件，直接動手。</p>'+todayBlock();
   var cs=CTX.filter(function(c){return all.some(function(x){return x.ctx===c})});
@@ -200,7 +200,7 @@ function render(){var v={inbox:vInbox,next:vNext,proj:vProj,lists:vLists,review:
 
 /* ---------- 底部面板 ---------- */
 function openSheet(html){$("sheet").innerHTML=html;$("mask").classList.add("on");$("sheet").scrollTop=0}
-function closeSheet(){$("mask").classList.remove("on");$("sheet").innerHTML="";wz=null}
+function closeSheet(){$("mask").classList.remove("on");$("sheet").innerHTML="";wz=null;sess=null}
 function ctxSel(v){return'<div class="chips" style="flex-wrap:wrap;overflow:visible">'+CTX.map(function(c){return'<button type="button" class="chip'+(v===c?" on":"")+'" data-a="pickctx" data-v="'+c+'">'+c+'</button>'}).join("")+'</div><input type="hidden" id="eCtx" value="'+esc(v||"")+'">'}
 function projSel(v){return'<select class="f" id="eProj"><option value="">（不屬於專案）</option>'+S.projects.filter(function(p){return!p.done||p.id===v}).map(function(p){return'<option value="'+p.id+'"'+(p.id===v?" selected":"")+'>'+esc(p.name)+'</option>'}).join("")+'</select>'}
 function editSheet(id){var it=item(id);if(!it)return;
@@ -214,10 +214,21 @@ function projSheet(id){var p=proj(id);if(!p)return;var a=S.items.filter(function
 function newProjSheet(){openSheet('<h3>新增專案</h3><label>專案名稱</label><input class="f" id="npName" placeholder="例如：規劃春節家庭旅行"><label>想要的結果</label><textarea class="f" id="npOut" placeholder="完成時長什麼樣子？"></textarea><label>第一個下一步行動</label><input class="f" id="npAct" placeholder="例如：上網查三家民宿的價格"><button class="btn" data-a="createproj">建立</button><button class="btn s" data-a="close">取消</button>');setTimeout(function(){$("npName")&&$("npName").focus()},50)}
 
 /* ---------- 釐清精靈 ---------- */
-var wz=null;
+var wz=null, sess=null;
+/* 連續釐清：從最舊的一筆開始，做完自動換下一筆；「等一下再釐清」先跳過 */
+function startSession(firstId){var ids=inList("inbox").slice().reverse().map(function(x){return x.id});
+  if(firstId){ids=ids.filter(function(i){return i!==firstId});ids.unshift(firstId)}
+  sess={q:ids,skip:{},done:0};nextInSession()}
+function nextInSession(){if(!sess)return;var id=null;
+  for(var i=0;i<sess.q.length;i++){var x=item(sess.q[i]);if(x&&x.list==="inbox"&&!sess.skip[sess.q[i]]){id=sess.q[i];break}}
+  if(id){var keep=sess;clarify(id);sess=keep;return}
+  var left=inList("inbox").length,done=sess.done;sess=null;closeSheet();render();
+  toast(left?"這輪處理了 "+done+" 筆，還有 "+left+" 筆等一下再釐清":"收件匣清空了！",!!done)}
+function sessPos(){if(!sess)return"";var sk=Object.keys(sess.skip).length,tot=sess.done+sk+sess.q.filter(function(i){var x=item(i);return x&&x.list==="inbox"&&!sess.skip[i]}).length;
+  return'<div class="q" style="text-align:right;margin:-6px 0 8px">第 '+(sess.done+sk+1)+' 筆 / 共 '+tot+' 筆</div>'}
 function clarify(id){var it=item(id);if(!it)return;wz={id:id,step:1,title:it.title,projectId:""};wzRender()}
 function opt(a,ic,t,s){return'<button class="opt" data-a="wz" data-v="'+a+'"><div><b>'+t+'</b><span>'+s+'</span></div></button>'}
-function wzRender(){var it=item(wz.id);if(!it){closeSheet();return}var s=wz.step,h='<div class="steps">'+[1,2,3,4,5].map(function(n){return'<u class="'+(n<=Math.floor(s)?"on":"")+'"></u>'}).join("")+'</div><div class="subj">'+esc(wz.title)+'</div>';
+function wzRender(){var it=item(wz.id);if(!it){closeSheet();return}var s=wz.step,h=sessPos()+'<div class="steps">'+[1,2,3,4,5].map(function(n){return'<u class="'+(n<=Math.floor(s)?"on":"")+'"></u>'}).join("")+'</div><div class="subj">'+esc(wz.title)+'</div>';
   if(s===1)h+='<h3>這件事需要採取行動嗎？</h3><p class="q">先判斷它是什麼。</p>'+opt("act","動","需要行動","有事情要做")+opt("someday","夢","現在不做，將來也許","先放著，每週回顧時再看")+opt("reference","資","只是參考資料","不用做什麼，留著備查")+opt("trash","捨","不需要，丟掉","沒有價值就放手");
   else if(s===2)h+='<h3>一個步驟就能完成嗎？</h3><p class="q">需要兩步以上，就是一個「專案」。</p>'+opt("single","一","是，一個行動就結束","")+opt("multi","案","不是，要好幾個步驟","建立專案，再決定第一步");
   else if(s===2.5)h+='<h3>建立專案</h3><p class="q">把想要的結果講清楚，再寫出第一個具體動作。</p><label>專案名稱</label><input class="f" id="wzP" value="'+esc(it.title)+'"><label>實際的下一步行動（看得到的動作）</label><input class="f" id="wzA" placeholder="例如：打電話給…、上網查…"><button class="btn" data-a="wz" data-v="mkproj">下一步</button>';
@@ -226,9 +237,11 @@ function wzRender(){var it=item(wz.id);if(!it){closeSheet();return}var s=wz.step
   else if(s===5)h+='<h3>在哪個情境下做？</h3><p class="q">之後可以依所在地點、手邊工具篩選。</p>'+CTX.map(function(c){return'<button class="opt" data-a="wz" data-v="ctx:'+c+'"><div><b>'+c+'</b></div></button>'}).join("")+'<label>期限（可不填）</label><input class="f" type="date" id="wzDue">';
   else if(s===5.1)h+='<h3>交給誰？</h3><label>對象</label><input class="f" id="wzWho" placeholder="例如：老婆、管委會、客服"><label>預計追蹤日期（可不填）</label><input class="f" type="date" id="wzDue"><button class="btn" data-a="wz" data-v="savewait">放進等待中</button>';
   else if(s===5.2)h+='<h3>哪一天？</h3><label>日期</label><input class="f" type="date" id="wzDue" value="'+today()+'"><button class="btn" data-a="wz" data-v="savecal">放進行事曆</button>';
-  h+='<button class="btn s" data-a="close">先不處理</button>';openSheet(h)}
-function wzDone(msg){var it=item(wz.id);save();closeSheet();render();var nx=inList("inbox");toast(msg+(nx.length?"　還有 "+nx.length+" 筆":"　收件匣清空！"),true)}
+  h+=sess?'<div class="two"><button class="btn s" data-a="wz" data-v="skip">等一下再釐清</button><button class="btn s" data-a="close">結束釐清</button></div>':'<button class="btn s" data-a="close">先不處理</button>';openSheet(h)}
+function wzDone(msg){save();render();if(sess){sess.done++;toast(msg,true);nextInSession();return}
+  closeSheet();var nx=inList("inbox");toast(msg+(nx.length?"　還有 "+nx.length+" 筆":"　收件匣清空！"),true)}
 function wzAct(v){var it=item(wz.id);if(!it)return;
+  if(v==="skip"){if(sess){sess.skip[wz.id]=1;nextInSession()}else closeSheet();return}
   function apply(list,extra){snap();it.title=wz.title;it.list=list;it.projectId=wz.projectId||it.projectId;if(extra)for(var k in extra)it[k]=extra[k]}
   if(v==="act"){wz.step=2;return wzRender()}
   if(v==="someday"||v==="reference"){apply(v);return wzDone("已放進「"+LNAME[v]+"」")}
@@ -260,7 +273,7 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-a]")
   else if(a==="list"){ui.list=v;render()}
   else if(a==="done"){var pid=(item(id)||{}).projectId,inSheet=$("sheet").contains(b);complete(id);if(inSheet&&pid)projSheet(pid)}
   else if(a==="edit")editSheet(id)
-  else if(a==="clarify")clarify(id)
+  else if(a==="clarify")startSession(id)
   else if(a==="wz")wzAct(v)
   else if(a==="close")closeSheet()
   else if(a==="pickctx"){var cur=$("eCtx").value===v?"":v;$("eCtx").value=cur;[].forEach.call(b.parentNode.children,function(c){c.classList.toggle("on",c.getAttribute("data-v")===cur)})}
