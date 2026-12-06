@@ -273,6 +273,9 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .sp-mix{display:flex;height:5px;border-radius:3px;overflow:hidden}
 .sp-sum{margin:0;font-size:14px;line-height:1.7}.sp-sum b{font-family:var(--f-mono);font-weight:500;font-size:16px}
 .sp-dl{margin:0;font-size:13px;color:var(--accent);line-height:1.6}
+.sp-why{display:flex;flex-direction:column;gap:10px}
+.sp-why p{margin:0;font-size:15px;line-height:1.75;max-width:38em}
+.sp-why p b{font-family:var(--f-display)}
 .sp-key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}
 .sp-key i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
 
@@ -1536,7 +1539,7 @@ window.BGM=(()=>{
     <div class="err" id="tErr"></div>
   </div>
   <button class="t-more" id="tMore" type="button" aria-label="咖啡宇宙：更多咖啡 App 與遊戲">咖啡宇宙</button>
-  <div class="t-foot">© 2026 Jim Lu　ver. 13.4</div>
+  <div class="t-foot">© 2026 Jim Lu　ver. 13.5</div>
 </div>
 <nav class="modes" aria-label="導覽"><div class="in">
   <button class="homebtn" id="homeBtn" type="button" hidden>‹ 主選單</button>
@@ -3844,8 +3847,19 @@ function spOutHTML(){const R=SPX.plans.map(spCalc),A=R[0];
     '</tbody></table></div>'+(r.cups.some(c=>c.V<10)?'<p class="label">出液不到 10 ml 的杯子，濃度數字很敏感，只看趨勢就好。</p>':'')+
     '<p class="sp-sum">合杯 '+r.V.toFixed(0)+' ml：濃度 <b>'+(r.tds==null?'—':r.tds.toFixed(2))+'%</b>・萃取率 <b>'+r.ey.toFixed(1)+'%</b>'+(r.score!=null?'・評分 <b>'+r.score+'</b>':'')+(r.taste?'<br>'+r.taste.map(t=>t[0]+' '+T5(t[1])).join('・'):'')+'</p>'+
     (i>0?'<p class="sp-dl">和方案 A 比：第 1 杯濃度 '+(r.cups[0].tds!=null&&A.cups[0].tds!=null?spSg(r.cups[0].tds-A.cups[0].tds,2):'—')+'、第 1 杯萃取貢獻 '+spSg(r.cups[0].eyc-A.cups[0].eyc,1)+'；合杯濃度 '+(r.tds!=null&&A.tds!=null?spSg(r.tds-A.tds,2):'—')+'、萃取率 '+spSg(r.ey-A.ey,1)+(r.score!=null&&A.score!=null&&r.score!==A.score?'、評分 '+spSg(r.score-A.score,0):'')+'</p>':'')+'</div>';});
+  h+=spWhyHTML(R);
   h+='<div class="sp-key">'+NONVOL.map(j=>'<span><i style="background:var(--'+CMP[j].id+')"></i>'+CMP[j].name+'</span>').join('')+'<span class="label">（每杯下方的色條：這一杯裡各類物質的比例）</span></div>';
   return h;}
+function spWhyHTML(R){const A=R[0],c=A.cups,n=c.length,f=c[0],l=c[n-1],ai=CMP.findIndex(x=>x.id==='acid'),bi=CMP.findIndex(x=>x.id==='bitter');
+  let a=-1,b=-1;for(let i=1;i<n&&a<0;i++)for(let j=n-1;j>i;j--)if(c[i].ml===c[j].ml&&c[i].tds!=null&&c[j].tds!=null){a=i;b=j;break;}
+  const P2=R.find((r,i)=>i>0&&r.cups.length>1&&r.cups[0].ml<A.cups[0].ml&&r.W===A.W),pi=P2?R.indexOf(P2):-1;
+  let h='<h3 class="sp-h3">為什麼注一樣多的水，每杯結果不一樣</h3>'+
+   '<div class="sp-why"><p><b>第一杯：乾粉先把水吸走。</b>咖啡粉大約會吸住自己重量兩倍的水。方案 A 第 1 注 '+f.ml+' ml，只流出 '+f.V.toFixed(0)+' ml，其餘 '+(f.ml-f.V).toFixed(0)+' ml 留在粉裡。流出來的量少，粉表面最容易溶出的東西又全在這裡，所以這杯最濃'+(f.tds!=null?'（'+f.tds.toFixed(2)+'%）':'')+'。</p>'+
+   (a>0?'<p><b>後面的杯子：水量一樣，粉裡剩的不一樣。</b>第 '+(a+1)+' 杯和第 '+(b+1)+' 杯都注 '+c[a].ml+' ml，也都流出差不多的量（'+c[a].V.toFixed(0)+' 和 '+c[b].V.toFixed(0)+' ml），濃度卻是 '+c[a].tds.toFixed(2)+'% 和 '+c[b].tds.toFixed(2)+'%。水溶出東西的速度，取決於粉裡還剩多少可以溶。前面的水已經帶走大半，後面同樣的水能帶走的就少。</p>':'')+
+   (f.mix&&l.mix&&ai>=0&&bi>=0?'<p><b>每一類物質溶出的快慢不同。</b>有機酸和咖啡因溶得快，集中在前段；苦味大分子溶得慢，越後面佔比越高。方案 A 的有機酸在第 1 杯佔 '+f.mix[ai].toFixed(0)+'%，到最後一杯剩 '+l.mix[ai].toFixed(0)+'%；苦味大分子從 '+f.mix[bi].toFixed(0)+'% 升到 '+l.mix[bi].toFixed(0)+'%。所以每杯不只濃淡不同，味道的組成也不同。</p>':'')+
+   '<p><b>每一杯都混著上一注留下的濃液。</b>下一注開始時，上一注的水還沒流完，粉床裡留著泡得比較久、比較濃的液體，會被新的水推出來，算進下一杯。</p>';
+  if(P2){const q=P2.cups;h+='<p><b>所以改變分配，結果會跟著變。</b>方案 '+SPN[pi]+' 把第 1 注減到 '+q[0].ml+' ml：第 1 杯只流出 '+q[0].V.toFixed(0)+' ml，萃取貢獻從 '+f.eyc.toFixed(1)+'% 變成 '+q[0].eyc.toFixed(1)+'%；沒帶走的留在粉裡，被比較大的第 2 注沖出來，第 2 杯的貢獻從 '+c[1].eyc.toFixed(1)+'% 變成 '+q[1].eyc.toFixed(1)+'%。總水量相同，合杯萃取率 '+A.ey.toFixed(1)+'% 對 '+P2.ey.toFixed(1)+'%，差在水是在粉還很「滿」的時候多給，還是少給。</p>';}
+  return h+'<p class="label">以上數字來自這一頁的模型計算，會跟著你上面的設定即時更新。</p></div>';}
 function spRender(){const a=$('spSet'),b=$('spOut');if(!a||!b)return;a.innerHTML=spSetHTML();try{b.innerHTML=spOutHTML();}catch(e){b.innerHTML='<p class="label">這組條件算不出來，調整一下注水量再試。</p>';}}
 window.splitRender=spRender;
 $('splitView').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
