@@ -327,6 +327,11 @@ body.fgs-lock{overflow:hidden}
 .mtabs::-webkit-scrollbar{display:none}
 .mtabs button{flex:none;font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:5px 13px;cursor:pointer}
 .mtabs button[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:700}
+.tnav{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:18px;line-height:1;cursor:pointer;padding:0}
+.tnav:disabled{opacity:.3;cursor:default}
+.fgs-tabbar{flex:none;display:flex;align-items:center;gap:6px;padding:0 10px 8px}
+.mtabbar{display:flex;align-items:center;gap:6px;padding:4px 0 10px}
+.fgs-tabbar .fgs-tabs,.mtabbar .mtabs{flex:1;min-width:0;padding:0}
 .fgs-tabs{flex:none;display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none}
 .fgs-tabs::-webkit-scrollbar{display:none}
 .fgs-tabs button{flex:none;font:inherit;font-size:13px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:5px 13px;cursor:pointer}
@@ -2919,9 +2924,14 @@ function renderGroups() {
     kids.forEach(k => { if (k === h2 || k === intro) return; if (k.tagName === 'H3') groups.push([]); groups[groups.length - 1].push(k); });
     const panes = groups.map(g => { const d = document.createElement('div'); d.className = 'mpane'; g[0].before(d); g.forEach(k => d.append(k)); return d; });
     const bar = document.createElement('div'); bar.className = 'mtabs'; bar.setAttribute('role', 'tablist');
-    const sel = n => { panes.forEach((d, i) => { d.hidden = i !== n; }); [...bar.children].forEach((b, i) => b.setAttribute('aria-selected', i === n)); };
+    let cur = 0;
+    const wrap = document.createElement('div'); wrap.className = 'mtabbar';
+    const mk = (t, d, lb) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tnav'; b.textContent = t; b.setAttribute('aria-label', lb); b.addEventListener('click', () => sel(Math.max(0, Math.min(panes.length - 1, cur + d)))); return b; };
+    const pv = mk('‹', -1, '上一個'), nx = mk('›', 1, '下一個');
+    const sel = n => { cur = n; panes.forEach((d, i) => { d.hidden = i !== n; }); [...bar.children].forEach((b, i) => b.setAttribute('aria-selected', i === n));
+      if (bar.children[n]) bar.scrollTo({ left: bar.children[n].offsetLeft - 8, behavior: 'smooth' }); pv.disabled = n <= 0; nx.disabled = n >= panes.length - 1; };
     panes.forEach((_, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.textContent = names[i] || ('其他' + i); b.addEventListener('click', () => sel(i)); bar.append(b); });
-    intro.after(bar); sel(0);
+    wrap.append(pv, bar, nx); intro.after(wrap); sel(0);
   })();
   main.querySelectorAll('.vline').forEach(b => b.addEventListener('click', () => {
     if (verse.classList.contains('quiz')) { const show = !b.classList.contains('shown'); b.classList.toggle('shown', show); if (show) Review.record(+b.dataset.card); return; }
@@ -2932,14 +2942,15 @@ let pendingFocus = null, startQuiz = false;
 
 // ---- functional-group detail as a bottom sheet: opens at ~62% height, drag/swipe up to expand, down to shrink or close
 const FgSheet = (() => {
-  let bg, sh, body, tabs, art = null, ph = null, full = false;
+  let bg, sh, body, tabs, tbar, art = null, ph = null, full = false;
   const HALF = () => Math.round(innerHeight * 0.62), FULL = () => Math.round(innerHeight * 0.94);
   function build() {
     bg = document.createElement('div'); bg.className = 'fgsheet-bg'; bg.hidden = true;
     sh = document.createElement('div'); sh.className = 'fgsheet'; sh.hidden = true;
     sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', '官能基詳細說明');
-    sh.innerHTML = '<div class="fgs-head"><i class="fgs-grip"></i><div class="fgs-row"><span id="fgs-tip">往上推看全部</span><button type="button" id="fgs-x">關閉</button></div></div><div class="fgs-tabs" hidden></div><div class="fgs-body"></div>';
-    body = sh.querySelector('.fgs-body'); tabs = sh.querySelector('.fgs-tabs');
+    sh.innerHTML = '<div class="fgs-head"><i class="fgs-grip"></i><div class="fgs-row"><span id="fgs-tip">往上推看全部</span><button type="button" id="fgs-x">關閉</button></div></div><div class="fgs-tabbar" hidden><button type="button" class="tnav" data-d="-1" aria-label="上一個">‹</button><div class="fgs-tabs"></div><button type="button" class="tnav" data-d="1" aria-label="下一個">›</button></div><div class="fgs-body"></div>';
+    body = sh.querySelector('.fgs-body'); tabs = sh.querySelector('.fgs-tabs'); tbar = sh.querySelector('.fgs-tabbar');
+    tbar.querySelectorAll('.tnav').forEach(b => b.addEventListener('click', () => { if (tbar._go) tbar._go(+b.dataset.d); }));
     document.body.append(bg, sh);
     bg.addEventListener('click', close);
     sh.querySelector('#fgs-x').addEventListener('click', close);
@@ -2991,13 +3002,15 @@ const FgSheet = (() => {
   }
   function mkTabs(card) {
     const figs = [...card.querySelectorAll(':scope > .hb > figure')];
-    tabs.innerHTML = ''; tabs.hidden = !figs.length;
+    tabs.innerHTML = ''; tbar.hidden = !figs.length; tbar._go = null; let cur = 0;
     const panes = [];
     [...card.children].forEach(el => { if (!el.classList.contains('hb')) panes.push([el, 0]); });
     figs.forEach((f, i) => panes.push([f, i + 1]));
     const sel = n => {
       panes.forEach(([el, k]) => { el.style.display = !figs.length || k === n ? '' : 'none'; });
-      tabs.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-selected', i === n));
+      cur = n; tabs.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-selected', i === n));
+      const bs = tabs.children; if (bs[n]) tabs.scrollTo({ left: bs[n].offsetLeft - 8, behavior: 'smooth' });
+      const nv = tbar.querySelectorAll('.tnav'); nv[0].disabled = n <= 0; nv[1].disabled = n >= bs.length - 1;
       const hb = card.querySelector(':scope > .hb'); if (hb) hb.style.display = !figs.length || n > 0 ? '' : 'none';
       body.scrollTop = 0;
       const cv = card.querySelector('canvas'); if (cv) dispatchEvent(new Event('resize'));
@@ -3007,10 +3020,11 @@ const FgSheet = (() => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('role', 'tab');
       b.addEventListener('click', () => sel(i)); tabs.append(b);
     });
+    tbar._go = d => { const n = Math.max(0, Math.min(figs.length, cur + d)); if (n !== cur) sel(n); };
     card._resetTabs = () => { panes.forEach(([el]) => { el.style.display = ''; }); const hb = card.querySelector(':scope > .hb'); if (hb) hb.style.display = ''; };
     sel(0);
   }
-  function restore() { if (art && art._resetTabs) { art._resetTabs(); delete art._resetTabs; } tabs.hidden = true; if (ph && ph.parentNode) ph.replaceWith(art); else if (art) art.remove(); art = ph = null; }
+  function restore() { if (art && art._resetTabs) { art._resetTabs(); delete art._resetTabs; } tbar.hidden = true; if (ph && ph.parentNode) ph.replaceWith(art); else if (art) art.remove(); art = ph = null; }
   function close(now) {
     if (!art) return;
     bg.classList.remove('on'); sh.classList.remove('on'); document.body.classList.remove('fgs-lock');
