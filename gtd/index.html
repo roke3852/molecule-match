@@ -114,7 +114,7 @@ textarea.f{min-height:76px;resize:vertical}
 <div class="toast" id="toast"><span id="toastT"></span><button id="toastB">復原</button></div>
 <script>
 "use strict";
-var KEY="gtd-v1", VER="1.6";
+var KEY="gtd-v1", VER="1.7";
 var CTX=["@家裡","@電腦","@手機","@外出","@公司","@隨時"];
 var IC={inbox:'<path d="M3.5 13.5 6 5h12l2.5 8.5V19h-17z"/><path d="M3.5 13.5h5l1.2 2.5h4.6l1.2-2.5h5"/>',next:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v4.8l3.2 2"/>',proj:'<path d="M12 3.5 20.5 8 12 12.5 3.5 8z"/><path d="M3.5 12 12 16.500 20.500 12"/><path d="M3.5 16 12 20.500 20.500 16"/>',lists:'<path d="M6 3.500h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 11.500h6M9 15h3.5"/>',review:'<path d="M12 3.800a8.200 8.200 0 1 0 7.300 4.400"/><path d="M19.800 4v4.400h-4.400"/>'};
 var TABS=[["inbox","","收件匣"],["next","","下一步"],["proj","","專案"],["lists","","清單"],["review","","回顧"]];
@@ -156,9 +156,10 @@ function empty(ic,t){return'<div class="empty">'+t+'</div>'}
 
 function dueNow(){var t=today();return S.items.filter(function(x){return x.due&&x.due<=t&&x.list!=="done"&&x.list!=="inbox"&&x.list!=="someday"&&x.list!=="reference"}).sort(function(a,b){return a.due<b.due?-1:1})}
 function todayBlock(){var d=dueNow();if(!d.length)return"";var LB={calendar:"行事曆",waiting:"等待中",next:"下一步"};
-  return'<div class="today"><div class="grp" style="margin-top:4px">今天與逾期（'+d.length+'）</div>'+d.map(function(x){return row(x).replace('<div class="meta">','<div class="meta"><span class="tag">'+LB[x.list]+'</span>')}).join("")+'</div>'}
-function vInbox(){var a=inList("inbox");var h='<h2>收件匣</h2><p class="hint">先收集，再一筆一筆「釐清」：它是什麼？下一步是什麼？</p>'+todayBlock();
-  if(!a.length)return h+empty("","收件匣是空的。");
+  return'<div class="today"><div class="grp" style="margin-top:4px">今天要做（'+d.length+'）· 已整理好，不在收件匣</div>'+d.map(function(x){return row(x).replace('<div class="meta">','<div class="meta"><span class="tag">'+LB[x.list]+'</span>')}).join("")+'</div>'}
+function vInbox(){var a=inList("inbox");var h='<h2>收件匣</h2><p class="hint">先收集，再一筆一筆「釐清」：它是什麼？下一步是什麼？</p>';
+  if(!a.length)return h+'<div class="empty" style="padding:28px 10px 30px">收件匣已清空。</div>'+todayBlock();
+  h+=todayBlock();
   h+='<button class="btn" data-a="clarify" data-id="'+a[a.length-1].id+'">開始釐清，一筆一筆清空（共 '+a.length+' 筆）</button>';
   return h+a.map(function(x){return row(x,{noCheck:1,clarify:1})}).join("")}
 function vNext(){var all=inList("next");var h='<h2>下一步行動</h2><p class="hint">依你現在所在的情境挑一件，直接動手。</p>'+todayBlock();
