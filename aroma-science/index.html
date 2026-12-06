@@ -116,6 +116,32 @@ textarea{width:100%;min-height:80px;border:1px solid var(--line);border-radius:1
 .sheet h4{font:900 19px var(--serif);margin:0}
 .sheet em{font-style:normal;color:var(--muted);font-size:12.5px}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:99px;font-size:13px;z-index:60}
+.vrow{display:grid;grid-template-columns:86px 1fr 52px;gap:8px;align-items:center;font-size:13px}
+.vrow b{text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+.vres{font-size:14px;background:var(--soft);border-radius:12px;padding:10px 12px;margin-top:6px}
+.vh{font:700 15px/1.4 var(--sans);margin:20px 0 6px}
+.dog{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dog>div{background:var(--soft);border-radius:12px;padding:10px;text-align:center}
+.dog span{font-size:11.5px;color:var(--muted);display:block;margin-top:6px}
+.dg{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;margin:6px auto 0;width:118px;min-height:118px;align-content:center}
+.dg i{width:9.8px;height:9.8px;border-radius:2px}
+.toc{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:8px 0;overflow:hidden}
+.tc{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:12px 14px;text-align:left}
+.tn{font:900 12px var(--serif);color:var(--amber);width:46px;flex:none}
+.tt{flex:1;font-weight:700;font-size:14.5px;line-height:1.45}
+.tt .pg{margin-left:6px;font-weight:500}
+.tpg{font-size:12px;color:var(--muted);flex:none;font-variant-numeric:tabular-nums}
+.chev{width:18px;height:18px;color:var(--muted);transition:transform .2s;flex:none}.chev.on{transform:rotate(180deg)}
+.toc.flat .tc{padding:10px 14px}.toc.flat .tt{font-weight:500;font-size:13.5px}
+.tsub{border-top:1px solid var(--line);padding:4px 8px 8px}
+.ts{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:8px 6px;font-size:14px;border-radius:10px}
+.ts:active{background:var(--soft)}
+.tsn{width:22px;height:22px;border-radius:50%;background:var(--soft);color:var(--coffee);font:700 11px/22px var(--sans);text-align:center;flex:none}
+.ts>span:nth-child(2){flex:1}
+.ts .pg{margin:0}
+.tdot{width:6px;height:6px;border-radius:50%;background:var(--line);flex:none}
+.tlink{display:flex;align-items:center;gap:8px;width:100%;border:1px dashed var(--line);background:none;border-radius:12px;padding:8px 10px;margin-top:6px;font-size:13px;color:var(--coffee);text-align:left}
+.tlink .i{width:18px;height:18px}
 .leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin-top:6px}
 .leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 </style></head><body>
@@ -133,8 +159,10 @@ textarea{width:100%;min-height:80px;border:1px solid var(--line);border-radius:1
       <div class="cv"><span>咖啡香味的科學</span><span style="font-size:9px;opacity:.8">崔洛堰 著</span></div>
       <div><h2>咖啡香味的科學</h2><p>崔洛堰 著・謝雅玉 譯</p><p>從烘焙萃取到原豆調合，用數據看香氣、苦味、酸味、醇厚感、穩定度</p></div>
     </div>
-    <div class="note">這裡先放讀這本書需要的<b>基礎觀念圖解</b>（一般咖啡化學，不是書中原文）。你拍下書頁傳給 Claude，會整理成「頁面筆記」，並掛到對應主題底下。</div>
-    <div id="topicList"></div>
+    <div class="note">依書的目錄看已整理的頁面筆記；「依主題圖解」是讀這本書需要的<b>基礎觀念互動圖</b>（一般咖啡化學，不是書中原文）。拍下書頁傳給 Claude，就會整理到對應的章節。</div>
+    <div class="seg" id="homeSeg"><button data-h="toc" class="on">依書的目錄</button><button data-h="topic">依主題圖解</button></div>
+    <div id="tocList"></div>
+    <div id="topicList" hidden></div>
   </section>
 
   <section class="page" id="p-topic"></section>
@@ -151,7 +179,7 @@ textarea{width:100%;min-height:80px;border:1px solid var(--line);border-radius:1
   <!-- 測驗 -->
   <section class="page" id="p-quiz"></section>
 
-  <div style="text-align:center;font-size:11px;line-height:1.4;letter-spacing:.08em;opacity:.6;padding:14px 12px">Made by <b>Jim Lu</b>・v1.0</div>
+  <div style="text-align:center;font-size:11px;line-height:1.4;letter-spacing:.08em;opacity:.6;padding:14px 12px">Made by <b>Jim Lu</b>・v1.2</div>
 </div>
 
 <nav class="tabs">
@@ -212,6 +240,12 @@ const GL={
  "4-乙烯基癒創木酚":["4-vinylguaiacol","由綠原酸裂出的阿魏酸再分解產生，帶丁香、辛香、煙燻感。"],
  "β-大馬士酮":["β-damascenone","閾值極低的花香、蜂蜜、熟果香分子，在玫瑰、葡萄酒裡也有，咖啡中含量極少卻很重要。"],
  "呋喃酮":["furaneol (HDMF)","焦糖、草莓甜香的分子，來自糖的反應。"],
+ "嗅覺細胞":["olfactory receptor neurons","鼻腔頂端嗅覺上皮裡負責接收氣味分子的神經細胞，書中說人類大約有 1000 萬個。分子和細胞上的受體結合後，訊號經嗅球傳到大腦。"],
+ "亞佛加厥常數":["Avogadro constant","1 莫耳物質含有的粒子數，約 6.02 × 10²³。把「克數 ÷ 分子量」得到莫耳數，再乘上它，就知道有幾個分子。"],
+ "分子量":["molecular weight","一個分子的相對重量。香氣分子大多很小（書中說約 26～300），太大的分子不容易揮發，就聞不到。"],
+ "ppm":["parts per million 百萬分之一","1 ppm＝百萬分之一，例如 1 公升裡有 1 毫克。食品中的香氣大多以 ppm 計，甚至更低的 ppb（十億分之一）。"],
+ "鼻後嗅覺":["retronasal olfaction","喝進嘴裡後，香氣從口腔後方往上經過咽喉進入鼻腔被聞到。我們說的「風味」大部分其實是鼻後嗅覺，捏住鼻子喝咖啡就只剩酸苦甜。"],
+ "鼻前嗅覺":["orthonasal olfaction","直接用鼻子吸進杯子上方的香氣，也就是「聞香」。"],
  "揮發性":["volatility","分子變成氣體、飄進鼻子的難易度。香氣要先揮發才聞得到，所以溫度、顆粒大小都會影響香氣。"]
 };
 function linkG(html){ // 把正文中出現的名詞包成可點的底線
@@ -226,7 +260,95 @@ document.addEventListener("click",e=>{const g=e.target.closest(".g");if(g){e.pre
 
 /* ── 頁面筆記資料：Roke 拍書頁後，Claude 把整理好的筆記加在這裡 ──
    格式：{ page:"p.32–35", ch:"第 2 章", title:"", topic:"roast", sum:"一句話重點", pts:["…"], q:"讀到這頁可以問自己的問題" } */
-const NOTES=[];
+const NOTES=[
+ {page:"p.25",sec:"1-3",ch:"Part 1 香氣，到底是什麼？",title:"香氣難用科學研究的原因一：量極少",topic:"aroma",
+  sum:"一口咖啡真正飛進鼻子的香氣只有萬分之一克，但換算成分子數高達 1.2 × 10¹⁶ 個，少量卻足以讓人聞到。",
+  pts:["書中的算法：一口 10 g → 香氣成分 0.1% → 只有 1% 揮發到鼻腔 = 0.0001 g","香氣分子的分子量約 26～300，書中取 200 來算：0.0001 g ÷ 200 × 6.02 × 10²³ ≈ 3.01 × 10¹⁷ 個分子","其中只有 4% 真正碰到嗅覺細胞：≈ 1.2 × 10¹⁶ 個（1 京 2000 兆），刺激鼻腔 1000 萬個嗅覺細胞中的一部分","食品的香氣通常以 ppm（百萬分之一）計，量很少，效果卻驚人","狗的嗅覺細胞面積約人類 10 倍、密度也約 10 倍，所以更敏感；但牠的鼻子每立方公分也要數萬個以上的分子才聞得到","結論：香氣是由極少量分子構成的物質，所以難以分析；而比量少更大的問題，是各分子閾值的差異極大（下一頁的原因二）"],
+  q:"一口咖啡只有 0.0001 g 進到鼻子，為什麼還聞得這麼清楚？（提示：克數很小，但分子「個數」很大）",viz:"p25"}
+];
+/* 書的目錄：sec 編號「Part-節」；topic 是對應的互動圖解 */
+const TOC=[
+ {n:"前言",t:"以咖啡為名，寫一本關於香氣的書",p:4,s:[]},
+ {n:"Part 1",t:"香氣，到底是什麼？",p:10,topic:"aroma",s:["為什麼要研究香氣科學？","香氣是什麼？","香氣為何難以科學分析？"]},
+ {n:"Part 2",t:"香氣物質如何生成？",p:36,topic:"seed",s:["生命是不斷分解，再生成的過程","植物為何要製造香氣？","果香如何製造出來？","蔬菜香味的生成","香氣差異來自植物部位和環境的不同","咖啡原豆的香氣與前驅物質"]},
+ {n:"Part 3",t:"微生物製造的香氣",p:64,s:["微生物應用，歷史久遠","發酵過程，決定酒的香氣與品質","泡菜和乳製品，乳酸發酵的成果"]},
+ {n:"Part 4",t:"加熱，製造香氣最原始方法",p:94,topic:"roast",s:["加熱能生成大量香氣","醣類＋胺基酸、醣、脂肪","加熱所生成的香氣成分","咖啡的香氣，來自於烘焙"]},
+ {n:"Part 5",t:"難以管控的香氣",p:126,topic:"stable",s:["異味難以控制","複合香的經時變化與穩定度","咖啡原豆的保存"]},
+ {n:"Part 6",t:"萃取，玉不琢不成器",p:156,topic:"extract",s:["分子劇烈振動且同類相聚的萃取原理","萃取與香味釋放的原理一致","從植物中萃取香氣成分","咖啡的研磨與萃取","苦味與萃取方法的決定","濃縮咖啡的萃取"]},
+ {n:"Part 7",t:"調香師與咖啡的調合",p:190,topic:"blend",s:["調合咖啡的最佳「基底」","剖析香氣成分，製作複合香的第一步","調香師製作的複合香","香氣原料的取得","咖啡香為何如此稀有？"]},
+ {n:"Part 8",t:"咖啡的魅力",p:216,s:["咖啡具有強大魅力，原因何在？","咖啡成癮對健康有影響？","解讀自然萬物的學問"]},
+ {n:"結語",t:"用科學探索咖啡，更大的真實收穫",p:230,s:[]},
+ {n:"附錄 1",t:"有機化合物的命名及官能基香氣物質的特徵",p:232,s:[]},
+ {n:"附錄 2",t:"食品代表性香氣物質",p:244,s:[]},
+ {n:"附錄 3",t:"本書詞彙說明",p:265,s:[]}
+];
+const SECTOPIC={"6-5":"bitter"};
+const secKey=(i,j)=>TOC[i].n.replace(/\D/g,"")+"-"+(j+1);
+/* 頁面筆記的互動圖：VIZ[key] = [html, init(root)] */
+const VIZ={
+ p25:[`<div class="vz">
+  <div class="lbl" style="margin-bottom:4px">拉拉看：從一口咖啡到嗅覺細胞（預設是書中的數字）</div>
+  <div class="vrow"><span>一口咖啡</span><input type="range" data-k="sip" min="5" max="30" step="1" value="10"><b data-o="sip"></b></div>
+  <div class="vrow"><span>香氣成分</span><input type="range" data-k="ar" min="0.01" max="0.5" step="0.01" value="0.1"><b data-o="ar"></b></div>
+  <div class="vrow"><span>揮發到鼻腔</span><input type="range" data-k="vo" min="0.1" max="10" step="0.1" value="1"><b data-o="vo"></b></div>
+  <div class="vrow"><span>分子量</span><input type="range" data-k="mw" min="26" max="300" step="1" value="200"><b data-o="mw"></b></div>
+  <div class="vrow"><span>碰到嗅覺細胞</span><input type="range" data-k="hit" min="0.5" max="20" step="0.5" value="4"><b data-o="hit"></b></div>
+  <svg class="ch" viewBox="0 0 340 296" data-svg></svg>
+  <div class="vres" data-res></div>
+  <button class="btn ghost" data-reset style="margin-top:8px;font-size:13px;padding:7px 12px">回到書中的數字</button>
+ </div>
+ <h5 class="vh">圖解：香氣怎麼進到鼻子（依書中圖 4 重畫的示意）</h5>
+ <div class="seg" data-path><button data-p="0" class="on">鼻前：聞香</button><button data-p="1">鼻後：喝下去</button></div>
+ <svg class="ch" viewBox="0 0 340 220" data-head></svg>
+ <div data-pathtxt style="font-size:13.5px"></div>
+ <h5 class="vh">人與狗的鼻子（書中數字）</h5>
+ <div data-dog></div>`,
+ root=>{
+  const q=s=>root.querySelector(s),qa=s=>root.querySelectorAll(s);
+  const D={sip:10,ar:.1,vo:1,mw:200,hit:4},NA=6.02e23;
+  const sci=n=>{if(n<1e4)return n.toLocaleString(undefined,{maximumSignificantDigits:3});const e=Math.floor(Math.log10(n));return (n/10**e).toFixed(2)+" × 10<sup>"+e+"</sup>"};
+  const zh=n=>{const u=[[1e16,"京"],[1e12,"兆"],[1e8,"億"],[1e4,"萬"]];for(const[v,t]of u)if(n>=v){const a=Math.floor(n/v),r=Math.round((n-a*v)/(v/1e4));return a.toLocaleString()+" "+t+(r?" "+r.toLocaleString()+" "+(t==="京"?"兆":t==="兆"?"億":t==="億"?"萬":""):"")}return Math.round(n).toLocaleString()};
+  const g=n=>n>=0.01?n.toFixed(n>=1?0:2)+" g":n>=1e-6?(n*1e6>=1?+(n*1e6).toPrecision(3)+" μg":"")+(" ("+n.toExponential(1)+" g)"):n.toExponential(1)+" g";
+  const draw=()=>{const v={};qa("input[data-k]").forEach(el=>v[el.dataset.k]=+el.value);
+    q('[data-o=sip]').textContent=v.sip+" g";q('[data-o=ar]').textContent=v.ar+"%";q('[data-o=vo]').textContent=v.vo+"%";q('[data-o=mw]').textContent=v.mw;q('[data-o=hit]').textContent=v.hit+"%";
+    const a=v.sip*v.ar/100,b=a*v.vo/100,n=b/v.mw*NA,h=n*v.hit/100;
+    const st=[["一口咖啡",v.sip+" g","#8B5A2B",v.sip],["香氣成分",(+a.toPrecision(3))+" g","#C8873A",a],["揮發到鼻腔",(+b.toPrecision(3))+" g","#C8A24A",b],["換算分子數",sci(n).replace(/<\/?sup>/g,"")+" 個","#7B4A78",null],["碰到嗅覺細胞",sci(h).replace(/<\/?sup>/g,"")+" 個","#A8452F",null]];
+    const sv=n=>{if(n<1e4)return n.toLocaleString();const e=Math.floor(Math.log10(n));return `${(n/10**e).toFixed(2)} × 10<tspan dy="-5" font-size="9">${e}</tspan><tspan dy="5"> 個</tspan>`};
+    st[3][1]=sv(n);st[4][1]=sv(h);
+    let s="";const W=[300,262,224,196,176];
+    st.forEach(([t,val,c],i)=>{const y=6+i*62,w=W[i],x=(340-w)/2;
+      s+=`<rect x="${x}" y="${y}" width="${w}" height="40" rx="10" fill="${c}"/><text x="170" y="${y+16}" text-anchor="middle" font-size="11" fill="#fff" opacity=".9">${t}</text><text x="170" y="${y+32}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${val}</text>`;
+      if(i<4){const lab=[`× ${v.ar}%`,`× ${v.vo}%`,`÷ 分子量 ${v.mw} × 6.02×10²³`,`× ${v.hit}%`][i];s+=`<path d="M170 ${y+42} L170 ${y+60}" stroke="#C9B49A" stroke-width="1.5"/><path d="M166 ${y+55} L170 ${y+60} L174 ${y+55}" fill="none" stroke="#C9B49A" stroke-width="1.5"/><text x="178" y="${y+55}" font-size="10.5" fill="#7A6C60">${lab}</text>`}});
+    q("[data-svg]").innerHTML=s;
+    const same=Object.keys(D).every(k=>Math.abs(v[k]-D[k])<1e-9);
+    q("[data-res]").innerHTML=`最後有 <b>${sci(h)}</b> 個分子碰到嗅覺細胞，也就是約 <b>${zh(h)}</b> 個。`+(same?"<br><span class='lbl'>和書中的 1.2 × 10¹⁶（1 京 2000 兆）一致。重量只有萬分之一克，分子數卻是天文數字。</span>":"<br><span class='lbl'>就算把每一步都調得很保守，分子數仍是兆、京等級，這就是「量少卻聞得到」的原因。</span>")};
+  qa("input[data-k]").forEach(el=>el.oninput=draw);
+  q("[data-reset]").onclick=()=>{qa("input[data-k]").forEach(el=>el.value=D[el.dataset.k]);draw()};draw();
+  // 鼻前／鼻後路徑
+  let p=0;const head=()=>{
+   let s=`<path d="M232 22 C182 16 150 40 146 76 L132 104 L146 110 L140 126 L150 132 L146 146 C150 160 168 162 182 160 L188 206" fill="none" stroke="#B9A48A" stroke-width="2"/>
+   <path d="M232 22 C282 22 318 56 318 104 C318 140 300 160 280 168 L276 206" fill="none" stroke="#B9A48A" stroke-width="2"/>
+   <path d="M168 60 C190 44 240 40 270 58 C290 72 296 96 286 112 C262 106 232 100 206 96 C186 92 172 80 168 60Z" fill="#F1E6D6" stroke="#C9B49A"/>
+   <text x="236" y="80" text-anchor="middle" font-size="10" fill="#7A6C60">大腦</text>
+   <ellipse cx="196" cy="98" rx="14" ry="5" fill="#E9C24A"/><text x="196" y="88" text-anchor="middle" font-size="9.5" fill="#8B5A2B">嗅球</text>
+   <path d="M150 104 C176 100 204 104 226 112 C236 124 234 140 226 150" fill="none" stroke="#C9B49A" stroke-width="1.5" stroke-dasharray="3 2"/>
+   <text x="192" y="122" text-anchor="middle" font-size="9.5" fill="#7A6C60">鼻腔</text>
+   <path d="M150 140 C178 140 204 142 222 150" fill="none" stroke="#C9B49A" stroke-width="1.5"/><text x="186" y="152" text-anchor="middle" font-size="9.5" fill="#7A6C60">口腔</text>
+   <text x="236" y="178" font-size="9.5" fill="#7A6C60">咽喉</text>
+   <g transform="translate(34 136)"><path d="M0 0 L46 0 L42 34 Q23 40 4 34 Z" fill="#FFF" stroke="#4A2E1C" stroke-width="1.6"/><path d="M3 6 L43 6 L41 22 Q23 27 5 22Z" fill="#4A2E1C"/><path d="M46 8 C58 8 58 24 44 24" fill="none" stroke="#4A2E1C" stroke-width="1.6"/></g>`;
+   const path=p===0?"M62 128 C80 96 110 96 134 104 C160 100 180 100 196 102":"M84 146 C110 140 140 140 170 144 C210 148 230 158 228 140 C226 122 214 110 200 104";
+   s+=`<path d="${path}" fill="none" stroke="#A8452F" stroke-width="2.6" stroke-dasharray="6 5"><animate attributeName="stroke-dashoffset" from="22" to="0" dur=".8s" repeatCount="indefinite"/></path><circle cx="196" cy="100" r="4" fill="#A8452F"/>`;
+   s+=`<path d="M196 92 C200 74 208 66 214 60" fill="none" stroke="#E9C24A" stroke-width="2"/><text x="222" y="58" font-size="9.5" fill="#8B5A2B">訊號進大腦</text>`;
+   q("[data-head]").innerHTML=s;
+   q("[data-pathtxt]").innerHTML=linkG("<span>"+(p===0?"<b>鼻前嗅覺：</b>杯子上方的香氣直接從鼻孔吸進去，往上到鼻腔頂端的嗅覺細胞，訊號經嗅球送進大腦。磨豆時、沖煮時聞到的「乾香、濕香」走這條路。":"<b>鼻後嗅覺：</b>咖啡含在嘴裡、吞下去時，口腔溫度讓香氣揮發，從口腔後方經咽喉往上進入鼻腔。喝的時候感覺到的「風味」大多走這條路，所以捏住鼻子喝，咖啡只剩酸、苦、甜。")+"</span>");
+   qa("[data-path] button").forEach(b=>b.classList.toggle("on",+b.dataset.p===p))};
+  q("[data-path]").onclick=e=>{const b=e.target.closest("button");if(b){p=+b.dataset.p;head()}};head();
+  // 人與狗
+  const grid=(n,c)=>{let s="";for(let i=0;i<n;i++)s+=`<i style="background:${c}"></i>`;return s};
+  q("[data-dog]").innerHTML=`<div class="dog"><div><b>人</b><div class="dg">${grid(1,"#8B5A2B")}</div><span>嗅覺細胞約 1000 萬個</span></div><div><b>狗</b><div class="dg">${grid(100,"#C8873A")}</div><span>面積約 10 倍 × 密度約 10 倍</span></div></div>
+   <div class="lbl" style="margin-top:6px">面積和密度都約 10 倍，相乘約是人的 100 倍（依書中數字推算）。書中強調：狗不是有「神奇」的靈敏度，只是細胞多、感受較強烈；牠的鼻子每立方公分也要數萬個以上的分子才聞得到。</div>`;
+ }]
+};
 
 /* ── 主題 ── */
 const TOPICS=[
@@ -241,7 +363,24 @@ const TOPICS=[
  {id:"blend",grp:"原豆調合",ic:"blend",t:"原豆調合：一加一不等於二",s:"調整配比看風味雷達變化"}
 ];
 
-function renderHome(){
+function renderToc(){let h="";const open=ls.get("tocOpen",[1]);
+  TOC.forEach((c,i)=>{const pn=c.s.length?NOTES.filter(n=>(n.sec||"").split("-")[0]===c.n.replace(/\D/g,"")&&/^Part/.test(c.n)).length:0;
+    const isOpen=open.includes(i);
+    h+=`<div class="toc ${c.s.length?"":"flat"}"><button class="tc" data-i="${i}"><span class="tn">${c.n}</span><span class="tt">${c.t}${pn?`<span class="pg">${pn} 則筆記</span>`:""}</span><span class="tpg">p.${c.p}</span>${c.s.length?`<svg class="i chev ${isOpen?"on":""}" viewBox="0 0 24 24"><path d="M8 10l4 4 4-4"/></svg>`:""}</button>`;
+    if(c.s.length&&isOpen){h+=`<div class="tsub">`+c.s.map((t,j)=>{const k=secKey(i,j),n=NOTES.filter(x=>x.sec===k).length;return `<button class="ts" data-s="${k}"><span class="tsn">${j+1}</span><span>${t}</span>${n?`<span class="pg">${n}</span>`:`<span class="tdot"></span>`}</button>`}).join("")+
+      (c.topic?`<button class="tlink" data-t="${c.topic}">${ico(TOPICS.find(x=>x.id===c.topic).ic)}相關圖解：${TOPICS.find(x=>x.id===c.topic).t}</button>`:"")+`</div>`}
+    h+=`</div>`});
+  $("#tocList").innerHTML=h;
+  $("#tocList").querySelectorAll(".tc[data-i]").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(!TOC[i].s.length)return;let o=ls.get("tocOpen",[1]);o=o.includes(i)?o.filter(x=>x!==i):[...o,i];ls.set("tocOpen",o);renderToc()});
+}
+function openSec(k){const[a,b]=k.split("-").map(Number);const i=TOC.findIndex(c=>c.n==="Part "+a);if(i<0)return;const c=TOC[i],t=c.s[b-1];const notes=NOTES.filter(n=>n.sec===k);
+  const tp=SECTOPIC[k]||c.topic;const T=tp&&TOPICS.find(x=>x.id===tp);
+  $("#p-topic").innerHTML=`<div class="pmeta" style="font-size:12.5px;color:var(--muted)">${c.n}　${esc(c.t)}</div><div class="hd"><h2>${b}. ${esc(t)}</h2></div>`+
+    (notes.length?notes.map(noteCard).join(""):`<div class="card empty">${ico("camera")}<div style="font-size:14px">這一節還沒有頁面筆記。<br>拍下這節的書頁傳給 Claude，就會整理在這裡。</div></div>`)+
+    (T?`<button class="tp" data-t="${T.id}"><span class="ic">${ico(T.ic)}</span><span><b>相關互動圖解</b><span>${T.t}</span></span></button>`:"");
+  initViz($("#p-topic"));show("topic");$("#ttl").innerHTML=`${c.n}<small>咖啡香味的科學</small>`;$("#back").hidden=false;scrollTo(0,0)}
+document.addEventListener("click",e=>{const b=e.target.closest(".ts[data-s]");if(b){history.pushState(null,"","#s/"+b.dataset.s);openSec(b.dataset.s)}});
+function renderHome(){renderToc();
   let h="",g="";
   TOPICS.forEach((t,i)=>{
     if(t.grp!==g){g=t.grp;h+=`<div class="sec">${g}</div>`}
@@ -528,21 +667,26 @@ function openTopic(id){const t=TOPICS.find(x=>x.id===id);if(!t)return;
   $("#p-topic").innerHTML=linkG(`<div class="hd"><span class="tp" style="border:0;padding:0;margin:0;width:auto;background:none"><span class="ic">${ico(t.ic)}</span></span><h2>${t.t}</h2></div>`+PAGES[id]()+
     `<h3>書中頁面筆記</h3>`+(notes.length?notes.map(noteCard).join(""):`<div class="card empty" style="padding:16px"><div style="font-size:13.5px">這個主題還沒有頁面筆記。拍下相關的書頁傳給 Claude，就會整理在這裡。</div></div>`)+
     `<h3>我的疑問與心得</h3>`)+`<textarea id="myNote" placeholder="讀到看不懂的地方先記下來，之後一起問 Claude">${esc(my)}</textarea>`;
-  INIT[id]&&INIT[id]();
+  INIT[id]&&INIT[id]();initViz($("#p-topic"));
   $("#myNote").oninput=e=>ls.set("my-"+id,e.target.value);
   show("topic");$("#ttl").innerHTML=`${t.grp}<small>咖啡香味的科學</small>`;$("#back").hidden=false;scrollTo(0,0);
 }
-function noteCard(n){return linkG(`<div class="card pn"><div class="pmeta">${esc(n.ch||"")} ${esc(n.page||"")}</div><h4>${esc(n.title)}</h4>${n.sum?`<p style="margin:0 0 6px">${esc(n.sum)}</p>`:""}${n.pts&&n.pts.length?`<ul>${n.pts.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>`:""}${n.q?`<div class="note" style="margin-bottom:0">自問：${esc(n.q)}</div>`:""}</div>`)}
+function initViz(scope){scope.querySelectorAll("[data-viz]").forEach(el=>{if(el.dataset.done)return;el.dataset.done=1;const v=VIZ[el.dataset.viz];if(v){el.innerHTML=v[0];v[1](el)}})}
+function noteCard(n){return linkG(`<div class="card pn"><div class="pmeta">${esc(n.ch||"")}${n.sec?"・第 "+n.sec.split("-")[1]+" 節":""}　${esc(n.page||"")}</div><h4>${esc(n.title)}</h4>${n.sum?`<p style="margin:0 0 6px">${esc(n.sum)}</p>`:""}${n.pts&&n.pts.length?`<ul>${n.pts.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>`:""}${n.q?`<div class="note" style="margin-bottom:0">自問：${esc(n.q)}</div>`:""}</div>`)+(n.viz?`<div class="card" data-viz="${n.viz}"></div>`:"")}
 
 function renderNotes(){
   if(!NOTES.length){$("#p-notes").innerHTML=`<div class="card empty">${ico("camera")}<div style="font:900 18px var(--serif);color:var(--ink)">還沒有頁面筆記</div><p style="margin:4px 0 0">這裡會收你拍的每一頁，整理成一張張圖解卡。</p>
     <ol class="steps"><li>翻到看不懂的地方，拍下整頁（一次可以拍好幾頁）</li><li>傳給 Claude，順便說哪裡最卡</li><li>Claude 把重點、名詞、圖解整理成筆記，掛到對應主題，並更新這個 App</li></ol></div>`;return}
-  let h="";const bt={};NOTES.forEach(n=>{(bt[n.ch||"其他"]=bt[n.ch||"其他"]||[]).push(n)});
-  for(const k in bt)h+=`<div class="sec">${esc(k)}</div>`+bt[k].map(noteCard).join("");
-  $("#p-notes").innerHTML=h;
+  let h="";const ord=n=>{const[a,b]=(n.sec||"99-99").split("-").map(Number);return a*100+b+(parseInt((n.page||"").replace(/\D/g,""))||0)/1e4};
+  const sorted=NOTES.slice().sort((a,b)=>ord(a)-ord(b));let last="";
+  sorted.forEach(n=>{if(n.ch!==last){last=n.ch;h+=`<div class="sec">${esc(n.ch||"其他")}</div>`}h+=noteCard(n)});
+  $("#p-notes").innerHTML=h;initViz($("#p-notes"));
 }
 function renderGloss(q=""){const ks=Object.keys(GL).filter(k=>!q||k.includes(q)||GL[k][0].toLowerCase().includes(q.toLowerCase())||GL[k][1].includes(q));
   $("#glist").innerHTML=ks.map(k=>`<div class="gl"><b>${k}</b><em>${esc(GL[k][0])}</em><p>${esc(GL[k][1])}</p></div>`).join("")||`<div class="empty">找不到「${esc(q)}」</div>`}
+$("#homeSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;const h=b.dataset.h;ls.set("homeView",h);applyHome()};
+function applyHome(){const h=ls.get("homeView","toc");$("#tocList").hidden=h!=="toc";$("#topicList").hidden=h!=="topic";$("#homeSeg").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x.dataset.h===h))}
+applyHome();
 $("#gq").oninput=e=>renderGloss(e.target.value.trim());
 
 /* ── 測驗 ── */
@@ -554,6 +698,7 @@ const QZ=[
  ["哪一種酸會隨烘焙越來越多，帶來澀感？",["檸檬酸","蘋果酸","奎寧酸","磷酸"],2,"奎寧酸是綠原酸分解的產物，烘越深比例越高。"],
  ["為什麼濾紙手沖的醇厚感通常比法壓低？",["水溫比較低","濾紙吸附了油脂並擋住細粉","咖啡粉比較少","萃取時間比較長"],1,"醇厚感有一部分來自油脂與細粉懸浮物，濾紙把它們大多擋下來了。"],
  ["萃取不足時，咖啡最常見的味道是？",["苦澀、乾","尖酸、單薄","焦苦、煙燻","甜而厚"],1,"酸與鹽最先溶出，甜還沒跟上就停止，所以偏尖酸、單薄。"],
+ ["書中算出喝一口咖啡，大約有多少個香氣分子碰到嗅覺細胞？",["約 1 萬個","約 1 億個","約 1.2 × 10¹⁶ 個（1 京 2000 兆）","約 6.02 × 10²³ 個"],2,"0.0001 g 的香氣分子換算成個數約 3 × 10¹⁷，其中 4% 碰到嗅覺細胞，約 1.2 × 10¹⁶ 個。重量極少，個數卻很大（書 p.25）。"],
  ["同樣的豆子，香氣流失最快的是？",["整顆豆冷凍","整顆豆放排氣閥袋","磨成粉開口放室溫","整顆豆冷藏密封"],2,"磨粉後表面積大增，加上氧氣與室溫，香氣幾小時內就明顯流失。"]
 ];
 function renderQuiz(){let i=0,sc=0;const go=()=>{if(i>=QZ.length){$("#p-quiz").innerHTML=`<div class="card empty"><div class="big">${sc} / ${QZ.length}</div><p>${sc===QZ.length?"全對，基礎觀念很穩":"錯的題目回到對應主題再玩一次圖解"}</p><button class="btn" id="qr">再做一次</button></div>`;$("#qr").onclick=renderQuiz;return}
@@ -572,11 +717,11 @@ function setTab(t){tab=t;show(t);$("#back").hidden=true;
   if(t==="notes")renderNotes();if(t==="gloss")renderGloss($("#gq").value.trim());if(t==="quiz")renderQuiz();if(t==="home")renderHome();scrollTo(0,0)}
 document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{history.replaceState(null,"","#");setTab(b.dataset.tab)});
 document.addEventListener("click",e=>{const b=e.target.closest(".tp[data-t]");if(b){history.pushState(null,"","#t/"+b.dataset.t);openTopic(b.dataset.t)}});
-$("#back").onclick=()=>{if(location.hash.startsWith("#t/"))history.back();else setTab("home")};
-addEventListener("popstate",()=>{const m=location.hash.match(/^#t\/(\w+)/);m?openTopic(m[1]):setTab(tab)});
+$("#back").onclick=()=>{if(/^#[ts]\//.test(location.hash))history.back();else setTab("home")};
+addEventListener("popstate",()=>{const m=location.hash.match(/^#t\/(\w+)/),k=location.hash.match(/^#s\/([\d-]+)/);m?openTopic(m[1]):k?openSec(k[1]):setTab(tab)});
 $("#share").onclick=async()=>{try{await navigator.clipboard.writeText(location.href.split("#")[0]);toast("已複製連結")}catch(e){toast("無法複製，請從網址列複製")}};
 document.addEventListener("dblclick",e=>e.preventDefault(),{passive:false});
-renderHome();{const m=location.hash.match(/^#t\/(\w+)/);if(m)openTopic(m[1])}
+renderHome();{const m=location.hash.match(/^#t\/(\w+)/),k=location.hash.match(/^#s\/([\d-]+)/);if(m)openTopic(m[1]);else if(k)openSec(k[1])}
 </script>
 <!-- Made by Jim Lu -->
 <script>/*offline*/if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});</script>
