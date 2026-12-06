@@ -293,6 +293,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 @media (max-width:420px){.j-t{font-size:12px}}
 .j-in{width:3.1em;background:var(--bg);border:1px solid var(--line);border-radius:4px;color:var(--ink);font-family:var(--f-mono);font-size:16px;padding:4px 5px;text-align:right}
 .j-in:focus{border-color:var(--accent);outline:none}
+.j-model{margin:0;font-size:14px;line-height:1.65;border-left:2px solid var(--accent);padding-left:10px}
+.j-rd{border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.j-rd summary{cursor:pointer;font-weight:700;color:var(--accent);font-size:14px}
+.j-rd[open] summary{margin-bottom:8px}
+.j-todo{color:var(--muted)}.j-ok{color:var(--want)}
 .j-rs{margin:0;font-size:13px;color:var(--accent);line-height:1.6}
 .j-rs:empty{display:none}
 .j-sub{font-size:16px;margin:6px 0 0}
@@ -1618,7 +1623,7 @@ window.BGM=(()=>{
     <div class="err" id="tErr"></div>
   </div>
   <button class="t-more" id="tMore" type="button" aria-label="咖啡宇宙：更多咖啡 App 與遊戲">咖啡宇宙</button>
-  <div class="t-foot">© 2026 Jim Lu　ver. 13.6.1</div>
+  <div class="t-foot">© 2026 Jim Lu　ver. 13.7</div>
 </div>
 <nav class="modes" aria-label="導覽"><div class="in">
   <button class="homebtn" id="homeBtn" type="button" hidden>‹ 主選單</button>
@@ -4180,14 +4185,14 @@ const JREALHINT='<p class="label">實測數據都可以不填。TDS 填百分比
 let jDraft=null;
 function jOpen(kind,arg){const d=jSnap(kind,arg);if(!d)return;jDraft=Object.assign({kind},d);
   $('jKind').textContent=JKIND[kind];$('jTitle').value=d.title;$('jNote').value=d.note||'';
-  $('jReal').innerHTML='<h3 class="j-sub">實測數據</h3>'+JREALHINT+jTable(jDraft);
+  $('jReal').innerHTML='<p class="j-model">會先存下這次的模型結果。實際沖了、量了之後，再到「實驗紀錄」打開這筆補填實測就好。</p><details class="j-rd"><summary>現在就填實測數據</summary>'+JREALHINT+jTable(jDraft)+'</details>';
   $('jSheet').hidden=false;document.body.classList.add('j-lock');}
 function jClose(){$('jSheet').hidden=true;document.body.classList.remove('j-lock');jDraft=null;}
 let jTT=0;function jToast(t){$('jToastT').textContent=t;$('jToast').hidden=false;clearTimeout(jTT);jTT=setTimeout(()=>{$('jToast').hidden=true;},4500);}
 $('jToastGo').onclick=()=>{$('jToast').hidden=true;window.appShow('journal',true);scrollTo(0,0);};
 $('jSaveBtn').onclick=()=>{if(!jDraft)return;const now=Date.now();
   const e=Object.assign(jDraft,{id:'j'+now.toString(36)+Math.random().toString(36).slice(2,6),at:now,upd:now,title:$('jTitle').value.trim()||jDraft.title,note:$('jNote').value});
-  JD.items.push(e);jSave();jClose();jOpenId=e.id;jToast('已記錄到實驗紀錄');jRender();};
+  JD.items.push(e);jSave();jClose();jOpenId=e.id;jToast(jHasReal(e)?'已記錄到實驗紀錄':'已記錄模型結果，實測之後再補');jRender();};
 $('jSheet').addEventListener('click',e=>{if(e.target.closest('[data-jx]'))jClose();});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('jSheet').hidden)jClose();});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-jrec]');if(!b)return;jOpen(b.dataset.jrec,b.dataset.arg);});
@@ -4212,21 +4217,21 @@ function jDetHTML(e){const s=e.snap;let h='<div class="j-det" data-id="'+e.id+'"
   if(e.kind==='split'){const c=s.cfg;h+='<p class="j-cfg">'+jE([s.drip,c.dose+' g',c.temp+' °C',s.grindUm+' μm',s.bean,s.grinder,'第一注後等 '+c.bloom+' 秒、之後每 '+c.gap+' 秒一注'].filter(Boolean).join('・'))+'</p>';}
   else if(e.kind==='proj')h+='<p class="j-cfg">變因：'+jE(s.varName)+'<br>固定條件：'+jE(s.fixed)+'</p>';
   else h+='<p class="j-cfg">'+jE(s.desc)+(s.done?'':'（取樣在 '+fmtT(s.t)+'）')+'</p>';
-  h+=jTable(e)+(jHasReal(e)?'':JREALHINT);
+  h+=(jHasReal(e)?'':'<p class="j-model">目前只有模型結果。實際沖過、量了之後，把每一杯的 TDS 和出液重量填進表格右邊的空格，就會自動存。</p>')+jTable(e)+(jHasReal(e)?'':JREALHINT);
   h+='<label class="label">心得與結論<textarea class="j-noteed" rows="3" placeholder="喝起來怎麼樣、下次要調什麼">'+jE(e.note||'')+'</textarea></label>';
   const gone=e.kind==='proj'&&!PJ.some(x=>x.id===s.projId);
   h+='<div class="j-acts"><button type="button" data-jact="reopen"'+(gone?' disabled':'')+'>'+(gone?'專案已刪除':e.kind==='proj'?'打開這個專案':'用這組設定重新打開')+'</button><button type="button" data-jact="pdf">匯出實驗報告（PDF）</button><button type="button" class="warn" data-jact="del">刪除這筆</button></div></div>';
   return h;}
 function jRender(){const box=$('jList');if(!box)return;const ds=new Set(JD.del),items=JD.items.filter(x=>x&&!ds.has(x.id)).sort((a,b)=>b.at-a.at);
-  const cnt=k=>items.filter(x=>k==='all'||x.kind===k).length;
-  $('jFilters').innerHTML=[['all','全部'],['split','切杯實驗'],['proj','實驗專案'],['sim','模擬器']].map(([k,n])=>'<button type="button" data-jf="'+k+'" aria-pressed="'+(jFilter===k)+'">'+n+'　'+cnt(k)+'</button>').join('');
-  const L=items.filter(x=>jFilter==='all'||x.kind===jFilter);
+  const jMatch=(x,k)=>k==='all'||(k==='todo'?!jHasReal(x):x.kind===k),cnt=k=>items.filter(x=>jMatch(x,k)).length;
+  $('jFilters').innerHTML=[['all','全部'],['todo','待補實測'],['split','切杯實驗'],['proj','實驗專案'],['sim','模擬器']].map(([k,n])=>'<button type="button" data-jf="'+k+'" aria-pressed="'+(jFilter===k)+'">'+n+'　'+cnt(k)+'</button>').join('');
+  const L=items.filter(x=>jMatch(x,jFilter));
   $('jExportAll').hidden=!L.length;
-  if(!L.length){box.innerHTML='<p class="empty">'+(items.length?'這個分類還沒有紀錄。':'還沒有紀錄。在切杯實驗、實驗專案或模擬器按「記錄實驗結果」，就會依時間排在這裡。')+'</p>';return;}
+  if(!L.length){box.innerHTML='<p class="empty">'+(items.length?(jFilter==='todo'?'每一筆都已經填了實測。':'這個分類還沒有紀錄。'):'還沒有紀錄。在切杯實驗、實驗專案或模擬器按「記錄實驗結果」，就會依時間排在這裡。')+'</p>';return;}
   let h='',day='';
   L.forEach(e=>{const d=jDay(e.at);if(d!==day){if(day)h+='</div>';h+='<h3 class="j-day">'+d+'</h3><div class="j-grp">';day=d;}
     const op=jOpenId===e.id;
-    h+='<div class="j-item'+(op?' open':'')+'"><button type="button" class="j-row" data-jo="'+e.id+'" aria-expanded="'+op+'"><span class="j-time">'+jHM(e.at)+'</span><span class="j-main"><b>'+jE(e.title||'未命名')+'</b><span>'+jE(jSum(e))+'</span>'+(e.note&&!op?'<span class="j-np">'+jE(e.note.slice(0,60))+(e.note.length>60?'…':'')+'</span>':'')+'</span><span class="j-kind">'+JKIND[e.kind]+(jHasReal(e)?'<br>有實測':'')+'</span></button>'+(op?jDetHTML(e):'')+'</div>';});
+    h+='<div class="j-item'+(op?' open':'')+'"><button type="button" class="j-row" data-jo="'+e.id+'" aria-expanded="'+op+'"><span class="j-time">'+jHM(e.at)+'</span><span class="j-main"><b>'+jE(e.title||'未命名')+'</b><span>'+jE(jSum(e))+'</span>'+(e.note&&!op?'<span class="j-np">'+jE(e.note.slice(0,60))+(e.note.length>60?'…':'')+'</span>':'')+'</span><span class="j-kind">'+JKIND[e.kind]+'<br>'+(jHasReal(e)?'<span class="j-ok">有實測</span>':'<span class="j-todo">待補實測</span>')+'</span></button>'+(op?jDetHTML(e):'')+'</div>';});
   box.innerHTML=h+'</div>';}
 window.journalRender=jRender;
 /* ---- 匯出實驗報告（PDF）：排一份白底報告，交給瀏覽器的列印存成 PDF ---- */
@@ -4269,7 +4274,7 @@ function jpOne(e){const s=e.snap,d=new Date(e.at);let cfg='';
   else if(e.kind==='proj')cfg='變因：'+s.varName+'<br>固定條件：'+jE(s.fixed);
   else cfg=jE(s.desc)+(s.done?'':'（取樣在 '+fmtT(s.t)+'）');
   return '<article class="jp-rep"><header><div class="jp-brand">手沖咖啡實驗室・實驗報告</div><h1>'+jE(e.title||'未命名實驗')+'</h1><div class="jp-meta">'+jDay(e.at)+' '+jHM(e.at)+'　'+JKIND[e.kind]+'</div></header>'+
-    '<div class="jp-sec"><h2>實驗條件</h2><p>'+(e.kind==='split'?jE(cfg):cfg)+'</p></div><div class="jp-sec"><h2>結果</h2></div>'+jpTable(e)+jpCharts(e)+
+    (jHasReal(e)?'':'<p class="jp-note">這份紀錄目前只有模型結果，實測欄位尚未填寫。</p>')+'<div class="jp-sec"><h2>實驗條件</h2><p>'+(e.kind==='split'?jE(cfg):cfg)+'</p></div><div class="jp-sec"><h2>結果</h2></div>'+jpTable(e)+jpCharts(e)+
     '<div class="jp-sec"><h2>心得與結論</h2><p class="jp-noteb">'+(e.note?jE(e.note).replace(/\n/g,'<br>'):'（未填）')+'</p></div>'+
     '<footer>模型數值是手沖咖啡實驗室的萃取模型推算，實測數值是自己量的。萃取率 ＝ TDS × 出液重量 ÷ 粉重。</footer></article>';}
 function jPrint(list){if(!list.length)return;const box=$('jPrint');box.innerHTML=list.map(jpOne).join('');
@@ -4278,7 +4283,7 @@ function jPrint(list){if(!list.length)return;const box=$('jPrint');box.innerHTML
   const done=()=>{document.body.classList.remove('j-printing');document.title=old;box.innerHTML='';removeEventListener('afterprint',done);};
   addEventListener('afterprint',done);
   setTimeout(()=>{try{window.print();}catch(err){done();jToast('這個環境不能列印，請用瀏覽器打開再匯出');}setTimeout(()=>{if(document.body.classList.contains('j-printing')&&!matchMedia('print').matches)done();},1500);},80);}
-$('jExportAll').onclick=()=>{const ds=new Set(JD.del);jPrint(JD.items.filter(x=>x&&!ds.has(x.id)&&(jFilter==='all'||x.kind===jFilter)).sort((a,b)=>a.at-b.at));};
+$('jExportAll').onclick=()=>{const ds=new Set(JD.del);jPrint(JD.items.filter(x=>x&&!ds.has(x.id)&&(jFilter==='all'||(jFilter==='todo'?!jHasReal(x):x.kind===jFilter))).sort((a,b)=>a.at-b.at));};
 
 $('journalView').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;
   if(b.dataset.jf){jFilter=b.dataset.jf;jRender();return;}
