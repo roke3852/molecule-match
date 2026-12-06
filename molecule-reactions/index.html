@@ -303,6 +303,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .hb .hbring{fill:none;stroke:var(--accent);stroke-width:1.8;stroke-dasharray:2 2}
 .hb .hbsep{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4}
 .hbchain span.c2 b{color:var(--accent)}
+.hb .hbdanger{fill:var(--atom-O);font-weight:700}
 .hb .hbhex{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round}
 .hbgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
 .hbgrid div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:3px}
@@ -1511,6 +1512,7 @@ const TOPICS = {
       { t: '為什麼要點燃', fig: 'heat' },
       { t: '火焰是什麼', fig: 'flame' },
       { t: '完全與不完全燃燒', x: '氧氣足夠時，碳全部變成 CO₂，火焰藍而乾淨。氧氣不足時，碳只能燒到一半：變成一氧化碳（CO，無色無味、有毒），或是細小的碳粒（煤煙）。瓦斯爐火焰變黃、鍋底發黑，就是空氣不夠的訊號；熱水器在密閉空間使用會產生 CO，要保持通風。',
+        fig: 'co',
         swatches: [['藍色火焰', '完全燃燒', '氧氣充足，產物是 CO₂ 和 H₂O', '#4a90d9'], ['黃色火焰', '不完全燃燒', '碳粒被燒到發光，容易有煤煙', '#e8b83a'], ['鍋底黑煙', '氧氣不足', '碳粒沒燒完就離開火焰', '#3a3a3a']] },
     ],
     steps: [
@@ -2067,6 +2069,52 @@ const BURN_FIGS = (() => {
     <p>所以燃燒的定義是：燃料和氧氣快速反應，同時放出熱和光的氧化反應。</p>
   </figure>
 </div>`,
+    co: (() => {
+      const C = (x, y, r = 11) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#5b5f66"/><text x="${x}" y="${y + 4.5}" text-anchor="middle" font-size="${r + 2}" font-weight="700" fill="#fff" font-family="var(--f-mono)">C</text>`;
+      const O = (x, y, r = 11) => `<circle cx="${x}" cy="${y}" r="${r}" fill="var(--atom-O)"/><text x="${x}" y="${y + 4.5}" text-anchor="middle" font-size="${r + 2}" font-weight="700" fill="#fff" font-family="var(--f-mono)">O</text>`;
+      const bond = (x1, x2, y, n) => (n === 3 ? [-4, 0, 4] : n === 2 ? [-2.5, 2.5] : [0]).map(d => `<line x1="${x1}" y1="${y + d}" x2="${x2}" y2="${y + d}" stroke="var(--ink)" stroke-width="1.8"/>`).join('');
+      const plus = (x, y) => `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="18" fill="var(--muted)">+</text>`;
+      const seat = (x, y, fill) => `<rect x="${x - 9}" y="${y - 9}" width="18" height="18" rx="4" fill="var(--surface)" stroke="var(--muted)"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--ink)">Fe</text>${fill || ''}`;
+      return `<div class="hb">
+  <figure class="hbf">
+    <figcaption><i>1</i>為什麼會變成一氧化碳：氧不夠分</figcaption>
+    <svg viewBox="0 0 330 176" role="img" aria-label="一個碳原子要兩個氧才能變成二氧化碳；氧只夠一個時變成一氧化碳；氧更少時碳直接剩下變成煤煙">
+      ${tx(4, 34, '氧夠', 'hbn', 'start', 11.5)}${C(66, 30)}${plus(88, 30)}${O(108, 30)}${O(132, 30)}${arr(150, 30, 184, 30)}
+      ${O(212, 30)}${bond(223, 233, 30, 2)}${C(244, 30)}${bond(255, 265, 30, 2)}${O(276, 30)}${tx(318, 34, 'CO₂', 'hbn', 'end', 12)}
+      ${tx(4, 89, '氧不夠', 'hbn', 'start', 11.5)}${C(66, 85)}${plus(88, 85)}${O(108, 85)}${arr(150, 85, 184, 85)}
+      ${C(226, 85)}${bond(237, 249, 85, 3)}${O(260, 85)}${tx(318, 81, 'CO', 'hbdanger', 'end', 12)}${tx(318, 96, '有毒', 'hbdanger', 'end', 11)}
+      ${tx(4, 144, '氧很少', 'hbn', 'start', 11.5)}${C(66, 140)}${arr(150, 140, 184, 140)}
+      ${[[226, 134], [240, 142], [252, 132], [236, 152], [254, 148]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#3a3a3a" stroke="#5b5f66"/>`).join('')}${tx(318, 144, '煤煙', 'hbn', 'end', 12)}
+      ${tx(165, 172, '每個碳要拿到兩個氧，才算燒完', 'hbm', 'middle', 11.5)}
+    </svg>
+    <p>燃料裡的每個碳原子都要接上兩個氧，才會變成穩定的 CO₂。空氣不夠時，氧被分光了，有些碳只拿到一個氧，就停在 CO；氧更少時，碳甚至一個氧都沒拿到，直接變成黑色碳粒，也就是煤煙和鍋底的黑灰。</p>
+    <p>所以會產生 CO 的情境，都是「燒的東西多、空氣進不來」：密閉浴室裡的熱水器、室內烤肉的炭火、關著門的車庫裡發動汽車。</p>
+  </figure>
+  <figure class="hbf">
+    <figcaption><i>2</i>為什麼有毒：搶走血液運氧的位子</figcaption>
+    <svg viewBox="0 0 330 210" role="img" aria-label="紅血球裡的血紅素用鐵原子載運氧氣，到了身體各處再放下；一氧化碳和鐵的結合力約是氧的兩百多倍，黏上去就不放，氧氣沒有位子坐">
+      <g class="hbl2" stroke-linecap="round"><rect x="4" y="4" width="156" height="132" rx="10"/><rect x="170" y="4" width="156" height="132" rx="10"/></g>
+      <ellipse cx="82" cy="64" rx="64" ry="46" fill="#c0392b" opacity=".22"/><ellipse cx="248" cy="64" rx="64" ry="46" fill="#c0392b" opacity=".22"/>
+      ${[[52, 50], [112, 50], [52, 92], [112, 92]].map(([x, y]) => seat(x, y, `${O(x - 7 + 20 * 0, y - 18, 6)}${O(x + 6, y - 18, 6)}`)).join('')}
+      ${[[218, 50], [278, 50], [218, 92], [278, 92]].map(([x, y]) => seat(x, y, `${C(x - 6, y - 18, 6)}${O(x + 7, y - 18, 6)}`)).join('')}
+      ${tx(82, 128, 'O₂：送到全身再放下', 'hbn', 'middle', 11)}${tx(248, 128, 'CO：坐上就不走', 'hbdanger', 'middle', 11)}
+      ${tx(4, 160, '和鐵黏住的力量', 'hbm', 'start', 11)}
+      ${tx(4, 180, 'O₂', 'hbn', 'start', 11.5)}<rect x="34" y="171" width="4" height="12" rx="2" fill="var(--accent)"/>${tx(44, 181, '1', 'hbm', 'start', 11)}
+      ${tx(4, 202, 'CO', 'hbdanger', 'start', 11.5)}<rect x="34" y="193" width="240" height="12" rx="3" fill="var(--atom-O)" opacity=".85"/>${tx(280, 203, '約 240 倍', 'hbdanger', 'start', 11)}
+    </svg>
+    <p>血液靠紅血球裡的血紅素載氧。每個血紅素有 4 個鐵原子的座位，氧氣在肺坐上去，到身體各處再下車。CO 也能坐同一個座位，而且黏得比氧緊兩百多倍，坐上就不太下來。座位被佔走，血液就送不了氧，大腦和心臟最先缺氧。</p>
+  </figure>
+  <figure class="hbf">
+    <figcaption><i>3</i>為什麼特別危險、怎麼預防</figcaption>
+    <div class="hbgrid">
+      <div><b>無色無味</b><span>聞不到、看不到，也不嗆，等發現時常已吸了不少。</span></div>
+      <div><b>症狀像感冒</b><span>頭痛、頭暈、想睡、噁心，人會越來越沒力氣離開現場。</span></div>
+      <div><b>保持通風</b><span>熱水器裝在室外或通風處，不在室內烤肉、燒炭，車庫內不發動汽車。</span></div>
+      <div><b>裝偵測器</b><span>一氧化碳警報器會在濃度升高時響。懷疑中毒：開窗、離開到戶外、打 119。</span></div>
+    </div>
+  </figure>
+</div>`;
+    })(),
     o2: `<div class="hb">
   <figure class="hbf">
     <figcaption><i>1</i>氧是最好的接手：會搶電子</figcaption>
