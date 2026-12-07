@@ -84,7 +84,9 @@
 .pkd{display:flex;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}.pkd svg{max-width:100%;height:auto}
 .pkpm{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}.pkpm button{all:unset;cursor:pointer;width:52px;height:44px;border:1px solid var(--line);border-radius:12px;text-align:center;font-size:22px;color:var(--ink)}.pkpm span{font-size:12px;color:var(--muted)}
 .pkst{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--muted)}.pks{all:unset;cursor:pointer;padding:4px 12px;border:1px solid var(--line);border-radius:999px;font-family:var(--mono);color:var(--ink)}.pks.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent)}
-.dkm{display:flex;align-items:center;gap:8px;margin:8px 0 6px}.dkm .seg{flex:1;display:flex}.dkm .seg button{flex:1}.lareas{display:flex;margin:4px 0 10px}.lareas button{flex:1}.lareas small{opacity:.7;font-size:11px}
+.dkm{display:flex;align-items:center;gap:8px;margin:8px 0 6px}.dkm .seg{flex:1;display:flex}.dkm .seg button{flex:1}.usebar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--line);margin:4px 0 3px}.usebar i{display:block;height:100%}
+.uselog{display:flex;flex-direction:column}.usei{display:grid;grid-template-columns:42px auto 1fr auto 22px;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:13px;cursor:pointer}.usei .mono{font-size:12px;color:var(--muted)}.usei b.mono{color:var(--ink);font-size:13px}.ut{font-size:11.5px;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--accent) 16%,transparent);white-space:nowrap}.ut.uo{background:color-mix(in srgb,#8fb6cf 24%,transparent)}.ud{color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ux{all:unset;cursor:pointer;color:var(--muted);text-align:center;font-size:16px}
+.lareas{display:flex;margin:4px 0 10px}.lareas button{flex:1}.lareas small{opacity:.7;font-size:11px}
 .spt{width:100%;border-collapse:collapse;font-size:13px}.spt th{font-weight:500;color:var(--muted);font-size:11.5px;text-align:left;padding:4px 3px}.spt td{padding:4px 3px;border-top:1px solid var(--line);vertical-align:middle}.spt td:first-child{white-space:nowrap;width:1%;padding-right:8px}.spt td small{display:block;color:var(--muted);font-size:10.5px;font-weight:400}.spt input{width:100%;min-width:0;box-sizing:border-box;padding:7px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:14px}
 .spsv{width:100%;height:auto;display:block;margin:4px 0 10px}.spleg{display:flex;gap:14px;font-size:12.5px;margin:2px 0 6px}.spleg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}.spmini{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:6px 0 2px;background:var(--line)}.spmini i{display:block;height:100%}
 .knob.c1{background:#9a5b3c}.knob.c2{background:#c0834f}.knob.c3{background:#cfa660}.knob.c4{background:#86ad9b}.knob.c5{background:#6c92b2}.knob.c6{background:#5f6f9e}
@@ -761,7 +763,7 @@ function localStore(){
   if(!G)$('#sync').textContent='僅存在這台裝置';
   /* 收件匣：Claude 幫忙整理的豆子／紀錄放在 inbox.json，開啟時只補進還沒有、也沒被刪掉的項目 */
   fetch('inbox.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(!d)return;
-    const add={};let n=0;for(const c of ['beans','brews','gear']){add[c]=(d[c]||[]).filter(x=>{if(!x||!x.id||dels.includes(x.id))return false;const o=S[c].find(y=>y.id===x.id);return !o||(x.u||0)>(o.u||0)});add[c]=add[c].map(x=>{const o=S[c].find(y=>y.id===x.id);if(!o)return x;const m={...o,...x};if(c==='beans')for(const k of ['frozenSince','frozenDays','weight','archived','archivedAt','pic','cond','sniffs'])if(o[k]!=null)m[k]=o[k];return m});n+=add[c].length}
+    const add={};let n=0;for(const c of ['beans','brews','gear']){add[c]=(d[c]||[]).filter(x=>{if(!x||!x.id||dels.includes(x.id))return false;const o=S[c].find(y=>y.id===x.id);return !o||(x.u||0)>(o.u||0)});add[c]=add[c].map(x=>{const o=S[c].find(y=>y.id===x.id);if(!o)return x;const m={...o,...x};if(c==='beans')for(const k of ['frozenSince','frozenDays','weight','archived','archivedAt','pic','cond','sniffs','uses'])if(o[k]!=null)m[k]=o[k];return m});n+=add[c].length}
     let bpDone=[];try{bpDone=JSON.parse(localStorage.getItem('brewlog-bpdone')||'[]')}catch(e){}
     for(const bp of (d.beanPatches||[])){const o=S.beans.find(y=>y.id===bp.id);const fk=bp.force?bp.id+':'+bp.force:null;if(!o||dels.includes(bp.id)||(fk?bpDone.includes(fk):o[bp.ifMissing||Object.keys(bp.set)[0]]!=null))continue;if(fk){bpDone.push(fk);try{localStorage.setItem('brewlog-bpdone',JSON.stringify(bpDone))}catch(e){}}const i=add.beans.findIndex(y=>y.id===bp.id);if(i>=0)Object.assign(add.beans[i],bp.set);else add.beans.push({...o,...bp.set,u:Date.now()});n++}
     for(const pt of (d.patches||[])){const w=pt.where||{};S.brews.forEach(b=>{if(w.beanId&&b.beanId!==w.beanId)return;const ts=+b.ts||Date.parse(b.ts);if(w.ts&&!(ts>=w.ts[0]&&ts<=w.ts[1]))return;if(Object.keys(pt.set||{}).every(k=>b[k]!=null))return;if(add.brews.some(x=>x.id===b.id))return;add.brews.push({...b,...pt.set,u:Date.now()});n++})}
@@ -879,7 +881,32 @@ function beanStatus(b){
   return{c:'muted',t:`已過適飲期 ${d-e} 天`};
 }
 function usedG(x,id){if(x.blend&&x.blend.parts){return x.blend.parts.filter(p=>p.beanId===id).reduce((s,p)=>s+(has(p.g)?+p.g:(+x.dose||0)*(p.pct||0)/100),0)}return x.beanId===id?(+x.dose||0):0}
-function remaining(b){if(!has(b.weight))return null;return Math.round(b.weight-brews().reduce((s,x)=>s+usedG(x,b.id),0))}
+function otherUsed(b){return (b.uses||[]).reduce((s,u)=>s+(+u.g||0),0)}
+function remaining(b){if(!has(b.weight))return null;return Math.round(b.weight-allBrews().reduce((s,x)=>s+usedG(x,b.id),0)-otherUsed(b))}
+/* 耗用日記：沖煮紀錄（自動）＋其他耗用（磨給家人、帶去公司做濾掛、送人…手動記） */
+const USEK=[['媽媽濾掛','磨給老媽做濾掛'],['公司濾掛','帶去公司做濾掛'],['送人','送人'],['其他','其他']];
+function useLog(b){const L=allBrews().map(x=>({x,g:usedG(x,b.id)})).filter(o=>o.g>0).map(({x,g})=>({ts:+x.ts||Date.parse(x.ts),g,t:x.split?'切杯實驗':'沖煮',d:[x.method,x.grinder&&has(x.grind)?x.grinder+' '+x.grind:''].filter(Boolean).join('・'),bid:x.id}))
+  .concat((b.uses||[]).map(u=>({ts:u.ts,g:+u.g||0,t:u.k||'其他',d:u.note||'',uid:u.uid})));return L.sort((a,c)=>c.ts-a.ts)}
+function useHtml(b){const L=useLog(b),rem=remaining(b),tot=L.reduce((s,o)=>s+o.g,0),oth=otherUsed(b),brw=tot-oth;
+  const bar=has(b.weight)&&+b.weight>0?`<div class="usebar"><i style="width:${Math.min(100,brw/b.weight*100)}%;background:var(--accent)"></i><i style="width:${Math.min(100,oth/b.weight*100)}%;background:#8fb6cf"></i></div><div class="between sub" style="font-size:11.5px"><span>沖煮 ${r1(brw)}g・其他 ${r1(oth)}g</span><span>${rem!=null?`剩 <b>${rem}g</b> / ${b.weight}g`:''}</span></div>`:'<div class="sub">在豆子資料填了「重量」才會算剩多少。</div>';
+  return `<fieldset><legend>耗用日記${L.length?`（共 ${r1(tot)}g）`:''}</legend>${bar}
+    <div class="row" style="margin:8px 0">${USEK.map(([k,l])=>`<button type="button" class="btn sm" data-act="useAdd" data-id="${esc(b.id)}" data-v="${esc(k)}">＋${esc(l)}</button>`).join('')}</div>
+    ${L.length?`<div class="uselog">${L.slice(0,30).map(o=>`<div class="usei"${o.bid?` data-act="detail" data-id="${esc(o.bid)}"`:''}><span class="mono">${esc(fmtD(o.ts))}</span><span class="ut ${o.uid?'uo':''}">${esc(o.t)}</span><span class="ud">${esc(o.d)}</span><b class="mono">${r1(o.g)}g</b>${o.uid?`<button type="button" class="ux" data-act="useDel" data-id="${esc(b.id)}" data-v="${esc(o.uid)}" aria-label="刪除">×</button>`:'<span class="ux"></span>'}</div>`).join('')}</div>${L.length>30?`<div class="sub">只列最近 30 筆</div>`:''}`:'<div class="sub">還沒有耗用紀錄。沖煮紀錄會自動列進來，其他用掉的豆子按上面的按鈕記。</div>'}</fieldset>`}
+const fmtD=ts=>{const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()}`};
+function useAddSheet(id,k){const b=S.beans.find(x=>x.id===id);if(!b)return;const lab=(USEK.find(u=>u[0]===k)||USEK[3])[1],last=(b.uses||[]).filter(u=>u.k===k).slice(-1)[0];
+  openSheet(`<div class="sheet-head"><b>記一筆耗用</b><button class="btn sm" data-act="useBack" data-id="${esc(id)}">取消</button></div><div class="sheet-body">
+    <div class="sub" style="margin-bottom:8px">${esc(b.name)}</div>
+    <label class="f">用途<input id="uK" type="text" value="${esc(k==='其他'?'':k)}" placeholder="例如：磨給老媽做濾掛"></label>
+    <label class="f">用了幾克<input id="uG" type="text" inputmode="decimal" class="mono" value="${last?esc(last.g):''}" placeholder="例如 30"></label>
+    <div class="row" style="margin:-4px 0 8px">${[10,12,15,20,30,45,60].map(g=>`<button type="button" class="btn sm" data-act="useG" data-v="${g}">${g}g</button>`).join('')}</div>
+    <label class="f">日期<input id="uD" type="date" value="${iso(Date.now())}"></label>
+    <label class="f">備註（選填）<input id="uN" type="text" value="${last?esc(last.note||''):''}" placeholder="例如：磨 C40 30 格，做 2 包"></label>
+    <div class="sub">記下的克數會從這包豆子的剩餘重量扣掉。</div></div>
+    <div class="sheet-foot"><button class="btn pri" data-act="useSave" data-id="${esc(id)}">記下來</button></div>`)}
+async function useSave(id){const b=S.beans.find(x=>x.id===id);if(!b)return;const g=+String($('#uG').value).trim(),k=$('#uK').value.trim()||'其他',dv=$('#uD').value,note=$('#uN').value.trim();
+  if(!(g>0)){toast('先填用了幾克');return}const ts=dv?Date.parse(dv+'T12:00:00'):Date.now();
+  const nb={...b,uses:(b.uses||[]).concat([{uid:newId(),ts:dv===iso(Date.now())?Date.now():ts,g,k,note}])};await store.save('beans',nb);toast(`記下 ${k} ${g}g`);beanDetail(id)}
+async function useDel(id,uid){const b=S.beans.find(x=>x.id===id);if(!b||!confirm('刪除這筆耗用？'))return;await store.save('beans',{...b,uses:(b.uses||[]).filter(u=>u.uid!==uid)});beanDetail(id)}
 const same=(a,b)=>(!has(a)&&!has(b))||String(a)===String(b);
 const diff=(a,b)=>PARAMS.filter(p=>!same(a[p.k],b[p.k])).map(p=>({p,from:a[p.k],to:b[p.k]}));
 function sens(b,k){const v=TEMPS.map(t=>b.temps?.[t[0]]?.s?.[k]).filter(has);return v.length?v.reduce((a,c)=>a+c,0)/v.length:null}
@@ -4083,6 +4110,7 @@ function beanDetail(id){
     <fieldset><legend>豆子介紹</legend>${introViz(b)}</fieldset>
     <fieldset><legend>AI 分析</legend>${b.ai&&b.ai.text?`<div class="sub">${esc(when(b.ai.at))} 分析・當時 ${b.ai.n||0} 杯紀錄</div>${para(b.ai.text)}`:''}
       ${sampleFn?`<div class="row"><button type="button" class="btn sm pri" data-act="aiBean" data-id="${esc(b.id)}">${b.ai&&b.ai.text?'重新分析':'AI 分析這支豆子'}</button><span class="sub" id="aiBeanMsg"></span></div><div class="sub">會讀豆子資料、色值、養豆天數和你所有的沖煮紀錄。</div>`:'<div class="sub">AI 分析要在 Claude 裡打開這個 App 才能用。</div>'}</fieldset>
+    ${useHtml(b)}
     ${n.length?`<fieldset><legend>沖煮紀錄（${n.length} 杯）</legend>${best?`<div class="sub">最高總評 ${rk(best)}：${esc(paramLine(best))}</div>`:''}${n.slice().reverse().slice(0,6).map(x=>`<div class="between" data-act="detail" data-id="${esc(x.id)}" style="cursor:pointer;padding:5px 0;border-bottom:1px solid var(--line)"><span class="mono" style="font-size:13px">${esc(when(x.ts))} · ${esc(paramLine(x))}</span><b>${rk(x)??'—'}</b></div>`).join('')}</fieldset>`:''}
     <details class="card" style="margin-top:10px"><summary><b>英文發音</b> <span class="sub">點開聽豆袋上的英文怎麼念</span></summary><div class="sub" style="margin-bottom:6px">點單字聽發音。衣索比亞地名用的是英文拼法的念法，當地口音會略有不同。</div>
       ${ws.length?`<div class="words">${ws.map((x,i)=>`<button type="button" class="word" data-act="say" data-v="${esc(x.say||x.w)}"><span class="w-en">${esc(x.w)}</span>${x.ipa?`<span class="w-ipa mono">${esc(x.ipa)}</span>`:''}${x.zh?`<span class="w-zh">${esc(x.zh)}</span>`:''}</button>`).join('')}</div>
@@ -4337,6 +4365,11 @@ document.addEventListener('click',async ev=>{
   else if(a==='cmpTP'){cmpTempPop(el.dataset.v)}
   else if(a==='fwT__'){const fs=el.closest('fieldset')||document;fs.querySelectorAll('[data-fwp]').forEach(d=>d.hidden=d.dataset.fwp!==el.dataset.v);fs.querySelectorAll('[data-act="fwT"]').forEach(x=>x.classList.toggle('on',x===el))}
   else if(a==='roastPop'){roastPop(el.dataset.id)}
+  else if(a==='useAdd'){useAddSheet(id,v)}
+  else if(a==='useG'){const e=$('#uG');if(e)e.value=v}
+  else if(a==='useSave'){useSave(id)}
+  else if(a==='useDel'){useDel(id,v)}
+  else if(a==='useBack'){beanDetail(id)}
   else if(a==='deskSplit'){S.deskSplit=!!v;render()}
   else if(a==='logArea'){S.logArea=v;render()}
   else if(a==='newSplit'){S.logArea='exp';startBrew({split:true})}
