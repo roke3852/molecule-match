@@ -55,7 +55,7 @@
 ## gtd（GTD 搞定清單）：兩個版本（2026-12-05 起）
 
 - Claude App 版 https://claude.ai/artifact/7HURfH6yvjbB1YHnBhf6bw（slug 32e3a236-655e-4713-af0e-ec6268b2668e）用 db 同步待辦；GitHub 版沒有 db，只用手機 localStorage，Claude 寫不進去。
-- Roke 在對話裡說要做的事、請 Claude「加到 GTD」時，用 db_write 對上面的 slug 寫 `items/<id>`（op set，id 用英數字）：`{title, note:"", list, ctx, projectId:"", due, who:"", created: 毫秒時間戳, doneAt:0}`。list 為 inbox／next／waiting／calendar／someday／reference／done；有明確日期的放 calendar 並填 due（YYYY-MM-DD），沒有就放 inbox；ctx 為 @家裡／@電腦／@手機／@外出／@公司／@隨時 或空字串。專案是 `projects/<id>`：`{name, outcome:"", done:false, created}`。改已存在的文件要先 db_list 取得版本再帶 ifVersion。
+- Roke 在對話裡說要做的事、請 Claude「加到 GTD」時，用 db_write 對上面的 slug 寫 `items/<id>`（op set，id 用英數字）：`{title, note:"", list, ctx, projectId:"", due, time, who:"", created: 毫秒時間戳, doneAt:0}`。list 為 inbox／next／waiting／calendar／someday／reference／done；有明確日期的放 calendar 並填 due（YYYY-MM-DD），有時間就填 time（"HH:MM"，2026-12-07 起有行事曆分頁；時間不要寫進 title），沒有日期就放 inbox；ctx 為 @家裡／@電腦／@手機／@外出／@公司／@隨時 或空字串。專案是 `projects/<id>`：`{name, outcome:"", done:false, created}`。改已存在的文件要先 db_list 取得版本再帶 ifVersion。
 - 待辦內容是 Roke 的私人資料，repo 是公開的：只寫進 Artifact 的 db，不要寫進 repo 任何檔案。
 - 每次改 gtd/index.html 推上 GitHub 後，也用 publish_files（mode patch）把 index.html、icon.svg 發布到上面的 Artifact，不要改掉已宣告的 db／user 能力。
 - 語音校正詞庫存在 db 的 `meta/vocab`（`{text}`，一行一個名詞，「=」後面是常被聽錯的寫法）。Roke 說某個名詞常被聽錯、或請 Claude 加進詞庫時，先 db_list `meta` 取得版本，再用 ifVersion 更新 text（保留原有各行）。Claude 幫 Roke 加待辦時也要參考詞庫的正確寫法。
