@@ -109,16 +109,21 @@ main>.today:first-of-type{margin-top:4px}
 .calhd b{font-size:18px}
 .calhd button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center}
 .calhd svg,.addday svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
-.cgrid .wd{font-size:11.5px;color:var(--faint);padding:4px 0 6px}
-.cgrid button{position:relative;aspect-ratio:1/1;border-radius:12px;font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
-.cgrid button.out{color:var(--faint);opacity:.5}
-.cgrid button.td{box-shadow:inset 0 0 0 1.5px var(--ink)}
-.cgrid button.sel{background:var(--ink);color:var(--on)}
-.cgrid button.past:not(.sel){color:var(--sub)}
-.cgrid i{display:flex;gap:2px;height:5px}
-.cgrid i u{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.75}
-.cgrid button.late i u{background:var(--red);opacity:1}
+.cgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);margin:0 -6px}
+.cgrid .wd{font-size:11.5px;color:var(--faint);padding:6px 0;text-align:center;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cgrid .wd.we{color:var(--red);opacity:.75}
+.cgrid button{min-width:0;min-height:84px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;padding:3px 2px 4px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:left}
+.cgrid button.out{background:var(--fill);opacity:.55}
+.cgrid button.sel{box-shadow:inset 0 0 0 2px var(--ink)}
+.cgrid .dn{align-self:center;font-size:12.5px;width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;margin-bottom:1px}
+.cgrid .td .dn{background:var(--ink);color:var(--on);font-weight:700}
+.cgrid .past:not(.td) .dn{color:var(--faint)}
+.cgrid .ev{display:block;font-size:10.5px;line-height:1.25;padding:2px 3px;border-radius:3px;background:var(--fill);border-left:2px solid var(--ink);color:var(--ink);overflow:hidden;word-break:break-all}
+.cgrid .ev em{display:block;font-style:normal;font-size:9px;color:var(--sub);font-variant-numeric:tabular-nums}
+.cgrid .ev span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cgrid .ev.late{border-left-color:var(--red)}
+.cgrid .ev.dn2{opacity:.45;text-decoration:line-through}
+.cgrid .more{font-size:10px;color:var(--sub);padding-left:3px}
 .dayhd{display:flex;align-items:baseline;justify-content:space-between;margin:22px 0 2px}
 .dayhd b{font-size:18px}
 .addday{display:inline-flex;align-items:center;gap:5px;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:5px 12px}
@@ -137,7 +142,7 @@ main>.today:first-of-type{margin-top:4px}
 <div class="toast" id="toast"><span id="toastT"></span><button id="toastB">復原</button></div>
 <script>
 "use strict";
-var KEY="gtd-v1", VER="2.0";
+var KEY="gtd-v1", VER="2.1";
 var CTX=["@家裡","@電腦","@手機","@外出","@公司","@隨時"];
 var IC={inbox:'<path d="M3.5 13.5 6 5h12l2.5 8.5V19h-17z"/><path d="M3.5 13.5h5l1.2 2.5h4.6l1.2-2.5h5"/>',next:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v4.8l3.2 2"/>',proj:'<path d="M12 3.5 20.5 8 12 12.5 3.5 8z"/><path d="M3.5 12 12 16.500 20.500 12"/><path d="M3.5 16 12 20.500 20.500 16"/>',lists:'<path d="M6 3.500h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 11.500h6M9 15h3.5"/>',cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/>',review:'<path d="M12 3.800a8.200 8.200 0 1 0 7.300 4.400"/><path d="M19.800 4v4.400h-4.400"/>'};
 var TABS=[["inbox","","收件匣"],["next","","下一步"],["cal","","行事曆"],["proj","","專案"],["lists","","清單"],["review","","回顧"]];
@@ -213,11 +218,14 @@ function vCal(){var t=today();if(!ui.calD)ui.calD=t;if(!ui.calM)ui.calM=ui.calD.
   var y=+ui.calM.slice(0,4),mo=+ui.calM.slice(5,7)-1,first=new Date(y,mo,1),start=new Date(y,mo,1-first.getDay());
   var h='<h2>行事曆</h2><p class="hint">有日期的事都在這裡。點一天看當天的安排。</p>';
   h+='<div class="calhd"><button data-a="calm" data-v="-1" aria-label="上個月"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></button><b>'+y+' 年 '+(mo+1)+' 月</b><button data-a="calm" data-v="1" aria-label="下個月"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></button></div>';
-  h+='<div class="cgrid">'+WD.split("").map(function(w){return'<div class="wd">'+w+'</div>'}).join("");
-  for(var i=0;i<42;i++){var d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),list=(by[k]||[]).filter(function(x){return x.list!=="done"});
+  h+='<div class="cgrid">'+WD.split("").map(function(w,i){return'<div class="wd'+(i===0||i===6?" we":"")+'">'+w+'</div>'}).join("");
+  for(var i=0;i<42;i++){var d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i),k=ymd(d),list=(by[k]||[]).slice().sort(bykey);
     if(i===35&&d.getMonth()!==mo)break;
-    var cls=(d.getMonth()!==mo?" out":"")+(k===t?" td":"")+(k===ui.calD?" sel":"")+(k<t?" past":"")+(k<t&&list.length?" late":"");
-    h+='<button class="'+cls+'" data-a="cald" data-v="'+k+'">'+d.getDate()+'<i>'+list.slice(0,3).map(function(){return"<u></u>"}).join("")+'</i></button>'}
+    list.sort(function(a,b){return(a.list==="done")-(b.list==="done")||bykey(a,b)});
+    var cls=(d.getMonth()!==mo?" out":"")+(k===t?" td":"")+(k===ui.calD?" sel":"")+(k<t?" past":"");
+    var ev=list.slice(0,3).map(function(x){var dn=x.list==="done";return'<span class="ev'+(dn?" dn2":"")+(!dn&&k<t?" late":"")+'">'+(x.time?"<em>"+x.time+"</em>":"")+"<span>"+esc(x.title)+'</span></span>'}).join("");
+    if(list.length>3)ev+='<span class="more">還有 '+(list.length-3)+' 件</span>';
+    h+='<button class="'+cls+'" data-a="cald" data-v="'+k+'"><span class="dn">'+d.getDate()+'</span>'+ev+'</button>'}
   h+='</div>';
   var sel=(by[ui.calD]||[]).slice().sort(bykey),open=sel.filter(function(x){return x.list!=="done"}),dn=sel.filter(function(x){return x.list==="done"});
   h+='<div class="dayhd"><b>'+(ui.calD===t?"今天 ":"")+dlabel(ui.calD)+'</b><button class="addday" data-a="calnew" data-v="'+ui.calD+'"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg>新增</button></div>';
