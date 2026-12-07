@@ -2,7 +2,7 @@
 <meta name="robots" content="noindex, nofollow, noarchive"><meta charset=utf8><meta name="author" content="Jim Lu">
 <meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>分子消消樂</title>
-<meta name="app-version" content="2026-11-17a">
+<meta name="app-version" content="2026-12-07a">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,6 +47,37 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sel);outline-of
 .tray .t1 code{font-family:var(--f-mono);font-size:.9rem;color:var(--soft);font-weight:500}
 .tray .t2{font-size:.88rem;color:var(--soft);line-height:1.45}
 .tray.ok{border-style:solid;border-color:var(--ok)}
+.tray.tap{cursor:pointer;position:relative;padding-right:34px}
+.tray.tap:active{transform:translateY(1px)}
+.tray .more{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:800;color:var(--ok);margin-top:2px}
+.tray .more svg{width:14px;height:14px}
+.tray.tap .chev{position:absolute;right:10px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--ok)}
+.ifig{background:var(--card);border-radius:18px;box-shadow:0 4px 0 var(--edge);padding:10px;display:flex;align-items:center;justify-content:center;height:min(34vh,240px);position:relative}
+.ifig svg{max-width:100%;max-height:100%;width:auto;height:100%}
+.ifig canvas,.ifig img{max-width:100%;max-height:100%}
+.ihead{display:flex;flex-direction:column;align-items:center;gap:4px}
+.ihead .nm{font-size:1.6rem;font-weight:800}
+.ihead .fx{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.ihead .fx span{font-size:.8rem;color:var(--soft);background:var(--card);border-radius:10px;padding:3px 9px}
+.ihead .fx code{font-family:var(--f-mono);color:var(--ink);font-weight:700;font-size:.9rem;margin-left:4px}
+.isec{display:flex;flex-direction:column;gap:6px;text-align:left}
+.isec h3{margin:0;font-size:.85rem;letter-spacing:.06em;color:var(--soft);font-weight:800}
+.panel .isec p{text-align:left;color:var(--ink)}
+.atoms{display:flex;flex-wrap:wrap;gap:8px}
+.atoms .a{display:flex;align-items:center;gap:7px;background:var(--card);border-radius:12px;padding:6px 10px;font-size:.9rem}
+.atoms .a i{width:20px;height:20px;border-radius:50%;flex-shrink:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.atoms .a b{font-size:1.05rem}
+.atoms .a small{color:var(--soft);font-size:.75rem}
+.bonds{display:flex;flex-direction:column;gap:6px}
+.bonds .b{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:6px 10px;font-size:.9rem}
+.bonds .b svg{width:56px;height:20px;flex-shrink:0}
+.bonds .b .k{font-family:var(--f-mono);font-weight:700;min-width:4.2em}
+.bonds .b>span:not(.k){white-space:nowrap;font-weight:800}
+.bonds .b small{color:var(--soft);margin-left:auto;font-size:.75rem;text-align:right}
+.ilife{background:var(--card);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.ilife b{font-size:1rem}
+.ilife span{color:var(--soft);font-size:.9rem;line-height:1.5}
+.inote{font-size:.78rem;color:var(--soft);text-align:center}
 
 .board{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));grid-template-rows:repeat(var(--rows,4),minmax(var(--rmin,0px),1fr));gap:10px;padding:2px 2px 8px}
 .card{position:relative;border:0;border-radius:16px;background:var(--card);box-shadow:0 5px 0 var(--edge);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 6px;min-width:0;min-height:0;overflow:hidden;
@@ -305,6 +336,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sel);outline-of
     <div class="rlist" id="revList"></div>
     <button class="big alt" id="revClose">關閉</button>
   </div>
+</div>
+
+<div class="overlay" id="infoOv" hidden>
+  <div class="panel wide" id="infoBody"></div>
 </div>
 
 <div class="overlay" id="loseOv" hidden>
@@ -987,10 +1022,10 @@ function fillTap(t){
     G.done++;$('dots').children[G.done-1].classList.add('got');
     P().practice[p.id]=(P().practice[p.id]||0)+1;logReview(p.id,true);
     document.querySelector('.fcard').classList.add('done');
-    setTray(`✓ ${ann(p.name,1)} <code>${esc(p.f||'')}</code>${p.mf?` <small>分子式 ${esc(p.mf)}</small>`:''}`,ann(p.fact||'',1),true);
+    matchTray(p);
     G.lock=true;
-    if(G.done===G.pairs.length){G.over=true;clearInterval(timer);timer=null;save();setTimeout(win,1400)}
-    else setTimeout(()=>{G.fill.idx++;G.lock=false;showFillWord()},1800);
+    if(G.done===G.pairs.length){G.over=true;clearInterval(timer);timer=null;save();setTimeout(()=>whenFree(win),1400)}
+    else setTimeout(()=>whenFree(()=>{G.fill.idx++;G.lock=false;showFillWord()}),1800);
   }else{
     G.miss++;$('ms').textContent=G.miss;G.lock=true;
     P().practice[p.id]=Math.max(0,(P().practice[p.id]||0)-1);logReview(p.id,false);
@@ -999,12 +1034,76 @@ function fillTap(t){
     setTimeout(()=>{t.classList.remove('bad');G.lock=false;if(G.timeTotal&&G.timeLeft<=0&&!G.over){G.over=true;clearInterval(timer);timer=null;lose()}},500);
   }
 }
-function setTray(t1,t2,ok){$('tray').className='tray'+(ok?' ok':'');$('tray').innerHTML=`<div class="t1">${t1}</div><div class="t2">${t2||''}</div>`}
+function setTray(t1,t2,ok){trayP=null;$('tray').className='tray'+(ok?' ok':'');$('tray').innerHTML=`<div class="t1">${t1}</div><div class="t2">${t2||''}</div>`}
 function trayFor(c,el){
   if(c.face==='mol'){
     setTray(`這是什麼分子？${el.querySelector('.cap')?` <code>${esc(c.p.f)}</code>`:''}`,'找找看它配哪一張？');
   }else setTray(ann(c.p.main,1),c.p.sub?ann(c.p.sub,1):'它是哪一個分子？');
 }
+/* ---------- tap the green tray after a match: illustrated detail, game clock paused while it is open ---------- */
+let trayP=null,afterInfo=null;
+const CHEV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+const LUPE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
+function matchTray(p){
+  setTray(`✓ ${ann(p.name,1)} <code>${esc(p.f||'')}</code>${p.mf?` <small>分子式 ${esc(p.mf)}</small>`:''}`,ann(p.fact||'',1)+`<div class="more">${LUPE}點這裡看圖解（計時會暫停）</div>`,true);
+  trayP=p;$('tray').classList.add('tap');$('tray').insertAdjacentHTML('beforeend',`<span class="chev">${CHEV}</span>`);
+}
+function whenFree(fn){if(!$('infoOv').hidden)afterInfo=fn;else fn()}
+const ELN={C:'碳',H:'氫',O:'氧',N:'氮',S:'硫',Cl:'氯',P:'磷',R:'R 基'};
+const VAL={C:4,H:1,O:2,N:3,S:2,Cl:1,P:3};
+const SUBD={'₀':0,'₁':1,'₂':2,'₃':3,'₄':4,'₅':5,'₆':6,'₇':7,'₈':8,'₉':9};
+function countMF(mf){
+  const t=[...mf].map(c=>c in SUBD?String(SUBD[c]):c).join(''),o={};
+  for(const m of t.matchAll(/(Cl|[A-Z][a-z]?)(\d*)/g))o[m[1]]=(o[m[1]]||0)+(m[2]?+m[2]:1);
+  return o;
+}
+function bondIcon(o,k){
+  const [e1,e2]=k.split(/[–=≡]/);
+  const ys=o===1?[10]:o===2?[6,14]:[4,10,16];
+  return `<svg viewBox="0 0 56 20">${ys.map(y=>`<line x1="12" y1="${y}" x2="44" y2="${y}" stroke="var(--bond)" stroke-width="${o===1?3:2.2}" stroke-linecap="round"/>`).join('')}<circle cx="8" cy="10" r="6" fill="url(#ag-${e1})"/><circle cx="48" cy="10" r="${e2==='H'?4.5:6}" fill="url(#ag-${e2})"/></svg>`;
+}
+const BNAME={1:'單鍵',2:'雙鍵',3:'參鍵'},BDESC={1:'共用 1 對電子',2:'共用 2 對電子，比較短、轉不動',3:'共用 3 對電子，最短最緊'};
+function openInfo(p){
+  if(!p)return;
+  let atoms=null,bonds=null,fig='';
+  if(MB[p.id]){
+    const m=Mol();MB[p.id](m);m.fillH();
+    atoms={};m.A.forEach(a=>atoms[a.el]=(atoms[a.el]||0)+1);
+    const bd={};for(const [i,j,o] of m.Bd){const e=[m.A[i].el,m.A[j].el].sort((x,y)=>x==='H'?1:y==='H'?-1:x<y?-1:1);const k=e[0]+(o===1?'–':o===2?'=':'≡')+e[1];(bd[k]=bd[k]||{k,o,n:0}).n++}
+    bonds=Object.values(bd).sort((a,b)=>b.o-a.o||b.n-a.n);
+  }else if(p.mf)atoms=countMF(p.mf);
+  const order=['C','H','O','N','S','Cl','P','R'];
+  const aKeys=atoms?Object.keys(atoms).sort((a,b)=>order.indexOf(a)-order.indexOf(b)):[];
+  const total=aKeys.reduce((t,k)=>t+atoms[k],0);
+  const B=$('infoBody');
+  B.innerHTML=`<div class="ihead"><div class="nm">${ann(p.name,1)}</div><div class="fx">${p.f?`<span>示性式<code>${esc(p.f)}</code></span>`:''}${p.mf?`<span>分子式<code>${esc(p.mf)}</code></span>`:''}</div></div>
+  <div class="ifig" id="infoFig"></div>
+  ${aKeys.length?`<div class="isec"><h3>原子組成（共 ${total} 個）</h3><div class="atoms">${aKeys.map(k=>`<div class="a"><i style="background:radial-gradient(circle at 35% 32%,${ATOM[k]?ATOM[k][0]:'#ccc'},${ATOM[k]?ATOM[k][1]:'#888'})"></i><span>${ELN[k]||k} ${k}</span><b>× ${atoms[k]}</b>${VAL[k]?`<small>接 ${VAL[k]} 條鍵</small>`:''}</div>`).join('')}</div></div>`:''}
+  ${bonds&&bonds.length?`<div class="isec"><h3>化學鍵</h3><div class="bonds">${bonds.map(b=>`<div class="b">${bondIcon(b.o,b.k)}<span class="k">${b.k}</span><span>${BNAME[b.o]} × ${b.n}</span><small>${BDESC[b.o]}</small></div>`).join('')}</div></div>`:''}
+  ${p.fg?`<div class="isec"><h3>怎麼看</h3><p>紫色的 R、R′ 代表接在後面的碳鏈，可長可短；真正決定性質的是中間這一小段 <b>${esc(p.f||'')}</b>。帶有它的分子叫做「${esc(p.sub||'')}」。</p></div>`:''}
+  ${aKeys.includes('C')&&!p.fg?`<div class="isec"><h3>看圖小訣竅</h3><p>${structTip(aKeys,bonds,p)}</p></div>`:''}
+  <div class="isec"><h3>生活中的它</h3><div class="ilife"><b>${p.em?p.em+' ':''}${ann(p.fg?(p.sub||p.main):(p.main||''),1)}</b>${p.sub&&!p.fg?`<span>${ann(p.sub,1)}</span>`:''}<span>${ann(p.fact||'',1)}</span></div></div>
+  <div class="inote">${G&&G.timeTotal&&!G.over?'計時暫停中':'看完再回去繼續配對'}</div>
+  <button class="big" id="infoClose">繼續${G&&G.timeTotal&&!G.over?'（計時繼續）':''}</button>`;
+  const fg=$('infoFig');
+  if(MB[p.id]){const m=Mol();MB[p.id](m);m.fillH();fg.innerHTML=ballStick(m.A,m.Bd)}
+  else artFor(p,fg,null,true);
+  $('infoClose').onclick=closeInfo;
+  $('infoOv').hidden=false;B.scrollTop=0;
+}
+function structTip(aKeys,bonds,p){
+  const t=[];
+  const dbl=bonds&&bonds.filter(b=>b.o===2),tri=bonds&&bonds.filter(b=>b.o===3);
+  if(dbl&&dbl.length)t.push(`兩條平行線是雙鍵（${dbl.map(b=>b.k).join('、')}）`);
+  if(tri&&tri.length)t.push(`三條平行線是參鍵（${tri.map(b=>b.k).join('、')}）`);
+  if(bonds&&!(dbl&&dbl.length)&&!(tri&&tri.length))t.push('全部都是單鍵，這種叫「飽和」');
+  t.push('數一數每顆灰色的碳：單鍵算 1、雙鍵算 2、參鍵算 3，加起來一定是 4');
+  if(!bonds&&/c1|C1/.test(p.s||''))t.push('有圍成一圈的環狀結構');
+  return t.join('；')+'。';
+}
+function closeInfo(){$('infoOv').hidden=true;if(G&&G.last)G.last=Date.now();const f=afterInfo;afterInfo=null;if(f)f()}
+$('tray').addEventListener('click',()=>{if(trayP)openInfo(trayP)});
+$('infoOv').addEventListener('click',e=>{if(e.target.id==='infoOv')closeInfo()});
 function drawTimer(){
   if(!G.timeTotal)return;
   const r=Math.max(0,G.timeLeft/G.timeTotal);
@@ -1016,7 +1115,7 @@ function tick(){
   if(G.timeTotal){
     const now=Date.now();if((G.fill&&G.lock)||document.querySelector('.overlay:not([hidden])')){G.last=now;return}G.timeLeft-=(now-G.last)/1000;G.last=now;drawTimer();
     if(G.timeLeft<=0&&!G.over){G.over=true;clearInterval(timer);timer=null;setTimeout(lose,300)}
-  }else{const s=Math.floor((Date.now()-G.t0)/1000);$('tm').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
+  }else{const now=Date.now();if(document.querySelector('.overlay:not([hidden])')){G.t0+=now-(G.last||now);G.last=now;return}G.last=now;const s=Math.floor((now-G.t0)/1000);$('tm').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
 }
 function tap(el,c){
   if(G.lock||G.over||el.classList.contains('gone')||el.classList.contains('match'))return;
@@ -1028,9 +1127,9 @@ function tap(el,c){
     el.classList.add('sel');a.el.classList.add('match');el.classList.add('match');
     G.done++;$('dots').children[G.done-1].classList.add('got');
     const id=c.p.id;P().practice[id]=(P().practice[id]||0)+1;logReview(id,true);
-    setTray(`✓ ${ann(c.p.name,1)} <code>${esc(c.p.f||'')}</code>${c.p.mf?` <small>分子式 ${esc(c.p.mf)}</small>`:''}`,ann(c.p.fact||'',1),true);
+    matchTray(c.p);
     save();setTimeout(()=>{a.el.classList.add('gone');el.classList.add('gone')},900);
-    if(G.done===G.pairs.length){G.over=true;clearInterval(timer);timer=null;tick();save();setTimeout(win,1000)}
+    if(G.done===G.pairs.length){G.over=true;clearInterval(timer);timer=null;tick();save();setTimeout(()=>whenFree(win),1000)}
   }else{
     G.miss++;$('ms').textContent=G.miss;G.lock=true;
     [a.c.p.id,c.p.id].forEach(id=>{P().practice[id]=Math.max(0,(P().practice[id]||0)-1);logReview(id,false)});
