@@ -72,3 +72,10 @@
   4. 「GTD 收件匣」清單裡搬過的項目用 reminder_delete_v0 刪掉；預設清單「提醒事項」裡的只搬不刪（但第 2 步的完成同步照做），除非 Roke 說可以刪。
   5. 回報時列出搬了哪些、改了哪些字、哪些提醒事項被設為完成。
 - 設計：極簡風（黑白灰、細線 SVG 圖示），不用 emoji。
+
+## med-log（用藥手帖）：兩個版本（2026-12-08 起）
+
+- Claude App 版 https://claude.ai/artifact/MoP7mJ229kJb65kmDp3eRv（slug a8709dd0-db43-4038-add0-7ed212762619）用 db 存 Roke 的藥：`meds/<id>`（id、order、name、short、zh、purpose、ing、cls、form tab|chew|cap、color、dose、how、times["HH:MM"]、timeLbl[]、start、days（0＝長期）、active、end、from、mech、onset、body[{k:ok|side|stop,t}]、liver/kidney{lv 0–3,t,if}、route{gi{t},abs/liver/kidney{lv 0–2,t}}、inter[{lv:r|a,t}]、tip、src[{t,u}]）、`doses/YYYY-MM-DD`（date、taken{"medId@HH:MM":"實際時間"}）、`body/YYYY-MM-DD`（date、pain 0–10、bloat 0–3、nau 0–3、stool、side[]、note、ts）、`meta/gtd`（updated、items[{date,time,title,gtd}]）。
+- 健康資料，repo 是公開的：藥名、紀錄一律只寫進 Artifact 的 db，不要寫進 repo 任何檔案。GitHub 版沒有 db，自動改用手機 localStorage。
+- Roke 說「同步用藥到 GTD」時：依 db 的 meds 時間，在 GTD Artifact（見 gtd 段）寫 `items/medYYYYMMDDam|pm`（list calendar、due、time、ctx @隨時，一天早晚各一筆，note 寫該時段各藥與時間），再更新本 app 的 `meta/gtd`。已存在的文件先 db_list 取得版本再帶 ifVersion。
+- 每次改 med-log/index.html 推上 GitHub 後，也用 publish_files（mode patch）發布到上面的 Artifact，不要改掉已宣告的 db／user 能力。
