@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>用藥手帖</title>
+<meta name="claude:search" content="個人用藥紀錄 app：列出正在吃的藥與每天的服藥時刻表，按一下記錄吃了沒有，並顯示療程進度。每個藥有作用、身體可能的變化、對肝臟與腎臟的影響和交互作用說明。也能每天記錄身體狀況，用圖表看藥有沒有效。類似藥袋、服藥提醒、用藥日誌。">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* 用藥手帖：藥袋 + 服藥時刻表。深青綠帶、米白底、琥珀=該吃了、綠=吃了、紅=要注意；細線 SVG 圖示，不用 emoji */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfaf7,#0f1516);--ink:light-dark(#18211f,#e8efed);--mute:light-dark(#66716e,#93a19d);--line:light-dark(#e6e3dc,#243032);
+--card:light-dark(#ffffff,#162022);--soft:light-dark(#f2efe8,#1b2729);--band:light-dark(#123a40,#0c2a2e);
+--teal:#1f7a74;--amber:#c9861c;--green:#2e8b57;--red:#c8453c;--blue:#3a6ea5}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+header{background:var(--band);color:#f4efe6;padding:calc(env(safe-area-inset-top) + 16px) 18px 18px;position:relative}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:10px;background:radial-gradient(circle at 6px -2px,transparent 6px,var(--bg) 6.5px) 0 0/12px 10px repeat-x}
+.htop{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto}
+.htop h1{margin:0;font-size:22px;font-weight:900;letter-spacing:.06em;flex:1}
+.htop .d{font-size:13px;opacity:.75}
+.hbtn{border:1px solid rgba(244,239,230,.35);background:transparent;color:#f4efe6;border-radius:10px;padding:6px 10px;display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+main{max-width:760px;margin:0 auto;padding:16px}
+nav#tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav#tabs a{flex:1;max-width:130px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;color:var(--mute);text-decoration:none;font-size:12px;border-radius:12px}
+nav#tabs a[aria-selected=true]{color:var(--teal);background:var(--soft);font-weight:700}
+nav#tabs svg.i{width:22px;height:22px}
+section[data-tab]{display:grid;gap:14px}
+section[hidden],[hidden]{display:none!important}
+h2{font-size:19px;margin:6px 0 0;display:flex;align-items:center;gap:8px}
+h3{font-size:16px;margin:0 0 6px}
+p{margin:0}
+.small{font-size:13px;color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.soft{background:var(--soft);border-radius:14px;padding:12px}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.chip.g{background:color-mix(in srgb,var(--green) 15%,transparent);color:var(--green)}
+.chip.a{background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber)}
+.chip.r{background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--red)}
+.chip.t{background:color-mix(in srgb,var(--teal) 15%,transparent);color:var(--teal)}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn.p{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:700}
+.btn.sm{padding:5px 10px;font-size:13px;border-radius:10px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+/* 今天 */
+.hero{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:center}
+.ring{position:relative;width:120px;height:120px}
+.ring svg{width:120px;height:120px;transform:rotate(-90deg)}
+.ring .c{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1.15}
+.ring b{font-size:30px;font-family:"IBM Plex Mono",monospace}
+.next{font-size:15px}
+.next b{font-size:22px;font-family:"IBM Plex Mono",monospace;color:var(--amber)}
+.slot{display:grid;grid-template-columns:64px 1fr;gap:12px;position:relative}
+.slot .tm{text-align:right;padding-top:12px;font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:17px}
+.slot .tm small{display:block;font-family:"Noto Sans TC";font-weight:400;font-size:11px;color:var(--mute)}
+.slot .box{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px;border-left:4px solid var(--line)}
+.slot.due .box{border-left-color:var(--amber)}
+.slot.late .box{border-left-color:var(--red)}
+.slot.done .box{border-left-color:var(--green);opacity:.78}
+.dose{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px dashed var(--line)}
+.dose:first-of-type{border-top:0}
+.tick{width:34px;height:34px;border-radius:50%;border:1.6px solid var(--line);background:transparent;display:grid;place-items:center;cursor:pointer;flex:none;color:transparent}
+.tick.on{background:var(--green);border-color:var(--green);color:#fff}
+.dose .nm{font-weight:700}
+.dose .hw{font-size:12px;color:var(--mute)}
+.course{display:grid;gap:10px}
+.cbar{height:8px;border-radius:9px;background:var(--soft);overflow:hidden}
+.cbar i{display:block;height:100%;background:var(--teal);border-radius:9px}
+/* 藥品 */
+.med{border:1px solid var(--line);background:var(--card);border-radius:18px;overflow:hidden}
+.med .mh{display:flex;gap:12px;align-items:center;padding:14px;cursor:pointer}
+.pillart{width:52px;height:52px;flex:none}
+.med .mh h3{margin:0;font-size:17px}
+.med .mh .sub{font-size:13px;color:var(--mute)}
+.med .mb{padding:0 14px 14px;display:grid;gap:12px}
+.med:not(.open) .mb{display:none}
+.kv{display:grid;grid-template-columns:5.2em 1fr;gap:6px 10px;font-size:14px}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+.sec h4{margin:0 0 6px;font-size:14px;display:flex;align-items:center;gap:6px;color:var(--teal)}
+.sec ul{margin:0;padding-left:1.2em;font-size:14px}
+.sec li{margin:2px 0}
+.bodyl{display:grid;gap:6px}
+.bl{display:grid;grid-template-columns:22px 1fr;gap:8px;font-size:14px;align-items:start}
+.bl svg{margin-top:2px}
+.bl.ok svg{color:var(--green)}.bl.side svg{color:var(--amber)}.bl.stop svg{color:var(--red)}
+.organs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.org{border-radius:14px;padding:10px;background:var(--soft)}
+.org .lv{display:flex;gap:3px;margin:4px 0}
+.org .lv i{flex:1;height:6px;border-radius:4px;background:var(--line)}
+.org .t{font-size:13px}
+.org .if{font-size:12px;color:var(--mute);margin-top:4px}
+.inter{border-left:3px solid var(--amber);padding:6px 10px;background:var(--soft);border-radius:0 10px 10px 0;font-size:14px}
+.inter.r{border-left-color:var(--red)}
+.src{font-size:12px;color:var(--mute)}
+.src a{color:var(--mute)}
+/* 身體 */
+.datebar{display:flex;align-items:center;gap:8px}
+.datebar b{flex:1;text-align:center}
+.q{display:grid;gap:6px}
+.q label{font-size:14px;font-weight:700;display:flex;justify-content:space-between}
+.scale{display:grid;grid-template-columns:repeat(11,1fr);gap:4px}
+.scale button,.opts button{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:7px 0;cursor:pointer;font-family:"IBM Plex Mono",monospace;font-size:14px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{padding:6px 12px;font-family:inherit}
+.scale button.on,.opts button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.opts.side button.on{background:var(--amber);border-color:var(--amber)}
+textarea,input[type=text],input[type=time],input[type=date],input[type=number]{width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 10px}
+textarea{min-height:64px;resize:vertical}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.eff{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.eff div{background:var(--soft);border-radius:12px;padding:10px 4px}
+.eff b{display:block;font-size:22px;font-family:"IBM Plex Mono",monospace}
+.eff span{font-size:12px;color:var(--mute)}
+/* 肝腎 */
+.rg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center;font-size:12px;line-height:1.35}
+.rg.h{color:var(--mute);font-weight:700}.rg.h svg.i{display:block;margin:0 auto 2px;width:26px;height:26px;color:var(--ink)}
+.rg .c{background:var(--soft);border-radius:10px;padding:7px 4px}
+.rm{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px;margin:12px 0 6px}
+.route table{border-collapse:separate;border-spacing:0;width:100%;min-width:520px;font-size:13px}
+.route th{font-weight:700;padding:6px;text-align:center;vertical-align:bottom}
+.route th svg{display:block;margin:0 auto 4px;width:34px;height:34px}
+.route td{padding:8px 6px;border-top:1px solid var(--line);text-align:center;vertical-align:top}
+.route td:first-child{text-align:left;font-weight:700;white-space:nowrap}
+.lvdot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-bottom:3px}
+.warnbox{border:1px solid color-mix(in srgb,var(--red) 40%,transparent);background:color-mix(in srgb,var(--red) 7%,var(--card));border-radius:14px;padding:12px 14px}
+.warnbox h3{color:var(--red);display:flex;gap:6px;align-items:center}
+/* 提醒 */
+.gl{display:grid;gap:6px}
+.gi{display:flex;gap:10px;align-items:center;font-size:14px;padding:8px 10px;background:var(--soft);border-radius:10px}
+.gi .mono{color:var(--teal);font-weight:600}
+dialog{border:0;border-radius:18px;padding:0;width:min(520px,94vw);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dh{display:flex;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.dh h3{flex:1;margin:0}
+.db{padding:16px;display:grid;gap:10px}
+.db label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.localnote{font-size:13px;background:var(--soft);border-radius:12px;padding:10px 12px;color:var(--mute)}
+.localnote a{color:var(--teal)}
+.empty{text-align:center;color:var(--mute);padding:26px 10px;display:grid;gap:8px;justify-items:center}
+.empty svg.i{width:40px;height:40px;color:var(--line)}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:99px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:50}
+.toast.on{opacity:1}
+.sig{text-align:center;font-size:12px;color:var(--mute);margin:22px 0 0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="i-today" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+ <symbol id="i-pill" viewBox="0 0 24 24"><rect x="2.8" y="8.2" width="18.4" height="7.6" rx="3.8" transform="rotate(-35 12 12)"/><path d="M9.3 8.2l5.4 7.6"/></symbol>
+ <symbol id="i-body" viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></symbol>
+ <symbol id="i-organ" viewBox="0 0 24 24"><path d="M4 9c0-3 3-5 8-5 5 0 8 2 8 4 0 4-5 7-9 7-3 0-7-1-7-6z"/><path d="M12 15v5"/></symbol>
+ <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+ <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+ <symbol id="i-share" viewBox="0 0 24 24"><path d="M9 15l6-6M10 6.5l1.5-1.5a4 4 0 0 1 5.7 5.7L15.7 12M8.3 12l-1.5 1.5a4 4 0 0 0 5.7 5.7L14 17.5"/></symbol>
+ <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17.2v.1"/></symbol>
+ <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8 12.3l2.8 2.8L16 9.5"/></symbol>
+ <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.1"/></symbol>
+ <symbol id="i-stop" viewBox="0 0 24 24"><path d="M8.5 3.5h7l5 5v7l-5 5h-7l-5-5v-7z"/><path d="M12 8v5M12 16v.1"/></symbol>
+ <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+ <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+ <symbol id="i-mouth" viewBox="0 0 24 24"><path d="M4 11c3-3 13-3 16 0-3 5-13 5-16 0z"/><path d="M4 11h16"/></symbol>
+ <symbol id="i-gut" viewBox="0 0 24 24"><path d="M9 3v3c0 2-4 2-4 6 0 5 5 8 9 8 3 0 5-2 5-4 0-3-4-3-4-6V3"/></symbol>
+ <symbol id="i-blood" viewBox="0 0 24 24"><path d="M12 3c3 4.5 6 8 6 11a6 6 0 0 1-12 0c0-3 3-6.5 6-11z"/></symbol>
+ <symbol id="i-liver" viewBox="0 0 24 24"><path d="M3 9.5C3 6.5 7 5 12 5s9 1 9 3.5c0 2-1.5 3.3-3.5 4.3C14 14.6 9.5 18 6.5 18 4.5 18 3 15.5 3 9.5z"/><path d="M12 5c0 3-1 6-3 9"/></symbol>
+ <symbol id="i-kidney" viewBox="0 0 24 24"><path d="M9 4C5.5 4 4 7.5 4 11.5S5.5 20 9 20c2.2 0 3-1.6 3-3.2 0-1.6-1.6-2.3-1.6-4.8S12 8.8 12 7.2C12 5.6 11.2 4 9 4z"/><path d="M12 12h3c2 0 2 2 2 4v4"/></symbol>
+ <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+ <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M6 12h3l1.5-2.5 2 5 1.5-2.5H18"/></symbol>
+</svg>
+
+<header><div class="htop"><h1>用藥手帖</h1><span class="d" id="hdate"></span><button class="hbtn" id="share"><svg class="i"><use href="#i-share"/></svg><span>分享</span></button></div></header>
+
+<main>
+<div class="localnote" id="localNote" hidden>這是手機本機版：資料只存在這支手機。Claude 幫你整理的藥品說明、肝腎資料和 GTD 提醒在 <a id="claudeLink" href="#">Claude App 版</a>。</div>
+
+<section data-tab="today">
+  <div class="card hero">
+    <div class="ring" id="ring"></div>
+    <div class="next" id="next"></div>
+  </div>
+  <div id="slots" style="display:grid;gap:10px"></div>
+  <h2><svg class="i"><use href="#i-pill"/></svg>療程進度</h2>
+  <div class="card course" id="course"></div>
+</section>
+
+<section data-tab="meds" hidden>
+  <div class="row"><h2 class="grow"><svg class="i"><use href="#i-pill"/></svg>我現在吃的藥</h2><button class="btn sm" id="addMed"><svg class="i"><use href="#i-plus"/></svg>新增</button></div>
+  <div id="medList" style="display:grid;gap:12px"></div>
+  <div id="pastWrap" hidden><h2 style="margin-top:8px">吃完或停用的藥</h2><div id="pastList" style="display:grid;gap:10px;margin-top:10px"></div></div>
+</section>
+
+<section data-tab="body" hidden>
+  <h2><svg class="i"><use href="#i-body"/></svg>身體變化紀錄</h2>
+  <div class="card" style="display:grid;gap:14px">
+    <div class="datebar"><button class="btn sm" id="dPrev" aria-label="前一天"><svg class="i"><use href="#i-left"/></svg></button><b id="dLbl"></b><button class="btn sm" id="dNext" aria-label="後一天"><svg class="i"><use href="#i-right"/></svg></button></div>
+    <div class="q"><label>胃痛 <span class="small">0 不痛・10 最痛</span></label><div class="scale" id="qPain"></div></div>
+    <div class="q"><label>脹氣</label><div class="opts" id="qBloat"></div></div>
+    <div class="q"><label>噁心、想吐</label><div class="opts" id="qNau"></div></div>
+    <div class="q"><label>排便</label><div class="opts" id="qStool"></div></div>
+    <div class="q"><label>有沒有這些狀況 <span class="small">可能是藥的副作用</span></label><div class="opts side" id="qSide"></div></div>
+    <div class="q"><label>其他感覺</label><textarea id="qNote" placeholder="例如：吃完早餐後比較不脹"></textarea></div>
+    <button class="btn p" id="saveBody"><svg class="i"><use href="#i-check"/></svg>儲存這天</button>
+  </div>
+  <h2><svg class="i"><use href="#i-body"/></svg>藥有沒有效</h2>
+  <div class="card" style="display:grid;gap:12px">
+    <div class="eff" id="eff"></div>
+    <div class="chart" id="chart"></div>
+    <div class="legend"><span><i style="background:var(--red)"></i>胃痛</span><span><i style="background:var(--amber)"></i>脹氣（×3）</span><span><i style="background:var(--teal);height:8px;opacity:.35"></i>當天按時吃藥比例</span></div>
+    <p class="small" id="effNote"></p>
+  </div>
+</section>
+
+<section data-tab="organ" hidden>
+  <h2><svg class="i"><use href="#i-organ"/></svg>藥在身體裡怎麼走</h2>
+  <div class="card route" id="route"></div>
+  <h2><svg class="i"><use href="#i-liver"/></svg>對肝臟、腎臟的影響</h2>
+  <div id="organCards" style="display:grid;gap:10px"></div>
+  <div class="card soft small" style="display:grid;gap:4px">
+    <b style="color:var(--ink)">怎麼看格子</b>
+    <span>0 格：幾乎不經過這個器官。1 格：會經過，功能正常時不用擔心。2 格：器官功能不好時要調整劑量或先問醫師。3 格：功能不好時禁用。</span>
+  </div>
+  <div id="interWrap"></div>
+</section>
+
+<section data-tab="remind" hidden>
+  <h2><svg class="i"><use href="#i-bell"/></svg>吃藥時間</h2>
+  <div class="card" id="timeList" style="display:grid;gap:10px"></div>
+  <h2><svg class="i"><use href="#i-check"/></svg>GTD 提醒</h2>
+  <div class="card" style="display:grid;gap:10px">
+    <p class="small" id="gtdHint"></p>
+    <div class="gl" id="gtdList"></div>
+  </div>
+  <div class="card small" style="display:grid;gap:6px">
+    <b style="color:var(--ink)">要 Claude 幫忙時可以這樣說</b>
+    <span>「拍藥袋給你，幫我加進用藥手帖」：Claude 會補上這個藥是什麼、對身體和肝腎的影響。</span>
+    <span>「同步用藥到 GTD」：依這頁的時間，把接下來幾天的吃藥提醒排進 GTD 行事曆。</span>
+    <span>「今天胃痛 3 分、有點脹」：記進身體紀錄。</span>
+  </div>
+</section>
+
+<p class="sig">made by <b>Jim Lu</b> · v<span id="ver"></span> · 用藥紀錄與衛教參考，怎麼吃以醫師、藥師指示為準</p>
+</main>
+
+<nav id="tabs" role="tablist">
+  <a href="#today" data-t="today"><svg class="i"><use href="#i-today"/></svg>今天</a>
+  <a href="#meds" data-t="meds"><svg class="i"><use href="#i-pill"/></svg>藥品</a>
+  <a href="#body" data-t="body"><svg class="i"><use href="#i-body"/></svg>身體</a>
+  <a href="#organ" data-t="organ"><svg class="i"><use href="#i-organ"/></svg>肝腎</a>
+  <a href="#remind" data-t="remind"><svg class="i"><use href="#i-bell"/></svg>提醒</a>
+</nav>
+
+<dialog id="medDlg"><form method="dialog" id="medForm">
+  <div class="dh"><h3 id="mdT">新增藥品</h3><button class="btn sm" value="cancel" aria-label="關閉"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="db">
+    <label>藥名<input type="text" id="fName" required placeholder="藥袋上的英文或中文名"></label>
+    <label>這是什麼藥（作用）<input type="text" id="fPurpose" placeholder="例如：止痛、降血壓"></label>
+    <div class="two"><label>一次吃多少<input type="text" id="fDose" placeholder="1 錠"></label><label>怎麼吃<input type="text" id="fHow" placeholder="飯後"></label></div>
+    <label>每天吃的時間（用逗號分開）<input type="text" id="fTimes" placeholder="08:30, 20:30"></label>
+    <div class="two"><label>開始日<input type="date" id="fStart"></label><label>吃幾天（長期吃就空白）<input type="number" id="fDays" min="1" inputmode="numeric"></label></div>
+    <p class="small" id="fHint"></p>
+    <div class="two"><button class="btn" type="button" id="fStop">停用這個藥</button><button class="btn p" value="ok" id="fSave">儲存</button></div>
+  </div>
+</form></dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const VER="1.0", KEY="medlog-v1", CLAUDE_URL="https://claude.ai/artifact/MoP7mJ229kJb65kmDp3eRv";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ic=(n,cls)=>`<svg class="i${cls?" "+cls:""}"><use href="#i-${n}"/></svg>`;
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const diffD=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const WK="日一二三四五六";
+const md=s=>{const d=parse(s);return (d.getMonth()+1)+"/"+d.getDate()+"（"+WK[d.getDay()]+"）"};
+const nowHM=()=>{const d=new Date();return pad(d.getHours())+":"+pad(d.getMinutes())};
+const toMin=t=>{const[h,m]=t.split(":").map(Number);return h*60+m};
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),1800)}
+$("#ver").textContent=VER;$("#claudeLink").href=CLAUDE_URL;
+
+/* ---------- 資料 ---------- */
+let S={meds:[],doses:{},body:{},gtd:null};
+let mode="local", DB=null;
+function loadLocal(){try{const d=JSON.parse(localStorage.getItem(KEY)||"null");if(d){S.meds=d.meds||[];S.doses=d.doses||{};S.body=d.body||{}}}catch(e){}}
+function saveLocal(){if(mode!=="local")return;try{localStorage.setItem(KEY,JSON.stringify({meds:S.meds,doses:S.doses,body:S.body}))}catch(e){}}
+let chain=Promise.resolve();
+function put(col,id,data){
+  if(mode==="db"){chain=chain.then(()=>DB.doc(col+"/"+id).set(data)).catch(()=>toast("同步失敗，稍後再試"))}
+  else saveLocal()}
+function today(){return ymd(new Date())}
+
+/* 某天要吃的藥：依開始日、天數、時間 */
+function activeOn(m,date){if(m.active===false&&!(m.end&&date<=m.end))return false;
+  if(m.start&&date<m.start)return false;
+  if(m.days&&diffD(m.start,date)>=m.days)return false;
+  if(m.end&&date>m.end)return false;return true}
+function schedule(date){const out={};
+  S.meds.forEach(m=>{if(!activeOn(m,date))return;(m.times||[]).forEach(t=>{(out[t]=out[t]||[]).push(m)})});
+  return Object.keys(out).sort().map(t=>({t,meds:out[t]}))}
+function taken(date){return (S.doses[date]&&S.doses[date].taken)||{}}
+function setTaken(date,key,on){const d=S.doses[date]||{date,taken:{}};d.taken=Object.assign({},d.taken);
+  if(on)d.taken[key]=nowHM();else delete d.taken[key];S.doses[date]=d;put("doses",date,d)}
+function dayRate(date){const sc=schedule(date);let n=0,k=0;const tk=taken(date);sc.forEach(s=>s.meds.forEach(m=>{n++;if(tk[m.id+"@"+s.t])k++}));return n?k/n:null}
+function medColor(m){return m.color||"#8aa39e"}
+
+/* ---------- 今天 ---------- */
+function pillSvg(m,size){const c=medColor(m),s=size||52;
+  if(m.form==="chew")return `<svg class="pillart" viewBox="0 0 52 52" width="${s}" height="${s}"><circle cx="26" cy="26" r="20" fill="${c}"/><path d="M6 26a20 20 0 0 1 40 0z" fill="#fff" opacity=".55"/><circle cx="26" cy="26" r="20" fill="none" stroke="rgba(0,0,0,.18)"/></svg>`;
+  if(m.form==="cap")return `<svg class="pillart" viewBox="0 0 52 52" width="${s}" height="${s}"><g transform="rotate(-35 26 26)"><rect x="6" y="17" width="40" height="18" rx="9" fill="#f4efe6" stroke="rgba(0,0,0,.18)"/><path d="M26 17h11a9 9 0 0 1 0 18H26z" fill="${c}"/></g></svg>`;
+  return `<svg class="pillart" viewBox="0 0 52 52" width="${s}" height="${s}"><circle cx="26" cy="26" r="18" fill="${c}" stroke="rgba(0,0,0,.18)"/><path d="M14 26h24" stroke="rgba(0,0,0,.22)" stroke-width="2"/></svg>`}
+function renderToday(){const d=today(),sc=schedule(d),tk=taken(d),nm=toMin(nowHM());
+  let n=0,k=0;sc.forEach(s=>s.meds.forEach(m=>{n++;if(tk[m.id+"@"+s.t])k++}));
+  const r=48,C=2*Math.PI*r,p=n?k/n:0;
+  $("#ring").innerHTML=`<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--soft)" stroke-width="12"/><circle cx="60" cy="60" r="${r}" fill="none" stroke="${p>=1?"var(--green)":"var(--teal)"}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(C*p).toFixed(1)} ${C.toFixed(1)}"/></svg><div class="c"><div><b>${k}/${n}</b><div class="small">今天吃了</div></div></div>`;
+  const pend=sc.filter(s=>s.meds.some(m=>!tk[m.id+"@"+s.t]));
+  const nx=pend.find(s=>toMin(s.t)>=nm-30)||pend[0];
+  if(!n)$("#next").innerHTML=`<p>今天沒有要吃的藥。</p><p class="small" style="margin-top:6px">${S.meds.length?"療程都結束了。":"到「藥品」新增，或把藥袋拍給 Claude。"}</p>`;
+  else if(!nx)$("#next").innerHTML=`<p style="color:var(--green);font-weight:700">今天的藥都吃完了</p><p class="small" style="margin-top:6px">別忘了到「身體」記一下今天的感覺。</p>`;
+  else{const dm=toMin(nx.t)-nm;const late=pend.filter(s=>toMin(s.t)<nm-30);
+    $("#next").innerHTML=`<div class="small">下一次</div><b>${nx.t}</b> <span>${dm>0?"還有 "+(dm>=60?Math.floor(dm/60)+" 小時 ":"")+dm%60+" 分":"現在吃"}</span><div style="margin-top:4px;font-size:14px">${nx.meds.map(m=>esc(m.name)).join("、")}</div>${late.length?`<div class="chip r" style="margin-top:6px">${ic("alert")}${late.map(s=>s.t).join("、")} 還沒勾</div>`:""}`}
+  $("#slots").innerHTML=sc.map(s=>{const all=s.meds.every(m=>tk[m.id+"@"+s.t]);const st=all?"done":(toMin(s.t)<nm-30?"late":(toMin(s.t)<=nm+60?"due":""));
+    const lbl=s.meds[0].timeLbl&&s.meds[0].timeLbl[s.meds[0].times.indexOf(s.t)]||"";
+    return `<div class="slot ${st}"><div class="tm">${s.t}<small>${esc(lbl)}</small></div><div class="box">${s.meds.map(m=>{const key=m.id+"@"+s.t,on=!!tk[key];
+      return `<div class="dose"><button class="tick${on?" on":""}" data-tk="${esc(key)}" aria-label="${on?"取消":"吃了"}">${ic("check")}</button><span class="dot" style="background:${medColor(m)}"></span><div class="grow"><div class="nm">${esc(m.name)} <span class="small" style="font-weight:400">${esc(m.dose||"")}</span></div><div class="hw">${on?"已吃 "+esc(tk[key]):esc(m.how||m.purpose||"")}</div></div></div>`}).join("")}</div></div>`}).join("")||`<div class="empty">${ic("pill")}<span>今天沒有排定的藥</span></div>`;
+  /* 療程 */
+  const act=S.meds.filter(m=>m.active!==false);
+  $("#course").innerHTML=act.length?act.map(m=>{if(!m.days)return `<div><div class="row"><span class="dot" style="background:${medColor(m)}"></span><b class="grow">${esc(m.name)}</b><span class="chip t">長期</span></div></div>`;
+    const day=Math.min(m.days,Math.max(0,diffD(m.start,d)+1)),end=addD(m.start,m.days-1);
+    let left=0;for(let x=d;x<=end;x=addD(x,1)){const t=taken(x);(m.times||[]).forEach(tt=>{if(!t[m.id+"@"+tt])left++})}
+    return `<div><div class="row"><span class="dot" style="background:${medColor(m)}"></span><b class="grow">${esc(m.name)}</b><span class="small">第 ${day} / ${m.days} 天</span></div><div class="cbar" style="margin:6px 0 4px"><i style="width:${(day/m.days*100).toFixed(0)}%;background:${medColor(m)}"></i></div><div class="small">${md(m.start)} 開始，${md(end)} 吃完・還剩 ${left} 次</div></div>`}).join(""):`<p class="small">沒有進行中的療程。</p>`}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-tk]");if(!b)return;const on=!b.classList.contains("on");setTaken(today(),b.dataset.tk,on);if(on)toast("記下來了");render()});
+
+/* ---------- 藥品 ---------- */
+const LV=["幾乎不經過","功能正常時不用擔心","功能不好時要調整","功能不好時禁用"];
+function lvBar(n){return `<div class="lv">${[1,2,3].map(i=>`<i style="${i<=n?"background:"+(n>=3?"var(--red)":n>=2?"var(--amber)":"var(--teal)"):""}"></i>`).join("")}</div>`}
+function organHtml(m){if(!m.liver&&!m.kidney)return `<p class="small">${mode==="db"?"還沒有肝腎資料，可以請 Claude 補上。":"本機版沒有肝腎資料。"}</p>`;
+  const o=(k,name,icn)=>{const x=m[k]||{};return `<div class="org"><div class="row" style="gap:6px">${ic(icn)}<b>${name}</b></div>${lvBar(x.lv||0)}<div class="t">${esc(x.t||"")}</div>${x.if?`<div class="if">功能不好時：${esc(x.if)}</div>`:""}</div>`};
+  return `<div class="organs">${o("liver","肝臟","liver")}${o("kidney","腎臟","kidney")}</div>`}
+function medCard(m,open){const B=m.body||[];const T={ok:["ok","預期的效果"],side:["info","可能的副作用"],stop:["stop","出現就停藥、找醫師"]};
+  const days=m.days?`${md(m.start)} 起 ${m.days} 天`:(m.start?md(m.start)+" 起・長期":"長期");
+  return `<div class="med${open?" open":""}" data-mid="${esc(m.id)}"><div class="mh" data-open>${pillSvg(m)}<div class="grow"><h3>${esc(m.name)}</h3><div class="sub">${esc(m.zh||"")}${m.zh&&m.purpose?"・":""}${esc(m.purpose||"")}</div></div>${ic("right")}</div>
+  <div class="mb">
+    <dl class="kv"><dt>成分</dt><dd>${esc(m.ing||"—")}</dd><dt>類別</dt><dd>${esc(m.cls||"—")}</dd><dt>吃法</dt><dd>${esc(m.dose||"")} ${esc(m.how||"")}<br><span class="small">${(m.times||[]).join("、")}・${days}</span></dd>${m.from?`<dt>開藥</dt><dd>${esc(m.from)}</dd>`:""}</dl>
+    ${m.mech?`<div class="sec"><h4>${ic("info")}它怎麼作用</h4><p style="font-size:14px">${esc(m.mech)}</p>${m.onset?`<p class="small" style="margin-top:4px">多久有效：${esc(m.onset)}</p>`:""}</div>`:""}
+    ${B.length?`<div class="sec"><h4>${ic("body")}吃了身體會有什麼變化</h4><div class="bodyl">${["ok","side","stop"].map(k=>B.filter(x=>x.k===k).map(x=>`<div class="bl ${k}">${ic(T[k][0])}<div><b>${T[k][1]}</b>・${esc(x.t)}</div></div>`).join("")).join("")}</div></div>`:""}
+    <div class="sec"><h4>${ic("liver")}肝臟、腎臟</h4>${organHtml(m)}</div>
+    ${(m.inter||[]).length?`<div class="sec"><h4>${ic("alert")}跟其他東西一起吃要注意</h4><div style="display:grid;gap:6px">${m.inter.map(x=>`<div class="inter${x.lv==="r"?" r":""}">${esc(x.t)}</div>`).join("")}</div></div>`:""}
+    ${m.tip?`<div class="soft" style="font-size:14px">${esc(m.tip)}</div>`:""}
+    ${(m.src||[]).length?`<div class="src">資料來源：${m.src.map(s=>/^https:\/\//.test(s.u||"")?`<a href="${esc(s.u)}" target="_blank" rel="noopener">${esc(s.t)}</a>`:esc(s.t)).join("・")}</div>`:""}
+    <div class="row"><button class="btn sm" data-edit="${esc(m.id)}">${ic("edit")}改時間或天數</button></div>
+  </div></div>`}
+const openSet=new Set();
+function renderMeds(){const d=today();const act=S.meds.filter(m=>m.active!==false&&(!m.days||diffD(m.start,d)<m.days)),past=S.meds.filter(m=>!act.includes(m));
+  $("#medList").innerHTML=act.map(m=>medCard(m,openSet.has(m.id))).join("")||`<div class="empty">${ic("pill")}<span>還沒有藥。按右上「新增」，或把藥袋拍給 Claude。</span></div>`;
+  $("#pastWrap").hidden=!past.length;$("#pastList").innerHTML=past.map(m=>medCard(m,openSet.has(m.id))).join("")}
+document.addEventListener("click",e=>{const h=e.target.closest("[data-open]");if(!h)return;const c=h.closest(".med"),id=c.dataset.mid;c.classList.toggle("open");c.classList.contains("open")?openSet.add(id):openSet.delete(id)});
+
+/* 新增／編輯 */
+let editing=null;
+function openForm(m){editing=m||null;$("#mdT").textContent=m?"改 "+m.name:"新增藥品";
+  $("#fName").value=m?m.name:"";$("#fPurpose").value=m?m.purpose||"":"";$("#fDose").value=m?m.dose||"":"1 錠";$("#fHow").value=m?m.how||"":"";
+  $("#fTimes").value=m?(m.times||[]).join(", "):"08:30, 20:30";$("#fStart").value=m?m.start||today():today();$("#fDays").value=m&&m.days?m.days:"";
+  $("#fStop").hidden=!m;$("#fStop").textContent=m&&m.active===false?"重新啟用":"停用這個藥";
+  $("#fHint").textContent=mode==="db"?(m?"改了時間之後，說「同步用藥到 GTD」，Claude 會更新 GTD 裡的提醒。":"存好後，請 Claude 幫你補上這個藥的作用、副作用和肝腎影響。"):"";
+  const dl=$("#medDlg");try{dl.showModal()}catch(e){dl.setAttribute("open","")}}
+$("#addMed").onclick=()=>openForm(null);
+document.addEventListener("click",e=>{const b=e.target.closest("[data-edit]");if(b)openForm(S.meds.find(m=>m.id===b.dataset.edit))});
+$("#medForm").addEventListener("submit",e=>{if(e.submitter&&e.submitter.value!=="ok")return;
+  const times=$("#fTimes").value.split(/[,，、\s]+/).map(s=>s.trim()).filter(Boolean).map(s=>{const m=s.match(/^(\d{1,2})[:：]?(\d{2})$/);return m?pad(+m[1])+":"+m[2]:null}).filter(Boolean).sort();
+  if(!$("#fName").value.trim()||!times.length){e.preventDefault();toast("請填藥名和時間（例如 08:30）");return}
+  const m=editing?Object.assign({},editing):{id:"m"+Date.now().toString(36),active:true,created:Date.now()};
+  const oldTimes=(m.times||[]).join();
+  m.name=$("#fName").value.trim();m.purpose=$("#fPurpose").value.trim();m.dose=$("#fDose").value.trim();m.how=$("#fHow").value.trim();
+  m.times=times;if(oldTimes!==times.join())delete m.timeLbl;m.start=$("#fStart").value||today();const dd=parseInt($("#fDays").value,10);m.days=dd>0?dd:0;
+  const i=S.meds.findIndex(x=>x.id===m.id);if(i>=0)S.meds[i]=m;else S.meds.push(m);put("meds",m.id,m);toast("已儲存");render()});
+$("#fStop").onclick=()=>{if(!editing)return;const m=Object.assign({},editing);if(m.active===false){m.active=true;delete m.end}else{m.active=false;m.end=today()}
+  const i=S.meds.findIndex(x=>x.id===m.id);S.meds[i]=m;put("meds",m.id,m);$("#medDlg").close();toast(m.active?"已重新啟用":"已停用");render()};
+
+/* ---------- 身體 ---------- */
+let bDate=today(),bDraft=null;
+const BLOAT=["沒有","一點","明顯","很脹"],STOOL=["正常","偏軟","腹瀉","便秘","沒排"],SIDE=["口乾","頭痛","腹瀉","便秘","嘴巴怪味","心悸","頭暈","乳房脹痛","皮膚癢、疹子"];
+function loadDraft(){const b=S.body[bDate]||{};bDraft={date:bDate,pain:b.pain==null?null:b.pain,bloat:b.bloat==null?null:b.bloat,nau:b.nau==null?null:b.nau,stool:b.stool||"",side:(b.side||[]).slice(),note:b.note||""}}
+function renderBody(){if(!bDraft||bDraft.date!==bDate)loadDraft();
+  $("#dLbl").textContent=(bDate===today()?"今天 ":"")+md(bDate);$("#dNext").disabled=bDate>=today();
+  $("#qPain").innerHTML=Array.from({length:11},(_,i)=>`<button data-q="pain" data-v="${i}" class="${bDraft.pain===i?"on":""}">${i}</button>`).join("");
+  $("#qBloat").innerHTML=BLOAT.map((t,i)=>`<button data-q="bloat" data-v="${i}" class="${bDraft.bloat===i?"on":""}">${t}</button>`).join("");
+  $("#qNau").innerHTML=BLOAT.map((t,i)=>`<button data-q="nau" data-v="${i}" class="${bDraft.nau===i?"on":""}">${["沒有","一點","明顯","吐了"][i]}</button>`).join("");
+  $("#qStool").innerHTML=STOOL.map(t=>`<button data-q="stool" data-v="${t}" class="${bDraft.stool===t?"on":""}">${t}</button>`).join("");
+  $("#qSide").innerHTML=SIDE.map(t=>`<button data-q="side" data-v="${t}" class="${bDraft.side.includes(t)?"on":""}">${t}</button>`).join("");
+  if(document.activeElement!==$("#qNote"))$("#qNote").value=bDraft.note;
+  renderChart()}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(!b)return;const q=b.dataset.q,v=b.dataset.v;
+  if(q==="side"){const i=bDraft.side.indexOf(v);i>=0?bDraft.side.splice(i,1):bDraft.side.push(v)}
+  else if(q==="stool")bDraft.stool=bDraft.stool===v?"":v;else{const n=+v;bDraft[q]=bDraft[q]===n?null:n}renderBody()});
+$("#qNote").addEventListener("input",e=>{bDraft.note=e.target.value});
+$("#dPrev").onclick=()=>{bDate=addD(bDate,-1);renderBody()};$("#dNext").onclick=()=>{if(bDate<today()){bDate=addD(bDate,1);renderBody()}};
+$("#saveBody").onclick=()=>{const old=S.body[bDate]||{};const d=Object.assign({},old,bDraft,{ts:Date.now()});S.body[bDate]=d;put("body",bDate,d);toast("已儲存 "+md(bDate));renderChart()};
+function renderChart(){const end=today(),N=14,days=Array.from({length:N},(_,i)=>addD(end,i-N+1));
+  const W=340,H=150,L=22,R=8,T=10,Bt=24,iw=(W-L-R)/(N-1),y=v=>T+(H-T-Bt)*(1-v/10);
+  let g="";for(let v=0;v<=10;v+=5)g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="var(--mute)">${v}</text>`;
+  days.forEach((d,i)=>{const r=dayRate(d),x=L+i*iw;if(r!=null)g+=`<rect x="${x-5}" y="${y(r*10)}" width="10" height="${y(0)-y(r*10)}" rx="2" fill="var(--teal)" opacity=".28"/>`;
+    if(i%2===N%2||i===N-1)g+=`<text x="${x}" y="${H-6}" font-size="10" text-anchor="${i===N-1?"end":"middle"}" fill="${d===end?"var(--ink)":"var(--mute)"}">${+d.slice(5,7)}/${+d.slice(8)}</text>`});
+  const line=(f,col,k)=>{let p="",dots="";days.forEach((d,i)=>{const b=S.body[d];const v=b&&b[k]!=null?f(b[k]):null;if(v==null)return;const x=L+i*iw;p+=(p?"L":"M")+x.toFixed(1)+" "+y(v).toFixed(1);dots+=`<circle cx="${x}" cy="${y(v)}" r="3.2" fill="${col}"/>`});return `<path d="${p}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>${dots}`};
+  const starts=S.meds.filter(m=>m.start&&m.start>=days[0]).map(m=>m.start);
+  [...new Set(starts)].forEach(s=>{const x=L+diffD(days[0],s)*iw;g+=`<line x1="${x}" x2="${x}" y1="${T}" y2="${y(0)}" stroke="var(--teal)" stroke-dasharray="3 3"/><text x="${x+3}" y="${T+8}" font-size="9" fill="var(--teal)">開始吃藥</text>`});
+  $("#chart").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="最近 14 天胃痛、脹氣與吃藥比例">${g}${line(v=>v*10/3,"var(--amber)","bloat")}${line(v=>v,"var(--red)","pain")}</svg>`;
+  /* 效果摘要：開始吃藥前後比較 */
+  const st=S.meds.filter(m=>m.start&&(m.active!==false||m.end)).map(m=>m.start).sort()[0];
+  const pain=d=>S.body[d]&&S.body[d].pain!=null?S.body[d].pain:null;
+  const all=Object.keys(S.body).sort();
+  const before=st?all.filter(d=>d<st&&d>=addD(st,-7)).map(pain).filter(v=>v!=null):[];
+  const recent=all.filter(d=>d>addD(end,-3)).map(pain).filter(v=>v!=null);
+  const avg=a=>a.length?(a.reduce((x,y)=>x+y,0)/a.length):null;
+  const rates=days.slice(-7).filter(d=>S.doses[d]||d===end).map(dayRate).filter(v=>v!=null);
+  const a1=avg(before),a2=avg(recent),rr=avg(rates);
+  $("#eff").innerHTML=`<div><b>${a1==null?"—":a1.toFixed(1)}</b><span>吃藥前胃痛</span></div><div><b style="color:${a2!=null&&a1!=null&&a2<a1?"var(--green)":"inherit"}">${a2==null?"—":a2.toFixed(1)}</b><span>最近 3 天胃痛</span></div><div><b>${rr==null?"—":Math.round(rr*100)+"%"}</b><span>7 天按時吃藥</span></div>`;
+  const sideDays={};all.filter(d=>d>addD(end,-7)).forEach(d=>(S.body[d].side||[]).forEach(s=>sideDays[s]=(sideDays[s]||0)+1));
+  const sd=Object.entries(sideDays).sort((a,b)=>b[1]-a[1]);
+  $("#effNote").textContent=(a1!=null&&a2!=null?(a2<a1?"胃痛比吃藥前輕了。":a2>a1?"胃痛沒有比吃藥前好，回診時跟醫師說。":"胃痛跟吃藥前差不多。"):"多記幾天，就能看出藥有沒有效。")+(sd.length?" 最近 7 天出現過："+sd.map(x=>x[0]+" "+x[1]+" 天").join("、")+"，可以對照「藥品」頁的副作用。":"")}
+
+/* ---------- 肝腎 ---------- */
+function renderOrgan(){const act=S.meds.filter(m=>m.active!==false&&(!m.days||diffD(m.start,today())<m.days));
+  const has=act.filter(m=>m.route);
+  const cols=[["gut","在哪裡作用","gi"],["blood","吸收進血液","abs"],["liver","肝臟代謝","liver"],["kidney","腎臟排出","kidney"]];
+  const colr=n=>n>=2?"var(--amber)":n===1?"var(--teal)":"var(--line)";
+  $("#route").innerHTML=has.length?`<div class="rg h">${cols.map(c=>`<div>${ic(c[0])}${c[1]}</div>`).join("")}</div>${has.map(m=>`<div class="rm"><span class="dot" style="background:${medColor(m)}"></span>${esc(m.short||m.name)}</div><div class="rg">${cols.map(c=>{const x=m.route[c[2]]||{};return `<div class="c">${c[2]==="gi"?"":`<span class="lvdot" style="background:${colr(x.lv||0)}"></span><br>`}${esc(x.t||"")}</div>`}).join("")}</div>`).join("")}<p class="small" style="margin-top:10px">圓點顏色：灰＝不經過，綠＝會經過，橘＝主要經過這裡。</p>`
+    :`<div class="empty">${ic("organ")}<span>${mode==="db"?"請 Claude 補上藥品的吸收與代謝資料，這裡就會畫出來。":"本機版沒有藥品的代謝資料。"}</span></div>`;
+  $("#organCards").innerHTML=act.map(m=>`<div class="card"><div class="row" style="margin-bottom:8px"><span class="dot" style="background:${medColor(m)}"></span><b>${esc(m.name)}</b></div>${organHtml(m)}</div>`).join("");
+  const warn=act.flatMap(m=>(m.inter||[]).filter(x=>x.lv==="r").map(x=>({m,x})));
+  $("#interWrap").innerHTML=warn.length?`<div class="warnbox"><h3>${ic("alert")}特別注意</h3><div style="display:grid;gap:8px;font-size:14px">${warn.map(w=>`<div><b>${esc(w.m.short||w.m.name)}</b>：${esc(w.x.t)}</div>`).join("")}</div></div>`:""}
+
+/* ---------- 提醒 ---------- */
+function renderRemind(){const sc=schedule(today());
+  const act=S.meds.filter(m=>m.active!==false&&(!m.days||diffD(m.start,today())<m.days));
+  $("#timeList").innerHTML=act.length?act.map(m=>`<div class="row"><span class="dot" style="background:${medColor(m)}"></span><div class="grow"><b>${esc(m.name)}</b><div class="small">${(m.times||[]).map((t,i)=>t+(m.timeLbl&&m.timeLbl[i]?" "+m.timeLbl[i]:"")).join("・")}</div></div><button class="btn sm" data-edit="${esc(m.id)}">${ic("edit")}改</button></div>`).join(""):`<p class="small">沒有進行中的藥。</p>`;
+  const g=S.gtd;
+  if(mode!=="db"){$("#gtdHint").innerHTML=`GTD 提醒由 Claude 排進 GTD 的 Claude App 版，這個本機版看不到。`;$("#gtdList").innerHTML="";return}
+  if(!g||!(g.items||[]).length){$("#gtdHint").textContent="還沒有排進 GTD。跟 Claude 說「同步用藥到 GTD」。";$("#gtdList").innerHTML="";return}
+  const up=(g.items||[]).filter(x=>x.date>=today()).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  $("#gtdHint").textContent=`Claude 在 ${g.updated||""} 排進 GTD 行事曆，GTD 的小秘書早晚提醒時也會帶到。`;
+  $("#gtdList").innerHTML=up.map(x=>`<div class="gi"><span class="mono">${md(x.date).replace(/（.）/,"")} ${esc(x.time)}</span><span class="grow">${esc(x.title)}</span></div>`).join("")||`<p class="small">GTD 裡的吃藥提醒都過了。</p>`}
+
+/* ---------- 分頁 ---------- */
+const TABS=["today","meds","body","organ","remind"];let cur=null;
+function render(){const t=cur||"today";$("#hdate").textContent=md(today());
+  if(t==="today")renderToday();else if(t==="meds")renderMeds();else if(t==="body")renderBody();else if(t==="organ")renderOrgan();else renderRemind()}
+function go(){let h=location.hash.slice(1);if(!TABS.includes(h))h="today";
+  document.querySelectorAll("section[data-tab]").forEach(s=>s.hidden=s.dataset.tab!==h);
+  document.querySelectorAll("#tabs a").forEach(a=>a.setAttribute("aria-selected",a.dataset.t===h));
+  if(h!==cur){cur=h;scrollTo(0,0)}render()}
+addEventListener("hashchange",go);
+setInterval(()=>{if(cur==="today")renderToday()},60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)render()});
+$("#share").onclick=async()=>{const s=$("#share span");try{await navigator.clipboard.writeText(location.href.split("#")[0]);s.textContent="已複製"}catch(e){s.textContent="請從網址列複製"}setTimeout(()=>s.textContent="分享",1800)};
+
+/* ---------- 啟動：Claude App 版用 db，其他地方用 localStorage ---------- */
+loadLocal();go();
+(async()=>{let db=null;
+  try{if(window.claude&&typeof window.claude.use==="function")db=await window.claude.use("db")}catch(e){db=null}
+  if(!db){$("#localNote").hidden=false;return}
+  DB=db;mode="db";S={meds:[],doses:{},body:{},gtd:null};render();
+  const map=(col,fn)=>db.collection(col).onSnapshot(sn=>{fn(sn.docs.map(d=>Object.assign({id:d.id},d.data()||{})));render()},()=>{});
+  map("meds",a=>{S.meds=a.sort((x,y)=>(x.order||99)-(y.order||99))});
+  map("doses",a=>{S.doses={};a.forEach(d=>S.doses[d.id]=d)});
+  map("body",a=>{S.body={};a.forEach(d=>S.body[d.id]=d);if(bDraft&&!S.body[bDraft.date])return;if(cur!=="body")bDraft=null});
+  db.doc("meta/gtd").onSnapshot(s=>{S.gtd=s.exists?s.data():null;if(cur==="remind")render()},()=>{});
+})();
+</script>
+<script>/*offline*/if(location.hostname!=='claude.ai'&&"serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});</script>
+</body>
+</html>
