@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="author" content="Jim Lu">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="app-version" content="2026-12-08a">
+<meta name="theme-color" content="#efe7da">
+<link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon.svg">
+<title>咖啡對對碰</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg:#EFE7DA;--panel:#F8F3EA;--card:#FFFDF8;--edge:#CDBDA5;--ink:#2B211A;--soft:#7A6A5B;--line:#DCCDB7;
+  --accent:#8A4B2A;--sel:#D9A441;--sel-bg:#FBF0D6;--sel-edge:#A8761C;--ok:#4C7A4E;--ok-edge:#2F5332;--bad:#C0483C;
+  --land:#E3D5BF;--sea:#F6EFE3;--belt:rgba(138,75,42,.08);--pin:#B23A2A;--scrim:rgba(43,33,26,.45);
+  --f-serif:"Noto Serif TC","Songti TC",serif;--f-sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  color-scheme:light
+}
+:root[data-theme="dark"]{
+  --bg:#1B1612;--panel:#241D18;--card:#2D251F;--edge:#0E0B09;--ink:#EDE3D6;--soft:#A99886;--line:#3E342C;
+  --accent:#D08A5E;--sel:#D9A441;--sel-bg:#3A3020;--sel-edge:#7C5713;--ok:#5E9461;--ok-edge:#2B4A2D;--bad:#D9574A;
+  --land:#4A3E33;--sea:#2A231D;--belt:rgba(208,138,94,.10);--pin:#F07A5F;--scrim:rgba(0,0,0,.6);color-scheme:dark
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--f-sans);overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+[hidden]{display:none!important}
+button{font-family:var(--f-sans);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+svg{display:block}
+.app{height:100%;display:flex;flex-direction:column;gap:9px;max-width:860px;margin:0 auto;
+  padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{margin:0;font:900 1.3rem/1.2 var(--f-serif);letter-spacing:.04em;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h1 small{display:block;font:500 .78rem/1.3 var(--f-sans);color:var(--soft);letter-spacing:0}
+.hb{display:flex;gap:6px;flex-shrink:0}
+.ib{border:1px solid var(--line);background:var(--panel);border-radius:999px;height:34px;padding:0 12px;display:inline-flex;align-items:center;gap:5px;font-size:.86rem;font-weight:700}
+.ib svg{width:16px;height:16px}
+.ib:active{transform:translateY(1px)}
+@media (max-width:430px){.ib .lb{display:none}.ib{padding:0 9px}}
+.stats{display:flex;align-items:center;gap:12px;font-size:.85rem;color:var(--soft)}
+.stats b{color:var(--ink);font-variant-numeric:tabular-nums}
+.dots{display:flex;gap:4px;flex:1;justify-content:flex-end;flex-wrap:wrap}
+.dots i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--edge)}
+.dots i.got{background:var(--ok);border-color:var(--ok)}
+.timerow{display:flex;align-items:center;gap:8px;position:relative}
+.timer{flex:1;height:8px;border-radius:9px;background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.timer i{display:block;height:100%;background:var(--accent);transform-origin:left;transition:transform .1s linear}
+.timerow.low .timer i{background:var(--bad)}
+.tsec{font-size:.82rem;font-weight:700;min-width:3.6em;text-align:right;font-variant-numeric:tabular-nums}
+.penalty{position:absolute;right:0;top:-18px;color:var(--bad);font-weight:700;font-size:.85rem;opacity:0}
+.penalty.show{animation:fly .9s}
+@keyframes fly{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-14px)}}
+.tray{background:var(--panel);border:1.5px dashed var(--edge);border-radius:14px;min-height:62px;padding:8px 14px;display:flex;flex-direction:column;justify-content:center;gap:1px;position:relative}
+.tray .t1{font-weight:700;font-size:1rem}
+.tray .t2{font-size:.84rem;color:var(--soft);line-height:1.45}
+.tray.ok{border-style:solid;border-color:var(--ok)}
+.tray.tap{cursor:pointer;padding-right:32px}
+.tray .more{font-size:.78rem;font-weight:700;color:var(--ok)}
+.tray .chev{position:absolute;right:10px;top:50%;width:16px;height:16px;margin-top:-8px;color:var(--ok)}
+
+.board{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));grid-template-rows:repeat(var(--rows,4),minmax(var(--rmin,0px),1fr));gap:9px;padding:2px 2px 8px}
+.card{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 4px 0 var(--edge);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 6px;min-width:0;min-height:0;overflow:hidden;transition:transform .12s,background .15s,box-shadow .15s}
+.card:active{transform:translateY(2px);box-shadow:0 2px 0 var(--edge)}
+.card .kd{position:absolute;left:7px;top:5px;font-size:.62rem;color:var(--soft);letter-spacing:.08em}
+.card .nm{font:900 var(--mfs,1.12rem)/1.2 var(--f-serif);text-align:center;text-wrap:balance}
+.card .en{font-size:.72rem;color:var(--soft);text-align:center;line-height:1.2;overflow-wrap:anywhere}
+.card .clue{font-size:var(--cfs,.78rem);line-height:1.35;text-align:center;text-wrap:balance}
+.card .clue2{font-size:.68rem;color:var(--soft);text-align:center}
+.card .mapw{width:100%;flex:0 1 auto;min-height:0}
+.card .mapw svg{width:100%;height:auto;max-height:70px;border-radius:6px}
+.card .gi{width:34px;height:34px;color:var(--accent);flex-shrink:0}
+.card .gi svg{width:100%;height:100%}
+.chips{display:flex;flex-wrap:wrap;gap:3px;justify-content:center}
+.chip{font-size:var(--cfs,.74rem);border-radius:999px;padding:1px 7px;background:var(--panel);border:1px solid var(--line);white-space:nowrap}
+.fl{display:inline-flex;align-items:center;gap:4px}
+.fl i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.card .newtag{position:absolute;right:6px;top:5px;font-size:.62rem;font-weight:700;color:#fff;background:var(--accent);border-radius:6px;padding:0 5px}
+.card.sel{background:var(--sel-bg);box-shadow:0 4px 0 var(--sel-edge);transform:translateY(-2px);outline:2.5px solid var(--sel)}
+.card.bad{animation:shake .45s}
+.card.match{background:var(--ok);border-color:var(--ok);box-shadow:0 4px 0 var(--ok-edge);outline:0;animation:pop .6s .3s forwards}
+.card.match *{color:#fff!important}
+.card.match .chip{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.3)}
+.card.match .mapw svg{opacity:.85}
+.card.gone{visibility:hidden}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes pop{to{transform:scale(.85);opacity:0}}
+
+.overlay{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
+.panel{background:var(--bg);border-radius:20px;width:100%;max-width:520px;max-height:calc(100% - 20px);overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.panel>*{flex-shrink:0}
+.panel h2{margin:0;font:900 1.25rem/1.3 var(--f-serif);text-align:center}
+.panel p{margin:0;text-align:center;color:var(--soft)}
+.big{border:0;background:var(--accent);color:#fff;border-radius:14px;padding:12px;font-size:1rem;font-weight:700;width:100%}
+.big.alt{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.row2{display:flex;gap:8px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex-shrink:0;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;font-size:.84rem;font-weight:700}
+.tab[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chap{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.chap b{font:900 1.02rem var(--f-serif)}
+.chap span{font-size:.82rem;color:var(--soft)}
+.lvls{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.lv{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 3px 0 var(--edge);min-height:76px}
+.lv .n{font:900 1.05rem var(--f-serif)}
+.lv .t{font-size:.68rem;color:var(--soft);text-align:center;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lv .s{font-size:.8rem;color:var(--sel);letter-spacing:1px}
+.lv .s .off{color:var(--line)}
+.lv.cur{outline:2.5px solid var(--accent)}
+.lv:disabled{opacity:.4}
+.stars{font-size:2.2rem;text-align:center;color:var(--sel);letter-spacing:4px}
+.stars .off{color:var(--line)}
+.res{display:flex;justify-content:space-around;text-align:center}
+.res b{display:block;font:900 1.3rem var(--f-serif)}
+.res span{font-size:.78rem;color:var(--soft)}
+.learned{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.learned span{font-size:.8rem;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+.learned span.nw{border-color:var(--accent);color:var(--accent);font-weight:700}
+.grp{display:flex;flex-direction:column;gap:6px}
+.lab{font-size:.8rem;color:var(--soft);font-weight:700}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.sig{text-align:center;font-size:11px;letter-spacing:.08em;opacity:.55}
+/* info */
+.ih{text-align:center}
+.ih .nm{font:900 1.55rem/1.25 var(--f-serif)}
+.ih .en{color:var(--soft);font-size:.88rem}
+.ih .kd{display:inline-block;font-size:.72rem;border:1px solid var(--line);border-radius:999px;padding:1px 9px;margin-bottom:4px;color:var(--soft)}
+.ifig{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;display:flex;justify-content:center;align-items:center}
+.ifig svg{width:100%;height:auto;max-height:240px}
+.ifig .gbig{width:110px;height:110px;color:var(--accent)}
+.isec{display:flex;flex-direction:column;gap:5px}
+.isec h3{margin:0;font-size:.78rem;letter-spacing:.1em;color:var(--soft)}
+.isec .tx{font-size:.95rem;line-height:1.65}
+.kv{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:.9rem}
+.kv dt{color:var(--soft)}.kv dd{margin:0}
+.ilink{display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-weight:700;text-decoration:none;font-size:.9rem}
+.ilink svg{width:16px;height:16px}
+/* dex */
+.dex{display:flex;flex-direction:column;gap:6px}
+.dx{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;text-align:left;display:flex;align-items:center;gap:10px}
+.dx .g{width:28px;height:28px;color:var(--accent);flex-shrink:0}
+.dx .g svg{width:100%;height:100%}
+.dx b{font:900 .98rem var(--f-serif)}
+.dx small{display:block;color:var(--soft);font-size:.78rem;line-height:1.35}
+.dx .c{margin-left:auto;font-size:.72rem;color:var(--soft);flex-shrink:0}
+.dx.lock{opacity:.45}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1 id="ttl">咖啡對對碰<small id="sub">產區・品種・處理法・器材</small></h1>
+    <div class="hb">
+      <button class="ib" id="mapBtn" aria-label="關卡"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span class="lb">關卡</span></button>
+      <button class="ib" id="dexBtn" aria-label="圖鑑"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/></svg><span class="lb">圖鑑</span></button>
+      <button class="ib" id="againBtn" aria-label="重來"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span class="lb">重來</span></button>
+      <button class="ib" id="themeBtn" aria-label="夜晚模式"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg></button>
+    </div>
+  </header>
+  <div class="timerow" id="timerow" hidden><span class="timer"><i id="tbar"></i></span><span class="tsec" id="tsec"></span><span class="penalty" id="pen"></span></div>
+  <div class="stats"><span id="tmWrap">時間 <b id="tm">0:00</b></span><span>失誤 <b id="ms">0</b></span><div class="dots" id="dots"></div></div>
+  <div class="tray" id="tray"><div class="t1">點兩張能配對的卡片</div><div class="t2">一張是名字，另一張是它的位置、風味、特徵或規格。</div></div>
+  <div class="board" id="board"></div>
+</div>
+
+<div class="overlay" id="mapOv" hidden>
+  <div class="panel">
+    <h2>咖啡對對碰</h2>
+    <div class="sig">Made by <b>Jim Lu</b></div>
+    <p id="mapStars"></p>
+    <div class="tabs" id="tabs"></div>
+    <div class="chap" id="chap"></div>
+    <div class="lvls" id="lvls"></div>
+    <div class="row2"><button class="big alt" id="freeBtn">自由練習</button><button class="big alt" id="mapDex">圖鑑</button></div>
+    <button class="big alt" id="mapClose">回到目前這關</button>
+    <small style="text-align:center;color:var(--soft);font-size:.72rem">進度存在這台裝置</small>
+  </div>
+</div>
+
+<div class="overlay" id="freeOv" hidden>
+  <div class="panel">
+    <h2>自由練習</h2>
+    <div class="grp"><span class="lab">主題（可複選）</span><div class="opts" id="fTh"></div></div>
+    <div class="grp"><span class="lab">每局幾對</span><div class="opts" id="fN"></div></div>
+    <div class="row2"><button class="big" id="fGo">開始</button><button class="big alt" id="fBack">返回</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="dexOv" hidden>
+  <div class="panel">
+    <h2>圖鑑</h2>
+    <div class="tabs" id="dexTabs"></div>
+    <div class="dex" id="dexList"></div>
+    <button class="big alt" id="dexClose">關閉</button>
+  </div>
+</div>
+
+<div class="overlay" id="infoOv" hidden><div class="panel" id="infoBody"></div></div>
+
+<div class="overlay" id="winOv" hidden>
+  <div class="panel">
+    <h2 id="winT">全部配對完成</h2>
+    <div class="stars" id="stars"></div>
+    <p id="winP"></p>
+    <div class="res"><div><b id="rT"></b><span>時間</span></div><div><b id="rM"></b><span>失誤</span></div><div><b id="rN"></b><span>配對</span></div></div>
+    <div class="learned" id="learned"></div>
+    <button class="big" id="nextBtn">下一關</button>
+    <div class="row2"><button class="big alt" id="replayBtn">再玩一次</button><button class="big alt" id="win2Map">關卡地圖</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="loseOv" hidden>
+  <div class="panel">
+    <h2>時間到</h2>
+    <p id="loseP"></p>
+    <div class="row2"><button class="big" id="retryBtn">再試一次</button><button class="big alt" id="lose2Map">關卡地圖</button></div>
+  </div>
+</div>
+
+<script>
+/* ================= 資料 ================= */
+/* 產區：id, 名稱, 英文, 國家, 緯度, 經度, 位置, 海拔, 風味, 小知識 */
+const REG=[
+ ['yirga','耶加雪菲','Yirgacheffe','衣索比亞',6.16,38.21,'衣索比亞南部・Gedeo 區','1,750–2,200 m',['茉莉','檸檬','佛手柑','紅茶'],'水洗耶加雪菲幾乎是「花香咖啡」的代名詞，多由小農把咖啡果送到處理站集中處理。'],
+ ['guji','古吉','Guji','衣索比亞',5.85,38.75,'衣索比亞南部・Oromia 州','1,800–2,300 m',['草莓','藍莓','水蜜桃','花香'],'古吉以前常被歸在西達摩名下，後來才以自己的名字出名，日曬豆果香特別奔放。'],
+ ['harrar','哈拉','Harrar','衣索比亞',9.31,42.12,'衣索比亞東部高原・古城哈拉周邊','1,500–2,100 m',['藍莓','紅酒','可可','香料'],'東部氣候乾燥，傳統以日曬處理，帶野性的發酵果香。'],
+ ['nyeri','涅里','Nyeri','肯亞',-0.42,36.95,'肯亞中部・肯亞山與阿伯德爾山之間','1,600–2,000 m',['黑醋栗','葡萄柚','番茄','紅酒'],'肯亞豆用 AA、AB 等顆粒大小分級；SL28、SL34 加上火山土，讓酸質特別明亮多汁。'],
+ ['huila','薇拉','Huila','哥倫比亞',2.5,-75.6,'哥倫比亞南部・安地斯山脈中段','1,250–2,000 m',['紅色莓果','柑橘','焦糖','蔗糖'],'哥倫比亞產量最大的產區之一，也是粉紅波旁的知名產地。'],
+ ['boquete','波奎特','Boquete','巴拿馬',8.78,-82.43,'巴拿馬西部・巴魯火山東側山谷','1,200–1,900 m',['茉莉','熱帶水果','柑橘','蜂蜜'],'火山土與山谷裡的細雨霧氣（bajareque）造就細緻風味，也是藝伎爆紅的起點。'],
+ ['antigua','安提瓜','Antigua','瓜地馬拉',14.56,-90.73,'瓜地馬拉中南部・三座火山環繞的谷地','1,500–1,700 m',['可可','煙燻','香料','堅果'],'被阿瓜、富埃戈、阿卡特南戈三座火山包圍，火山灰土壤讓風味厚實、帶煙燻感。'],
+ ['huehue','薇薇特南果','Huehuetenango','瓜地馬拉',15.32,-91.47,'瓜地馬拉西北・和墨西哥交界的高原','1,500–2,000 m',['紅蘋果','葡萄','酒香','明亮酸'],'從墨西哥吹來的乾熱氣流讓高海拔也不容易結霜，可以種到很高。'],
+ ['tarrazu','塔拉珠','Tarrazú','哥斯大黎加',9.65,-84.02,'哥斯大黎加中部・首都聖荷西南方山區','1,200–1,900 m',['柑橘','蜂蜜','紅糖','乾淨'],'哥斯大黎加的微處理場（micro mill）帶動了蜜處理的流行。'],
+ ['cerrado','喜拉朵','Cerrado Mineiro','巴西',-18.94,-46.99,'巴西東南・米納斯吉拉斯州高原','800–1,300 m',['堅果','牛奶巧克力','焦糖','低酸'],'地勢平坦、乾濕季分明，大量機械採收；是巴西第一個取得原產地保護的咖啡產區。'],
+ ['mandheling','曼特寧','Mandheling','印尼',2.6,98.8,'印尼蘇門答臘北部・多巴湖周邊','1,100–1,600 m',['草本','雪松','黑巧克力','厚實'],'曼特寧其實是當地族群的名字；濕剝法讓生豆偏藍綠色，口感厚重、酸度低。'],
+ ['yemen','葉門','Yemen','葉門',15.1,43.6,'阿拉伯半島西南・紅海東岸山區梯田','1,500–2,500 m',['葡萄乾','果乾','香料','可可'],'古老的摩卡港曾是咖啡出口的代名詞，豆子多在梯田或屋頂上日曬。'],
+ ['bluemtn','藍山','Blue Mountain','牙買加',18.05,-76.6,'牙買加東部・藍山山脈','900–1,700 m',['堅果','奶油','溫和酸','平衡'],'受法律保護的產區名，傳統用木桶、不是麻布袋出口。'],
+ ['kona','可娜','Kona','美國夏威夷',19.6,-155.95,'夏威夷大島西岸・華拉萊與冒納羅亞火山坡','150–900 m',['牛奶巧克力','堅果','水果','溫和'],'海拔不高，但午後雲層遮陽，讓它有接近高海拔的生長條件。'],
+ ['kivu','基伍湖','Lake Kivu','盧安達',-2.2,29.2,'盧安達西部・基伍湖東岸','1,500–2,000 m',['紅茶','紅莓','柑橘','花香'],'盧安達、蒲隆地的豆子偶爾有「馬鈴薯味」瑕疵，和一種椿象有關。'],
+ ['alishan','阿里山','Alishan','台灣',23.5,120.75,'台灣嘉義・阿里山山脈','800–1,600 m',['蜜甜','茶感','柑橘','烏龍'],'產量少、成本高，近年在國內外評比表現亮眼，常有茶感與甜感。'],
+ ['yunnan','普洱','Pu\'er','中國雲南',22.8,100.97,'中國雲南南部・瀾滄江流域','1,000–1,600 m',['紅糖','堅果','果乾','杏桃'],'雲南是中國主要的咖啡產區，過去以卡蒂姆為主，近年往精品發展。']
+];
+/* 莊園與處理廠：id, 名稱, 英文, 國家, 緯度, 經度, 位置, 海拔, 小知識 */
+const EST=[
+ ['esmeralda','翡翠莊園','Hacienda La Esmeralda','巴拿馬',8.80,-82.45,'巴拿馬・波奎特 Jaramillo 山區','1,600–1,800 m','2004 年把藝伎送進「最佳巴拿馬」比賽一戰成名，之後競標價屢創新高。'],
+ ['deborah','黛博拉莊園','Finca Deborah','巴拿馬',8.77,-82.64,'巴拿馬・巴魯火山西側 Volcán','約 1,900 m','以高海拔藝伎與實驗性處理法聞名，常被比賽選手選用。'],
+ ['injerto','茵赫特莊園','Finca El Injerto','瓜地馬拉',15.55,-91.85,'瓜地馬拉・薇薇特南果西北部','1,500–2,000 m','Aguirre 家族經營超過百年，多次奪得瓜地馬拉卓越杯冠軍。'],
+ ['daterra','達特拉莊園','Daterra','巴西',-18.94,-46.99,'巴西・喜拉朵 Patrocínio','約 1,150 m','以永續認證、品種研究與精細分級聞名，大量使用機械採收。'],
+ ['geshav','藝伎村','Gesha Village','衣索比亞',6.95,35.55,'衣索比亞西南・藝伎森林附近','1,900–2,100 m','2011 年在藝伎品種故鄉附近開墾，從森林採集原生藝伎回來種。'],
+ ['esperanza','希望莊園','Café Granja La Esperanza','哥倫比亞',4.33,-75.83,'哥倫比亞・考卡山谷省 Caicedonia','1,400–1,900 m','Herrera 家族經營，旗下多個莊園種藝伎、蘿莉娜等稀有品種。'],
+ ['paraiso','天堂莊園','Finca El Paraíso','哥倫比亞',2.64,-76.53,'哥倫比亞・考卡省 Piendamó','約 1,900 m','Diego Bermúdez 以熱衝擊與雙重厭氧聞名，常有荔枝、玫瑰般的香氣。'],
+ ['konga','孔加處理站','Konga Washing Station','衣索比亞',6.07,38.20,'衣索比亞・耶加雪菲 Konga 村','約 1,900 m','附近小農把咖啡果送來集中處理，常直接用處理站名稱販售。'],
+ ['gatomboya','加通波亞處理廠','Gatomboya Factory','肯亞',-0.45,37.05,'肯亞・涅里 Mathira 區','約 1,750 m','肯亞把處理廠叫做 factory，Gatomboya 隸屬 Barichu 合作社。'],
+ ['zou','鄒築園','Zou Zhu Yuan','台灣',23.47,120.70,'台灣嘉義・阿里山鄉樂野村','約 1,200 m','鄒族方政倫經營，多次在台灣與國際評比拿到好成績。'],
+ ['takesi','塔克西莊園','Finca Takesi','玻利維亞',-16.33,-67.86,'玻利維亞・Yungas 雲霧林','1,900–2,600 m','世界海拔最高的咖啡莊園之一，酸質清亮細緻。'],
+ ['kayon','卡永山莊園','Kayon Mountain Farm','衣索比亞',5.75,38.95,'衣索比亞・古吉 Odo Shakiso','1,900–2,200 m','衣索比亞少見的大型私人莊園，日曬豆以奔放莓果香出名。']
+];
+/* 品種：id, 名稱, 英文, 卡片線索, 詳細 */
+const VAR=[
+ ['typica','鐵比卡','Typica','古老阿拉比卡代表・新葉古銅色','從葉門經爪哇、加勒比海散布到中南美，是許多品種的祖先。產量低、容易得葉鏽病，杯中乾淨甜美。'],
+ ['bourbon','波旁','Bourbon','留尼旺島（舊稱波旁島）選育・新葉綠色','18 世紀法國人把咖啡帶到波旁島後形成的品系，甜感圓潤，產量比鐵比卡高。'],
+ ['geisha','藝伎','Geisha / Gesha','源自衣索比亞西南森林・巴拿馬競標爆紅','1930 年代從衣索比亞 Gesha 地區採集，輾轉傳到巴拿馬；茉莉、佛手柑、蜂蜜香氣鮮明。'],
+ ['caturra','卡杜拉','Caturra','波旁的矮化突變・巴西發現','單一基因突變讓樹變矮、節間短，可以密植、方便採收，是中美洲大量種植的主力。'],
+ ['catuai','卡杜艾','Catuaí','新世界 × 卡杜拉・巴西育種','巴西 IAC 研究所育成，結合新世界的產量與卡杜拉的矮株，成熟果實不易掉落。'],
+ ['mundonovo','新世界','Mundo Novo','鐵比卡 × 波旁天然雜交・巴西','1940 年代在巴西發現，樹勢強、產量高，是巴西的主要品種之一。'],
+ ['sl28','SL28','SL28','肯亞 Scott 研究所 1930 年代選育・耐旱','帶來肯亞招牌的黑醋栗與明亮酸，但對葉鏽病、果實病的抵抗力弱。'],
+ ['pacamara','帕卡瑪拉','Pacamara','帕卡斯 × 象豆・薩爾瓦多育成','1958 年起在薩爾瓦多育種，豆粒特別大，風味層次多，常見熱帶水果與香料。'],
+ ['maragogipe','象豆','Maragogipe','鐵比卡突變・豆粒巨大','在巴西巴伊亞州的 Maragogipe 發現，產量低但豆子很大，是帕卡瑪拉的親本之一。'],
+ ['pinkbourbon','粉紅波旁','Pink Bourbon','果實熟成呈粉紅色・哥倫比亞薇拉','名字叫波旁，基因檢測卻顯示它更接近衣索比亞地方種，常有花香與明亮果酸。'],
+ ['sidra','希爪','Sidra','厄瓜多常見・身世說法不一','一般認為與波旁、鐵比卡有關，近年常出現在咖啡師大賽，花果香明顯。'],
+ ['castillo','卡斯提優','Castillo','哥倫比亞 Cenicafé 育成・抗葉鏽病','帶有帝汶雜交種血統，2005 年推出，是哥倫比亞種植面積最大的品種之一。'],
+ ['laurina','蘿莉娜','Laurina（Bourbon Pointu）','尖身波旁・咖啡因約一半','留尼旺島的波旁突變，豆形尖長、樹形像聖誕樹，天然低咖啡因。'],
+ ['jarc','74110','Ethiopia 74110','衣索比亞 JARC 1970 年代選育・抗果實病','為對抗咖啡果實病（CBD）從西南部森林選出，是許多耶加雪菲批次的主力，常被統稱為原生種。'],
+ ['robusta','羅布斯塔','Robusta（C. canephora）','另一個物種・低海拔・咖啡因高','咖啡因約為阿拉比卡的兩倍，抗病耐熱，多用在即溶咖啡與義式配方增加 crema。']
+];
+/* 處理法：id, 名稱, 英文, 圖示, 卡片線索, 詳細 */
+const PROC=[
+ ['washed','水洗','Washed','drop','去皮去果肉 → 發酵去果膠 → 水洗 → 乾燥','風味乾淨、酸質清楚，最能呈現產地與品種的特色。'],
+ ['natural','日曬','Natural','sun','整顆咖啡果直接曬乾，再脫殼','最古老的處理法，果肉的糖分讓風味甜、果香濃，但不好控制，容易有過度發酵。'],
+ ['honey','蜜處理','Honey','honey','去果皮後保留果膠直接乾燥・分黃紅黑蜜','依留下的果膠多寡與乾燥方式分成白蜜、黃蜜、紅蜜、黑蜜；哥斯大黎加讓它流行起來。'],
+ ['pulped','半日曬','Pulped Natural','half','巴西式：去果皮後帶著果膠曬乾','原理和蜜處理相近，是巴西常用的叫法，甜感與醇厚度高。'],
+ ['giling','濕剝','Giling Basah','peel','含水約 30% 時就脫掉內果皮・生豆藍綠','印尼蘇門答臘的特色，因雨季長、乾得慢；風味草本、厚實、低酸。'],
+ ['anaerobic','厭氧發酵','Anaerobic','tank','放進密封、隔絕氧氣的槽裡發酵','控制溫度與時間，常帶來酒香、肉桂、熱帶水果等強烈風味。'],
+ ['carbonic','二氧化碳浸漬','Carbonic Maceration','co2','整顆果實在灌入 CO₂ 的槽中發酵','借用薄酒萊葡萄酒的做法，2015 年 Sasa Sestic 用它奪得世界咖啡師冠軍。'],
+ ['cofer','共發酵','Co-fermentation','fruit','發酵時加入水果、香料或酵母','哥倫比亞流行的做法，水果香明顯；也有人爭論香味是來自豆子還是添加物。'],
+ ['kenya','肯亞式雙重水洗','Kenyan Double Wash','drop2','兩段發酵加浸水，再上高架曬','去果肉後發酵、清洗，再泡水第二次，讓酸質更明亮、杯子更乾淨。'],
+ ['thermal','熱衝擊','Thermal Shock','therm','發酵後先泡熱水、再泡冷水','哥倫比亞處理者發展的手法，用溫差幫助香氣留在豆子上，常和共發酵一起出現。']
+];
+/* 器材：id, 名稱, 類型, 圖示, 規格（卡片）, 詳細 */
+const GEAR={
+ grinder:[
+  ['c40','Comandante C40','德國手搖磨豆機','hand',['39 mm 錐刀','手搖','高氮不鏽鋼'],'德國手搖磨豆機，Nitro Blade 高氮不鏽鋼錐刀，刻度一格一格調，均勻與耐用出名。'],
+  ['zp6','1Zpresso ZP6 Special','台灣手搖磨豆機','hand',['48 mm 錐刀','手沖專用','外部調刻度'],'台灣 1Zpresso 專為手沖設計的刀盤，細粉少、風味乾淨清晰，在外側轉環調刻度。'],
+  ['m47','Kinu M47','德國手搖磨豆機','hand',['47 mm 錐刀','手搖','重量級機身'],'德國手搖磨豆機，刀盤大、機身重而穩，義式與手沖都能磨。'],
+  ['ek43','Mahlkönig EK43','德國商用磨豆機','elec',['98 mm 平刀','商用','均勻度高'],'原本是磨香料的商用機，被咖啡師拿來磨手沖與單劑量義式，萃取率高而成為經典。'],
+  ['niche','Niche Zero','英國家用磨豆機','elec',['63 mm 錐刀','單劑量','幾乎零殘粉'],'主打秤多少磨多少，幾乎不留粉，是家用義式的熱門選擇。'],
+  ['ode','Fellow Ode Gen 2','美國家用磨豆機','elec',['64 mm 平刀','手沖專用','單劑量'],'Fellow 為手沖設計的電動磨豆機，二代改善殘粉並換了刀盤。'],
+  ['p64','Lagom P64','單劑量磨豆機','elec',['64 mm 平刀','可換刀盤','單劑量'],'Option-O 推出的單劑量磨豆機，可以換手沖或義式刀盤。'],
+  ['eg1','Weber EG-1','美國高階磨豆機','elec',['80 mm 平刀','刀盤直立','單劑量'],'Weber Workshops 的高階機種，刀盤直立安裝，以精準與低殘粉著稱。']],
+ dripper:[
+  ['v60','Hario V60','日本錐形濾杯','cone',['60° 錐形','螺旋肋','單一大孔'],'2004 年推出，大孔流速快，萃取主要靠手法控制，可玩性高。'],
+  ['wave','Kalita Wave','日本平底濾杯','flat',['平底','三個小孔','波浪濾紙'],'波浪濾紙讓濾紙少貼杯壁，平底使粉層均勻、萃取穩定。'],
+  ['origami','Origami','日本美濃燒濾杯','cone',['陶瓷','20 道摺紋','錐形／波浪濾紙通用'],'摺紋讓空氣流通、流速快，換不同濾紙就能改變風味。'],
+  ['chemex','Chemex','美國玻璃濾壺','chemex',['玻璃一體成形','厚濾紙','1941 年發明'],'化學家 Peter Schlumbohm 設計，厚濾紙濾掉更多油脂，口感特別乾淨。'],
+  ['kono','Kono 名門','日本錐形濾杯','cone',['錐形','肋條只在下半部','單孔'],'上半部濾紙貼壁、流速較慢，適合點滴萃取出厚實口感。'],
+  ['switch','Hario Switch','浸泡式濾杯','valve',['浸泡＋滴濾','鋼珠閥門','按下開關放流'],'在 V60 下面加開關，可以先浸泡再放流，結合兩種萃取方式。'],
+  ['melitta','Melitta','德國梯形濾杯','trap',['梯形','一個小孔','1908 年創立'],'Melitta Bentz 女士發明紙濾杯，單孔讓流速穩定、操作簡單。'],
+  ['aero','AeroPress','加壓浸泡器','press',['浸泡加壓','圓形小濾紙','2005 年發明'],'Alan Adler 發明，用空氣壓力推過濾紙，萃取快、方便攜帶，還有世界盃比賽。'],
+  ['french','法式濾壓壺','French Press','fpress',['金屬濾網','全浸泡','油脂多'],'濾網讓油脂和細粉留在杯中，口感厚重，最容易上手的器具之一。']],
+ espresso:[
+  ['lmini','La Marzocco Linea Mini','義大利家用義式機','esp',['雙鍋爐','整合式沖煮頭','溫度穩定'],'把店用 Linea 的設計縮小給家用，溫度穩定，是高階家用的經典。'],
+  ['de1','Decent DE1','澳洲義式機','tablet',['壓力／流量曲線','平板控制','即熱式加熱'],'可以把每一秒的壓力與流量寫成曲線，萃取時即時畫在平板上。'],
+  ['silvia','Rancilio Silvia','義大利入門義式機','esp',['單鍋爐','58 mm 沖煮頭','入門經典'],'同一個鍋爐要輪流負責萃取與蒸氣，溫度要靠手法管理。'],
+  ['bianca','Lelit Bianca','義大利義式機','esp',['雙鍋爐','木頭流量撥桿','E61 沖煮頭'],'沖煮頭上的撥桿可以一邊萃取一邊調流量。'],
+  ['bexp','Breville Barista Express','家用一體機','esp',['內建磨豆機','54 mm 沖煮頭','Thermocoil 加熱'],'磨豆、萃取、打奶泡一台搞定，是家用入門的熱銷款。'],
+  ['flair','Flair 58','手動義式機','lever',['手動拉桿','58 mm','不用幫浦'],'靠手臂壓下拉桿產生壓力，可用手感控制壓力曲線，電熱只負責保溫沖煮頭。'],
+  ['pavoni','La Pavoni Europiccola','義大利拉桿機','lever',['直接拉桿','鍋爐在機身中央','1960 年代經典'],'經典的家用拉桿機，萃取壓力全靠手壓，也能打奶泡。'],
+  ['e61','Faema E61','1961 年經典義式機','esp',['E61 沖煮頭','熱虹吸循環','電動幫浦'],'第一次用電動幫浦產生穩定壓力並有預浸泡，沖煮頭設計至今仍被大量使用。'],
+  ['slayer','Slayer','美國義式機','esp',['針閥流量控制','長時間預浸','西雅圖'],'用針閥讓水先以低流量浸潤粉餅，再進入全壓萃取，帶動預浸泡風潮。']],
+ roaster:[
+  ['probat','Probat','德國滾筒烘豆機','drum',['鑄鐵滾筒','蓄熱穩定','1868 年創立'],'德國老牌烘豆機，鑄鐵滾筒蓄熱好、溫度穩定，是許多烘豆師心中的經典。'],
+  ['loring','Loring','美國熱風烘豆機','drum',['熱風對流','單一燃燒器兼燒煙','低排煙'],'同一個燃燒器既供熱又把煙燒掉，幾乎不冒煙、節能。'],
+  ['giesen','Giesen','荷蘭滾筒烘豆機','drum',['滾筒＋熱風','小型到工廠級','荷蘭'],'混合滾筒傳導與熱風的設計，從小型到大型工廠規模都有。'],
+  ['bullet','Aillio Bullet R1','台灣電熱烘豆機','drum',['電磁感應加熱','約 1 kg','家用電即可'],'台灣品牌，用電磁感應加熱滾筒，接電腦軟體記錄曲線。'],
+  ['stronghold','Stronghold S7','韓國烘豆機','drum',['鹵素燈＋熱風＋傳導','自動烘焙','曲線可重現'],'三種熱源混合，可以存檔重現烘焙曲線，適合小店。'],
+  ['ikawa','IKAWA','英國樣品烘豆機','fluid',['熱風','約 50–100 g','手機 App 控制'],'原本設計給生豆商與烘豆師快速試烘樣品。'],
+  ['diedrich','Diedrich','美國滾筒烘豆機','drum',['紅外線燃燒器','滾筒式','熱傳溫和'],'用紅外線陶瓷燃燒器加熱，豆子較不容易表面焦。'],
+  ['kaffelogic','Kaffelogic Nano 7','紐西蘭家用烘豆機','fluid',['流化床熱風','約 120 g','自動跑曲線'],'熱風讓豆子飄起翻動，自動照設定的烘焙曲線烘。']]
+};
+/* 風味分類顏色 */
+const FC={花:'#B66BA8',果:'#D25A4A',橘:'#E0952F',甜:'#B98A3B',可:'#7A4E33',草:'#5E8A4E',茶:'#9A7B3E',酒:'#8E3552',香:'#A85E2A',中:'#8C8C8C'};
+const FW={茉莉:'花',花香:'花',佛手柑:'橘',檸檬:'橘',柑橘:'橘',葡萄柚:'橘',杏桃:'果',草莓:'果',藍莓:'果',水蜜桃:'果',黑醋栗:'果',番茄:'果',紅色莓果:'果',紅莓:'果',熱帶水果:'果',紅蘋果:'果',葡萄:'果',葡萄乾:'果',果乾:'果',水果:'果',
+ 蜂蜜:'甜',焦糖:'甜',蔗糖:'甜',紅糖:'甜',蜜甜:'甜',奶油:'甜',可可:'可',堅果:'可',牛奶巧克力:'可',黑巧克力:'可',煙燻:'可',草本:'草',雪松:'草',紅茶:'茶',茶感:'茶',烏龍:'茶',紅酒:'酒',酒香:'酒',香料:'香'};
+
+/* ================= 線條圖示 ================= */
+const S=(p,sw=1.8)=>`<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const ICON={
+ hand:S('<rect x="16" y="16" width="16" height="26" rx="3"/><path d="M18 16v-3h12v3M24 13V8h12"/><circle cx="37" cy="8" r="2.5"/><path d="M16 24h16"/>'),
+ elec:S('<path d="M15 6h18l-4 10H19z"/><rect x="13" y="16" width="22" height="24" rx="3"/><path d="M19 30h10v6H19zM13 40h22"/><circle cx="31" cy="21" r="1.5"/>'),
+ cone:S('<path d="M8 12h32l-11 20h-10z"/><path d="M14 18l5 9M34 18l-5 9"/><path d="M12 36h24M19 32v4M29 32v4"/>'),
+ flat:S('<path d="M9 12h30l-6 18H15z"/><path d="M17 30v5h14v-5"/><path d="M21 33h0M24 33h0M27 33h0" stroke-width="2.6"/><path d="M12 38h24"/>'),
+ trap:S('<path d="M8 12h32l-8 18H16z"/><path d="M16 30h16"/><path d="M24 30v4" stroke-width="2.6"/><path d="M12 38h24"/>'),
+ chemex:S('<path d="M14 6h20l-8 16 8 18H14l8-18z"/><path d="M19 22h10"/><path d="M20 20l-2 4h12l-2-4"/>'),
+ valve:S('<path d="M8 10h32l-11 18h-10z"/><rect x="18" y="28" width="12" height="6" rx="2"/><circle cx="24" cy="31" r="1.6"/><path d="M30 31h6M12 40h24"/>'),
+ press:S('<rect x="16" y="12" width="16" height="26" rx="2"/><path d="M13 12h22M20 6h8v6M24 2v4M14 38h20"/><path d="M18 30h12"/>'),
+ fpress:S('<rect x="12" y="12" width="20" height="28" rx="2"/><path d="M32 18h4v14h-4M10 12h24M22 4v20M16 24h12"/><circle cx="22" cy="4" r="1.5"/>'),
+ esp:S('<rect x="6" y="8" width="36" height="18" rx="3"/><path d="M10 26v14h28V26"/><path d="M18 26v4h12v-4M24 30v3M14 33h7"/><circle cx="34" cy="17" r="3"/><path d="M12 14h12"/>'),
+ tablet:S('<rect x="6" y="10" width="36" height="16" rx="3"/><path d="M10 26v14h28V26M18 26v4h12v-4M24 30v3"/><rect x="28" y="4" width="10" height="7" rx="1"/><path d="M30 9l2-2 2 1 2-3"/>'),
+ lever:S('<path d="M14 40h20M18 40V20h12v20"/><path d="M24 20V14M24 14l12-10"/><circle cx="36" cy="4" r="2"/><path d="M18 30h12M22 30v4h4v-4"/>'),
+ drum:S('<path d="M16 4h12l-3 8h-6z"/><circle cx="22" cy="24" r="12"/><path d="M14 24h16M22 16v16"/><path d="M34 24h8v14H8V36"/><path d="M8 40h34"/>'),
+ fluid:S('<rect x="14" y="6" width="20" height="32" rx="4"/><path d="M14 30h20M20 38v4h8v-4"/><circle cx="21" cy="18" r="2"/><circle cx="27" cy="14" r="2"/><circle cx="26" cy="22" r="2"/>'),
+ cherry:S('<circle cx="17" cy="32" r="8"/><circle cx="31" cy="32" r="8"/><path d="M17 24c2-8 6-12 9-16M31 24c-1-6-3-11-5-16"/><path d="M26 8c5-3 11-2 14 2-5 2-10 2-14-2z"/>'),
+ leaf:S('<path d="M10 38C10 18 22 8 40 8c0 18-10 30-30 30z"/><path d="M10 38 30 18"/>'),
+ drop:S('<path d="M24 6c8 11 12 18 12 24a12 12 0 0 1-24 0c0-6 4-13 12-24z"/><path d="M18 31a6 6 0 0 0 6 6"/>'),
+ drop2:S('<path d="M17 10c6 8 9 13 9 17a9 9 0 0 1-18 0c0-4 3-9 9-17z"/><path d="M32 18c5 7 8 11 8 14a8 8 0 0 1-16 0"/>'),
+ sun:S('<circle cx="24" cy="24" r="8"/><path d="M24 6v5M24 37v5M6 24h5M37 24h5M11 11l3.5 3.5M33.5 33.5 37 37M11 37l3.5-3.5M33.5 14.5 37 11"/>'),
+ half:S('<path d="M24 12a12 12 0 0 1 0 24z"/><circle cx="24" cy="24" r="12"/><path d="M24 4v4M38 10l-3 3M44 24h-4M38 38l-3-3"/>'),
+ honey:S('<path d="M24 8l12 7v14l-12 7-12-7V15z"/><path d="M24 18l5 3v6l-5 3-5-3v-6z"/><path d="M24 36v6"/>'),
+ peel:S('<ellipse cx="24" cy="24" rx="10" ry="15"/><path d="M24 9c-3 5-3 25 0 30"/><path d="M34 14c5 2 8 6 8 10M14 34c-5-2-8-6-8-10"/>'),
+ tank:S('<rect x="12" y="10" width="24" height="30" rx="4"/><path d="M12 18h24M18 6h12v4M24 40v4M18 26h0M24 30h0M30 25h0" stroke-width="2.6"/>'),
+ co2:S('<rect x="10" y="12" width="28" height="28" rx="4"/><path d="M18 6h12v6"/><text x="24" y="31" font-size="10" font-family="sans-serif" text-anchor="middle" stroke="none" fill="currentColor">CO₂</text>'),
+ fruit:S('<circle cx="18" cy="28" r="9"/><path d="M18 19c0-4 2-7 5-9"/><path d="M30 18c6 0 10 5 10 11s-4 11-10 11c-3 0-5-1-6-3"/><path d="M33 18c0-3 2-5 4-6"/>'),
+ therm:S('<path d="M20 8a4 4 0 0 1 8 0v20a8 8 0 1 1-8 0z"/><path d="M24 14v18"/><circle cx="24" cy="34" r="3"/><path d="M34 12h6M34 18h4"/>'),
+ pin:S('<path d="M24 42s-12-12-12-22a12 12 0 0 1 24 0c0 10-12 22-12 22z"/><circle cx="24" cy="20" r="4"/>'),
+ flavor:S('<circle cx="24" cy="24" r="16"/><path d="M24 8v32M8 24h32M12.7 12.7l22.6 22.6M35.3 12.7 12.7 35.3"/>')
+};
+const CHEV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+const EXT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+
+/* ================= 示意地圖（經緯度直接當座標） ================= */
+const LAND=[
+ [[-168,66],[-140,70],[-95,72],[-80,63],[-64,58],[-55,47],[-70,43],[-76,35],[-81,25],[-80,31],[-84,30],[-90,29],[-97,26],[-97,20],[-90,21],[-87,21],[-88,16],[-83,15],[-83,10],[-79,9],[-77,8],[-80,7],[-86,11],[-92,14],[-105,20],[-110,23],[-112,29],[-117,32],[-124,40],[-124,48],[-135,58],[-150,60],[-165,60]],
+ [[-77,8],[-72,12],[-62,10],[-50,0],[-35,-5],[-39,-14],[-48,-26],[-58,-35],[-65,-42],[-68,-52],[-73,-50],[-74,-40],[-71,-30],[-70,-18],[-76,-14],[-81,-5],[-80,0],[-78,2]],
+ [[-17,15],[-17,21],[-10,30],[-6,36],[10,37],[20,32],[32,31],[35,28],[39,20],[43,12],[51,12],[42,0],[40,-10],[35,-20],[33,-26],[27,-34],[19,-35],[15,-27],[12,-17],[13,-6],[9,3],[4,6],[-8,4],[-13,8]],
+ [[44,-25],[50,-15],[49,-12],[43,-17]],
+ [[-10,36],[-9,43],[-2,48],[5,53],[10,57],[5,62],[15,69],[30,70],[60,70],[80,73],[110,76],[140,72],[170,70],[180,66],[160,60],[142,52],[135,43],[127,38],[121,31],[119,25],[110,20],[108,12],[105,9],[100,13],[98,8],[103,1],[98,16],[92,22],[88,22],[80,15],[77,8],[73,20],[67,25],[57,25],[52,27],[48,30],[56,24],[59,22],[52,16],[44,12],[40,20],[35,28],[34,32],[27,36],[26,40],[20,40],[12,44],[15,38],[8,44],[3,43],[-5,36]],
+ [[95,5],[98,4],[106,-3],[106,-6],[101,-3]],
+ [[105,-6],[114,-7],[114,-8.5],[106,-7]],
+ [[109,2],[117,7],[119,1],[116,-4],[110,-3]],
+ [[119,-1],[125,1],[121,-5]],
+ [[131,-1],[141,-3],[150,-10],[141,-9],[137,-5]],
+ [[114,-22],[122,-17],[130,-12],[137,-12],[142,-11],[146,-19],[153,-27],[150,-37],[141,-38],[135,-34],[129,-32],[116,-35],[114,-26]],
+ [[120.1,22.6],[121.9,25.1],[121.5,25.3],[120.1,23.6]],
+ [[130,31],[135,34],[141,41],[142,45],[140,36]],
+ [[-85,22],[-74,20],[-77,21]],[[-78.4,18.4],[-76.2,18],[-77,17.8]],
+ [[-156,19],[-155,19.5],[-155.8,20.2]],[[80,10],[82,7],[80,6]],[[120,18],[122,18],[124,12],[126,8],[122,7],[120,14]],
+ [[-5,50],[1,51],[-3,58],[-6,56]]
+];
+const LANDPATH=LAND.map(p=>'M'+p.map(([x,y])=>x+','+(-y)).join('L')+'Z').join('');
+let mapUid=0;
+function mapSVG(lat,lon,zoom){
+  let vb,r,gr='';
+  if(zoom){const w=46,h=26;vb=[lon-w/2,-lat-h/2,w,h];r=.8;
+    for(let x=Math.ceil(vb[0]/10)*10;x<vb[0]+w;x+=10)gr+=`<path d="M${x},${vb[1]}v${h}" stroke="var(--line)" stroke-width=".8" vector-effect="non-scaling-stroke"/>`;
+  }else{vb=[-162,-38,324,76];r=2.6}
+  const u='mp'+(++mapUid);
+  return `<svg viewBox="${vb.join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+<rect x="${vb[0]}" y="${vb[1]}" width="${vb[2]}" height="${vb[3]}" fill="var(--sea)"/>
+<rect x="${vb[0]}" y="-23.4" width="${vb[2]}" height="46.8" fill="var(--belt)"/>${gr}
+<path d="M${vb[0]},0h${vb[2]}" stroke="var(--edge)" stroke-width=".8" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>
+<path d="${LANDPATH}" fill="var(--land)" stroke="var(--edge)" stroke-width=".7" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+<circle cx="${lon}" cy="${-lat}" r="${r*2.2}" fill="var(--pin)" opacity=".2"/>
+<circle cx="${lon}" cy="${-lat}" r="${r}" fill="var(--pin)" stroke="#fff" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+</svg>`;
+}
+
+/* ================= 卡片項目 ================= */
+const ITEM={};
+const add=it=>(ITEM[it.id]=it);
+REG.forEach(([id,name,en,ctry,lat,lon,loc,alt,fl,fact])=>{
+  add({id:'m-'+id,kind:'map',kd:'產區',name,en,ctry,lat,lon,loc,alt,fl,fact});
+  add({id:'f-'+id,kind:'flavor',kd:'產區風味',name,en,ctry,lat,lon,loc,alt,fl,fact});
+});
+EST.forEach(([id,name,en,ctry,lat,lon,loc,alt,fact])=>add({id:'e-'+id,kind:'estate',kd:'莊園・處理廠',name,en,ctry,lat,lon,loc,alt,fact}));
+VAR.forEach(([id,name,en,clue,fact])=>add({id:'v-'+id,kind:'var',kd:'品種',name,en,clue,fact,ic:id==='robusta'||id==='laurina'?'leaf':'cherry'}));
+PROC.forEach(([id,name,en,ic,clue,fact])=>add({id:'p-'+id,kind:'proc',kd:'處理法',name,en,ic,clue,fact}));
+const GK={grinder:'磨豆機',dripper:'濾杯・沖煮器',espresso:'義式機',roaster:'烘豆機'};
+Object.entries(GEAR).forEach(([g,list])=>list.forEach(([id,name,type,ic,spec,fact])=>add({id:'g-'+id,kind:'gear',kd:GK[g],name,en:type,ic,spec,fact})));
+const KINDNAME={map:'產區在哪裡',flavor:'產區風味',estate:'莊園在哪裡',var:'品種特徵',proc:'處理法',gear:'器材規格'};
+
+/* ================= 章節與關卡 ================= */
+const TIERS=[
+ {key:'map',name:'第一章 產區在哪裡',short:'產區位置',desc:'產區名稱 ↔ 地圖位置與海拔',per:[15,10],board:[3,7],order:REG.map(r=>'m-'+r[0])},
+ {key:'flavor',name:'第二章 產區風味',short:'產區風味',desc:'產區名稱 ↔ 典型杯中風味',per:[15,10],board:[3,7],order:REG.map(r=>'f-'+r[0])},
+ {key:'var',name:'第三章 咖啡品種',short:'品種',desc:'品種名稱 ↔ 血統與特徵',per:[16,11],board:[3,7],order:VAR.map(r=>'v-'+r[0])},
+ {key:'proc',name:'第四章 處理法',short:'處理法',desc:'處理法 ↔ 怎麼做',per:[15,10],board:[3,6],order:PROC.map(r=>'p-'+r[0])},
+ {key:'estate',name:'第五章 莊園與處理廠',short:'莊園位置',desc:'莊園、處理廠 ↔ 所在地',per:[16,11],board:[3,7],order:EST.map(r=>'e-'+r[0])},
+ {key:'grinder',name:'第六章 磨豆機',short:'磨豆機',desc:'型號 ↔ 刀盤與特色規格',per:[15,10],board:[3,6],order:GEAR.grinder.map(r=>'g-'+r[0])},
+ {key:'dripper',name:'第七章 濾杯與沖煮器',short:'濾杯',desc:'器具 ↔ 結構與特色',per:[15,10],board:[3,6],order:GEAR.dripper.map(r=>'g-'+r[0])},
+ {key:'espresso',name:'第八章 義式咖啡機',short:'義式機',desc:'機型 ↔ 鍋爐、沖煮頭與特色',per:[15,10],board:[3,6],order:GEAR.espresso.map(r=>'g-'+r[0])},
+ {key:'roaster',name:'第九章 烘豆機',short:'烘豆機',desc:'機型 ↔ 加熱方式與容量',per:[15,10],board:[3,6],order:GEAR.roaster.map(r=>'g-'+r[0])}
+];
+const LEVELS=[];
+(function(){
+  const lerp=(a,f)=>a[0]+(a[1]-a[0])*f,half=x=>Math.round(x*2)/2;
+  TIERS.forEach((t,ti)=>{
+    const plan=[];let intro=0;
+    while(intro<t.order.length){const li=plan.length;const nN=li%3===2?0:Math.min(t.order.length-intro,li===0?3:2);plan.push(nN);intro+=nN}
+    if(plan[plan.length-1]!==0)plan.push(0);
+    const n=plan.length;intro=0;
+    plan.forEach((nN,li)=>{
+      const f=n>1?li/(n-1):0,newIds=t.order.slice(intro,intro+nN),learned=t.order.slice(0,intro);intro+=nN;
+      const last=li===n-1;
+      LEVELS.push({id:t.key+'-'+(li+1),num:li+1,tier:ti,last,newIds,learned,
+        board:Math.min(Math.round(lerp(t.board,f)),learned.length+newIds.length),
+        per:half(lerp(t.per,f)),pen:3,
+        name:newIds.length?newIds.map(id=>ITEM[id].name).join('、'):(last?'大複習':'複習')});
+    });
+  });
+})();
+
+/* ================= 儲存 ================= */
+const KEY='coffeematch.v1';
+let store={stars:{},practice:{},cur:0,mode:'level',free:{th:['map','var','grinder'],n:6},theme:''};
+try{Object.assign(store,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+function applyTheme(){
+  const t=store.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  document.documentElement.dataset.theme=t;
+  document.querySelector('meta[name=theme-color]').content=t==='dark'?'#1B1612':'#EFE7DA';
+}
+applyTheme();
+
+/* ================= 共用 ================= */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+const starHTML=n=>'★'.repeat(n)+'<span class="off">'+'★'.repeat(3-n)+'</span>';
+const flChip=w=>`<span class="chip fl"><i style="background:${FC[FW[w]||'中']}"></i>${esc(w)}</span>`;
+const gmap=it=>`https://www.google.com/maps/search/?api=1&query=${it.lat},${it.lon}`;
+const tierOf=id=>TIERS.findIndex(t=>t.order.includes(id));
+const totalStars=()=>LEVELS.reduce((s,L)=>s+(store.stars[L.id]||0),0);
+function tierFrontier(ti){const ls=LEVELS.map((L,i)=>[L,i]).filter(([L])=>L.tier===ti);const f=ls.find(([L])=>!(store.stars[L.id]>0));return f?f[1]:ls[ls.length-1][1]}
+const isOpen=i=>i<=tierFrontier(LEVELS[i].tier);
+const byPractice=ids=>shuffle(ids.slice()).sort((a,b)=>(store.practice[a]||0)-(store.practice[b]||0));
+function levelPairs(i){
+  const L=LEVELS[i],need=L.board-L.newIds.length;
+  const prevNew=(i>0&&LEVELS[i-1].tier===L.tier)?LEVELS[i-1].newIds:[];
+  const rest=byPractice(L.learned.filter(x=>!prevNew.includes(x)));
+  const rev=prevNew.slice(0,need).concat(rest).slice(0,need);
+  return L.newIds.concat(rev).map(id=>ITEM[id]);
+}
+
+/* ================= 卡片畫面 ================= */
+function nameFace(p){
+  return `<span class="kd">${esc(p.kd)}</span><span class="nm">${esc(p.name)}</span>${p.en&&p.en!==p.name?`<span class="en">${esc(p.en)}</span>`:''}`;
+}
+function clueFace(p){
+  switch(p.kind){
+    case 'map':return `<div class="mapw">${mapSVG(p.lat,p.lon)}</div><span class="clue">${esc(p.loc)}</span><span class="clue2">海拔 ${esc(p.alt)}</span>`;
+    case 'estate':return `<div class="mapw">${mapSVG(p.lat,p.lon)}</div><span class="clue">${esc(p.loc)}</span><span class="clue2">海拔 ${esc(p.alt)}</span>`;
+    case 'flavor':return `<div class="chips">${p.fl.map(flChip).join('')}</div><span class="clue2">${esc(p.ctry)}</span>`;
+    case 'var':return `<span class="gi">${ICON[p.ic]}</span><span class="clue">${esc(p.clue)}</span>`;
+    case 'proc':return `<span class="gi">${ICON[p.ic]}</span><span class="clue">${esc(p.clue)}</span>`;
+    case 'gear':return `<span class="gi">${ICON[p.ic]}</span><div class="chips">${p.spec.map(s=>`<span class="chip">${esc(s)}</span>`).join('')}</div>`;
+  }
+}
+function clueText(p){
+  switch(p.kind){
+    case 'map':case 'estate':return p.loc+'・海拔 '+p.alt;
+    case 'flavor':return p.fl.join('、');
+    case 'gear':return p.spec.join('・');
+    default:return p.clue;
+  }
+}
+
+/* ================= 遊戲 ================= */
+let G=null,timer=null,trayP=null,afterInfo=null;
+function fitBoard(){
+  const b=$('board');if(!G)return;
+  const n=G.cards.length,gap=9,w=b.clientWidth-4,h=b.clientHeight-10;
+  if(w<=0||h<=0)return;
+  let best=null;
+  for(let c=2;c<=5;c++){const r=Math.ceil(n/c),cw=(w-gap*(c-1))/c,ch=(h-gap*(r-1))/r;
+    const score=Math.min(cw*.8,ch)-(r*c-n)*2-(cw<100?40:0);if(!best||score>best.score)best={c,r,score,ch,cw}}
+  b.style.setProperty('--cols',best.c);b.style.setProperty('--rows',best.r);
+  b.style.setProperty('--rmin',best.ch<104?'104px':'0px');
+  b.style.setProperty('--mfs',best.cw<120?'1rem':'1.12rem');
+  b.style.setProperty('--cfs',best.cw<120?'.7rem':'.78rem');
+}
+addEventListener('resize',fitBoard);
+function setSub(t){$('sub').textContent=t}
+function setTray(t1,t2,ok){trayP=null;$('tray').className='tray'+(ok?' ok':'');$('tray').innerHTML=`<div class="t1">${t1}</div><div class="t2">${t2||''}</div>`}
+function startLevel(i){
+  store.mode='level';store.cur=i;save();
+  const L=LEVELS[i],T=TIERS[L.tier];
+  build({pairs:levelPairs(i),newIds:L.newIds,timeTotal:L.per*L.board,pen:L.pen,title:`${T.short}・第 ${L.num} 關`});
+  if(L.newIds.length)setTray('新卡片：'+L.newIds.map(id=>esc(ITEM[id].name)).join('、'),`${esc(T.desc)}。有「新」標籤的是這關新加入的。`);
+  else setTray(L.last?'大複習':'複習關','這一關沒有新卡片，全部都是學過的。');
+}
+function startFree(){
+  store.mode='free';save();
+  const pool=TIERS.filter(t=>store.free.th.includes(t.key)).flatMap(t=>t.order);
+  const ids=byPractice(pool),out=[],seen=new Set();
+  for(const id of ids){if(out.length>=store.free.n)break;const it=ITEM[id];const k=it.name;if(seen.has(k))continue;seen.add(k);out.push(it)}
+  build({pairs:shuffle(out),newIds:[],timeTotal:0,title:'自由練習・'+TIERS.filter(t=>store.free.th.includes(t.key)).map(t=>t.short).join('、')});
+  setTray('點兩張能配對的卡片','一張是名字，另一張是它的位置、風味、特徵或規格。');
+}
+function restart(){store.mode==='level'?startLevel(store.cur):startFree()}
+function build(o){
+  clearInterval(timer);timer=null;
+  const cards=shuffle(o.pairs.flatMap(p=>[{p,face:'name'},{p,face:'clue'}]));
+  G={...o,cards,sel:null,done:0,miss:0,t0:0,last:0,lock:false,timeLeft:o.timeTotal,over:false};
+  setSub(o.title);$('ms').textContent='0';$('tm').textContent='0:00';
+  $('timerow').hidden=!o.timeTotal;$('tmWrap').hidden=!!o.timeTotal;drawTimer();
+  $('dots').innerHTML=o.pairs.map(()=>'<i></i>').join('');
+  const b=$('board');b.innerHTML='';
+  cards.forEach(c=>{
+    const el=document.createElement('button');el.className='card';
+    el.innerHTML=c.face==='name'?nameFace(c.p):clueFace(c.p);
+    el.setAttribute('aria-label',c.face==='name'?c.p.name:clueText(c.p));
+    if(o.newIds.includes(c.p.id))el.insertAdjacentHTML('beforeend','<span class="newtag">新</span>');
+    c.el=el;el.onclick=()=>tap(el,c);b.appendChild(el);
+  });
+  fitBoard();requestAnimationFrame(fitBoard);
+}
+function drawTimer(){
+  if(!G||!G.timeTotal)return;
+  const r=Math.max(0,G.timeLeft/G.timeTotal);
+  $('tbar').style.transform=`scaleX(${r})`;$('tsec').textContent=Math.ceil(Math.max(0,G.timeLeft))+' 秒';
+  $('timerow').classList.toggle('low',r<.25);
+}
+const anyOverlay=()=>!!document.querySelector('.overlay:not([hidden])');
+function tick(){
+  const now=Date.now();
+  if(anyOverlay()){if(!G.timeTotal)G.t0+=now-G.last;G.last=now;return}
+  if(G.timeTotal){
+    G.timeLeft-=(now-G.last)/1000;G.last=now;drawTimer();
+    if(G.timeLeft<=0&&!G.over){G.over=true;clearInterval(timer);timer=null;setTimeout(lose,300)}
+  }else{G.last=now;const s=Math.floor((now-G.t0)/1000);$('tm').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`}
+}
+function trayFor(c){
+  if(c.face==='name')setTray(esc(c.p.name)+(c.p.en&&c.p.en!==c.p.name?` <small style="color:var(--soft);font-weight:500">${esc(c.p.en)}</small>`:''),`找出它的${KINDNAME[c.p.kind]}。`);
+  else setTray(esc(clueText(c.p)),`這是哪一個${c.p.kind==='gear'?c.p.kd:c.p.kd.replace('・','或')}？`);
+}
+function matchTray(p){
+  setTray(`✓ ${esc(p.name)}`,esc(p.fact)+'<div class="more">點這裡看詳細（計時會暫停）</div>',true);
+  trayP=p;$('tray').classList.add('tap');$('tray').insertAdjacentHTML('beforeend',`<span class="chev">${CHEV}</span>`);
+}
+function tap(el,c){
+  if(G.lock||G.over||el.classList.contains('gone')||el.classList.contains('match'))return;
+  if(!timer){G.t0=G.last=Date.now();timer=setInterval(tick,100)}
+  if(!G.sel){G.sel={el,c};el.classList.add('sel');trayFor(c);return}
+  if(G.sel.el===el){el.classList.remove('sel');G.sel=null;return}
+  const a=G.sel;G.sel=null;
+  if(a.c.p===c.p&&a.c.face!==c.face){
+    el.classList.add('sel');a.el.classList.add('match');el.classList.add('match');
+    G.done++;$('dots').children[G.done-1].classList.add('got');
+    store.practice[c.p.id]=(store.practice[c.p.id]||0)+1;
+    matchTray(c.p);save();
+    setTimeout(()=>{a.el.classList.add('gone');el.classList.add('gone')},900);
+    if(G.done===G.pairs.length){G.over=true;tick();clearInterval(timer);timer=null;setTimeout(()=>whenFree(win),1000)}
+  }else{
+    G.miss++;$('ms').textContent=G.miss;G.lock=true;
+    [a.c.p.id,c.p.id].forEach(id=>store.practice[id]=Math.max(0,(store.practice[id]||0)-1));
+    el.classList.add('sel','bad');a.el.classList.add('bad');
+    if(G.timeTotal){G.timeLeft-=G.pen;drawTimer();const pe=$('pen');pe.textContent=`−${G.pen} 秒`;pe.classList.remove('show');void pe.offsetWidth;pe.classList.add('show')}
+    setTray('不是一對',G.timeTotal?`配錯扣 ${G.pen} 秒，再看清楚一點。`:'再試一次。');
+    save();setTimeout(()=>{el.classList.remove('sel','bad');a.el.classList.remove('sel','bad');G.lock=false},500);
+  }
+}
+function whenFree(fn){if(!$('infoOv').hidden)afterInfo=fn;else fn()}
+function win(){
+  const n=G.pairs.length,lv=store.mode==='level';let st;
+  if(lv){
+    const L=LEVELS[store.cur],r=G.timeLeft/G.timeTotal;
+    st=(r>=.4&&G.miss===0)?3:r>=.18?2:1;
+    if(st>(store.stars[L.id]||0)){store.stars[L.id]=st;save()}
+    const secs=Math.ceil(Math.max(0,G.timeLeft));
+    let msg=st===3?`一次都沒配錯，還剩 ${secs} 秒。`:st===2?`還剩 ${secs} 秒。${G.miss?'零失誤':'再快一點'}就有三顆星。`:`過關了，還剩 ${secs} 秒。`;
+    if(L.last)msg+=` 完成「${TIERS[L.tier].short}」這一章。`;
+    if(LEVELS.every(x=>store.stars[x.id]>0))msg='全部九章都完成了。';
+    $('winT').textContent=`${TIERS[L.tier].short} 第 ${L.num} 關過關`;$('winP').textContent=msg;$('winP').hidden=false;
+    $('rT').textContent=secs+' 秒';
+    const nx=store.cur+1;$('nextBtn').hidden=!(nx<LEVELS.length&&isOpen(nx));$('nextBtn').textContent=nx<LEVELS.length&&LEVELS[nx].tier!==L.tier?'下一章':'下一關';
+    $('replayBtn').hidden=false;
+  }else{
+    st=G.miss<=1?3:G.miss<=Math.ceil(n/2)?2:1;
+    $('winT').textContent='全部配對完成';$('winP').hidden=true;$('rT').textContent=$('tm').textContent;
+    $('nextBtn').textContent='再來一局';$('nextBtn').hidden=false;$('replayBtn').hidden=true;
+  }
+  $('stars').innerHTML=starHTML(st);$('rM').textContent=G.miss;$('rN').textContent=n;
+  $('learned').innerHTML=G.pairs.map(p=>`<span class="${G.newIds.includes(p.id)?'nw':''}">${esc(p.name)}</span>`).join('');
+  $('winOv').hidden=false;
+}
+function lose(){
+  $('loseP').textContent=`還差 ${G.pairs.length-G.done} 對就過關了。配錯會扣秒數，看清楚再點。`;
+  $('loseOv').hidden=false;
+}
+
+/* ================= 詳細資料 ================= */
+function openInfo(p){
+  if(!p)return;
+  let fig='',body='';
+  if(p.lat!==undefined){
+    fig=`<div class="ifig">${mapSVG(p.lat,p.lon,true)}</div><div class="ifig">${mapSVG(p.lat,p.lon)}</div>`;
+    body+=`<div class="isec"><h3>位置</h3><dl class="kv"><dt>國家</dt><dd>${esc(p.ctry)}</dd><dt>位置</dt><dd>${esc(p.loc)}</dd><dt>海拔</dt><dd>${esc(p.alt)}</dd><dt>座標</dt><dd>${Math.abs(p.lat).toFixed(2)}°${p.lat>=0?'N':'S'}、${Math.abs(p.lon).toFixed(2)}°${p.lon>=0?'E':'W'}</dd></dl>
+      <a class="ilink" href="${gmap(p)}" target="_blank" rel="noopener">${EXT}在 Google 地圖打開</a></div>`;
+    if(p.fl)body+=`<div class="isec"><h3>典型風味</h3><div class="chips" style="justify-content:flex-start">${p.fl.map(flChip).join('')}</div></div>`;
+  }else if(p.kind==='gear'){
+    fig=`<div class="ifig"><span class="gbig">${ICON[p.ic]}</span></div>`;
+    body+=`<div class="isec"><h3>特色規格</h3><div class="chips" style="justify-content:flex-start">${p.spec.map(s=>`<span class="chip">${esc(s)}</span>`).join('')}</div></div>`;
+  }else{
+    fig=`<div class="ifig"><span class="gbig">${ICON[p.ic]}</span></div>`;
+    body+=`<div class="isec"><h3>${p.kind==='var'?'血統與特徵':'做法'}</h3><div class="tx">${esc(p.clue)}</div></div>`;
+  }
+  body+=`<div class="isec"><h3>小知識</h3><div class="tx">${esc(p.fact)}</div></div>`;
+  const playing=G&&G.timeTotal&&!G.over&&timer;
+  $('infoBody').innerHTML=`<div class="ih"><span class="kd">${esc(p.kd)}</span><div class="nm">${esc(p.name)}</div>${p.en&&p.en!==p.name?`<div class="en">${esc(p.en)}</div>`:''}</div>${fig}${body}
+    <button class="big" id="infoClose">${playing?'繼續（計時繼續）':'關閉'}</button>`;
+  $('infoClose').onclick=closeInfo;$('infoOv').hidden=false;$('infoBody').scrollTop=0;
+}
+function closeInfo(){$('infoOv').hidden=true;if(G&&G.last)G.last=Date.now();const f=afterInfo;afterInfo=null;if(f)f()}
+$('tray').addEventListener('click',()=>{if(trayP)openInfo(trayP)});
+$('infoOv').addEventListener('click',e=>{if(e.target.id==='infoOv')closeInfo()});
+
+/* ================= 關卡地圖 ================= */
+let mapTier=null;
+function openMap(){
+  if(mapTier===null)mapTier=LEVELS[store.cur]?LEVELS[store.cur].tier:0;
+  $('mapStars').textContent=`共 ${totalStars()} / ${LEVELS.length*3} 顆星`;
+  $('tabs').innerHTML=TIERS.map((t,i)=>`<button class="tab" data-i="${i}" aria-pressed="${i===mapTier}">${esc(t.short)}</button>`).join('');
+  $('tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{mapTier=+b.dataset.i;openMap()});
+  const T=TIERS[mapTier],ls=LEVELS.map((L,i)=>[L,i]).filter(([L])=>L.tier===mapTier);
+  const got=ls.filter(([L])=>store.stars[L.id]).length;
+  $('chap').innerHTML=`<b>${esc(T.name)}</b><span>${esc(T.desc)}・${T.order.length} 張新卡・已過 ${got} / ${ls.length} 關</span>`;
+  $('lvls').innerHTML=ls.map(([L,i])=>`<button class="lv${i===store.cur?' cur':''}" data-i="${i}" ${isOpen(i)?'':'disabled'}><span class="n">${L.num}</span><span class="t">${esc(L.name)}</span><span class="s">${starHTML(store.stars[L.id]||0)}</span></button>`).join('');
+  $('lvls').querySelectorAll('.lv').forEach(b=>b.onclick=()=>{$('mapOv').hidden=true;startLevel(+b.dataset.i)});
+  $('mapOv').hidden=false;
+  const tb=$('tabs').children[mapTier];if(tb)tb.scrollIntoView({inline:'center',block:'nearest'});
+}
+$('mapBtn').onclick=()=>{mapTier=null;openMap()};
+$('mapClose').onclick=()=>{$('mapOv').hidden=true;if(!G)restart()};
+$('mapDex').onclick=()=>{$('mapOv').hidden=true;openDex()};
+
+/* ================= 自由練習 ================= */
+function openFree(){
+  $('fTh').innerHTML=TIERS.map(t=>`<button class="tab" data-k="${t.key}" aria-pressed="${store.free.th.includes(t.key)}">${esc(t.short)}</button>`).join('');
+  $('fTh').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{const k=b.dataset.k,a=store.free.th;
+    if(a.includes(k)){if(a.length>1)a.splice(a.indexOf(k),1)}else a.push(k);save();openFree()});
+  $('fN').innerHTML=[4,6,8,10].map(n=>`<button class="tab" data-n="${n}" aria-pressed="${store.free.n===n}">${n} 對</button>`).join('');
+  $('fN').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{store.free.n=+b.dataset.n;save();openFree()});
+  $('freeOv').hidden=false;
+}
+$('freeBtn').onclick=()=>{$('mapOv').hidden=true;openFree()};
+$('fBack').onclick=()=>{$('freeOv').hidden=true;openMap()};
+$('fGo').onclick=()=>{$('freeOv').hidden=true;startFree()};
+
+/* ================= 圖鑑 ================= */
+let dexTier=0;
+function openDex(){
+  $('dexTabs').innerHTML=TIERS.map((t,i)=>`<button class="tab" data-i="${i}" aria-pressed="${i===dexTier}">${esc(t.short)}</button>`).join('');
+  $('dexTabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{dexTier=+b.dataset.i;openDex()});
+  $('dexList').innerHTML=TIERS[dexTier].order.map(id=>{const p=ITEM[id],n=store.practice[id]||0;
+    const ic=p.lat!==undefined?ICON[p.kind==='flavor'?'flavor':'pin']:ICON[p.ic];
+    return `<button class="dx" data-id="${id}"><span class="g">${ic}</span><span><b>${esc(p.name)}</b><small>${esc(clueText(p))}</small></span><span class="c">${n?'配對 '+n+' 次':'未配對'}</span></button>`}).join('');
+  $('dexList').querySelectorAll('.dx').forEach(b=>b.onclick=()=>openInfo(ITEM[b.dataset.id]));
+  $('dexOv').hidden=false;
+}
+$('dexBtn').onclick=openDex;
+$('dexClose').onclick=()=>$('dexOv').hidden=true;
+
+/* ================= 其他按鈕 ================= */
+$('againBtn').onclick=restart;
+$('themeBtn').onclick=()=>{store.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';save();applyTheme()};
+$('nextBtn').onclick=()=>{$('winOv').hidden=true;store.mode==='level'?startLevel(store.cur+1):startFree()};
+$('replayBtn').onclick=()=>{$('winOv').hidden=true;startLevel(store.cur)};
+$('win2Map').onclick=()=>{$('winOv').hidden=true;mapTier=null;openMap()};
+$('retryBtn').onclick=()=>{$('loseOv').hidden=true;restart()};
+$('lose2Map').onclick=()=>{$('loseOv').hidden=true;mapTier=null;openMap()};
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+
+/* 開始 */
+if(store.cur>=LEVELS.length)store.cur=0;
+restart();
+if(!Object.keys(store.stars).length&&store.mode==='level')openMap();
+</script>
+<!-- Made by Jim Lu -->
+<script>/*offline*/if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});</script>
+</body></html>
