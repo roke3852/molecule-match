@@ -1039,7 +1039,7 @@ function logBean(k,all){const F0=S.logF||{};const opts=f=>[...new Set(all.map(x=
     let a=Math.min(...ex)-1.2,b=Math.max(...ex)+1.2,c=Math.min(...ty)-.08,d=Math.max(...ty)+.1;if(b-a<4){const m=(a+b)/2;a=m-2;b=m+2}if(d-c<.3){const m=(c+d)/2;c=m-.15;d=m+.15}a=Math.max(GCX[0],a);b=Math.min(GCX[1],b);c=Math.max(GCY[0],c);d=Math.min(GCY[1],d);
     if((b-a)<(GCX[1]-GCX[0])*.75||(d-c)<(GCY[1]-GCY[0])*.75)zr={x:[a,b],y:[c,d]}}
   const zoomBtn=zr?`<button type="button" class="btn sm mapz" data-act="mapZoom" data-k="${esc(k)}">${zOn?'看全圖':'放大這幾杯'}</button>`:'';
-  if(P.length||bean){const {s:s0,X,Y,x0,w}=cupGrid('這支豆的金杯圖',zOn?zr:null);let s=s0;
+  if(P.length||bean){LMAPR=zOn?zr:null;const {s:s0,X,Y,x0,w}=cupGrid('這支豆的金杯圖',zOn?zr:null);let s=s0;
     if(goal){const gx=X(goal.ey-GOALW[0]),gy=Y(goal.tds+GOALW[1]),gw=X(goal.ey+GOALW[0])-gx,gh=Y(goal.tds-GOALW[1])-gy;s+=`<rect x="${gx.toFixed(1)}" y="${gy.toFixed(1)}" width="${gw.toFixed(1)}" height="${gh.toFixed(1)}" fill="rgba(94,201,140,.18)" stroke="#5ec98c" stroke-width="2" stroke-dasharray="5 3"/><text x="${(gx+gw/2).toFixed(1)}" y="${(gy-4).toFixed(1)}" text-anchor="middle" class="tk" style="fill:#5ec98c;font-weight:800">我的目標</text>`}
     if(!P.length)s+=`<text x="${x0+w/2}" y="40" text-anchor="middle" class="tk">這支豆還沒有量 TDS 的杯子</text>`;const cl=(v,a)=>Math.max(a[0],Math.min(a[1],v)),seen={},XY=new Map(P.map(x=>{const k=x.ey+'|'+x.tds,n=seen[k]=(seen[k]||0)+1,a=(n-1)*2.1;return [x,[X(cl(+x.ey,GCX))+(n>1?Math.cos(a)*9:0),Y(cl(+x.tds,GCY))+(n>1?Math.sin(a)*9:0)]]})),xy=x=>XY.get(x);
     const TRUE=new Map(P.map(x=>[x,[X(cl(+x.ey,GCX)),Y(cl(+x.tds,GCY))]]));for(let it=0;it<40;it++){let mv=0;for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const A=XY.get(P[i]),B=XY.get(P[j]);let dx=B[0]-A[0],dy=B[1]-A[1],d=Math.hypot(dx,dy);if(d>=18)continue;if(d<.01){dx=1;dy=-.4;d=Math.hypot(dx,dy)}const push=(18-d)/2+.2;A[0]-=dx/d*push;A[1]-=dy/d*push;B[0]+=dx/d*push;B[1]+=dy/d*push;mv=1}if(!mv)break}
@@ -1091,9 +1091,10 @@ function nextAdvice(sel,all,bean,n){const sl=grindSlope(all,sel),goal=bean&&bean
 const GOALW=[0.5,0.04],inGoal=(x,g)=>Math.abs(+x.ey-g.ey)<=GOALW[0]+1e-9&&Math.abs(+x.tds-g.tds)<=GOALW[1]+1e-9;
 async function setGoal(k,g){const b=beanById(k);if(!b)return;const nb={...b};if(g)nb.goal={ey:Math.round(g.ey*10)/10,tds:Math.round(g.tds*100)/100};else delete nb.goal;
   try{await store.save('beans',nb);Object.assign(b,nb);if(!g)delete b.goal;S.goalPick=null;render();toast(g?'已設定目標':'已清除目標')}catch(e){toast('儲存失敗')}}
+var LMAPR=null;
 document.addEventListener('click',ev=>{if(!S.goalPick)return;const svg=ev.target.closest('svg.lmap');if(!svg||!ev.target.closest('.gpick'))return;
   const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse()),x0=36,y0=8,w=340-x0-8,h=262-y0-36;
-  const ey=GCX[0]+(p.x-x0)/w*(GCX[1]-GCX[0]),tds=GCY[0]+(y0+h-p.y)/h*(GCY[1]-GCY[0]);ev.stopPropagation();setGoal(S.goalPick,{ey:Math.max(GCX[0],Math.min(GCX[1],ey)),tds:Math.max(GCY[0],Math.min(GCY[1],tds))})},true);
+  const RX=LMAPR?LMAPR.x:GCX,RY=LMAPR?LMAPR.y:GCY,ey=RX[0]+(p.x-x0)/w*(RX[1]-RX[0]),tds=RY[0]+(y0+h-p.y)/h*(RY[1]-RY[0]),r2=v=>Math.round(v*100)/100;ev.stopPropagation();setGoal(S.goalPick,{ey:r2(Math.max(GCX[0],Math.min(GCX[1],ey))),tds:r2(Math.max(GCY[0],Math.min(GCY[1],tds)))})},true);
 /* ---------- 兩杯比較 ---------- */
 function cmpList(b){return S.brews.filter(x=>logKey(x)===logKey(b)).sort((x,y)=>String(x.ts)<String(y.ts)?-1:1)}
 function effQ(b,t){const hasT=u=>Object.values(b.temps?.[u]?.q||{}).some(has);if(!TEMPS.some(([u])=>hasT(u)))return b.q||{};let acc=null;for(const[u]of TEMPS){if(hasT(u))acc={...(acc||{}),...b.temps[u].q};if(!acc){const f=TEMPS.find(([x])=>hasT(x))[0];acc={...b.temps[f].q}}if(u===t)return acc}return acc||{}}
