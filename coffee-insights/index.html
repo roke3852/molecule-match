@@ -104,6 +104,31 @@ textarea.in{min-height:80px;resize:vertical}
 .mrow{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:13.5px}
 .mrow:first-of-type{border-top:none}
 .mrow .r{color:var(--sub);text-align:right;font-variant-numeric:tabular-nums}
+.sheet{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;transform:translateY(100%);transition:transform .25s ease;-webkit-overflow-scrolling:touch}
+.sheet.on{transform:none}
+.sh-top{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}
+.sh-top .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sh-top b{font-size:15px}
+.sh-body{max-width:680px;margin:0 auto;padding:14px 16px calc(env(safe-area-inset-bottom) + 40px)}
+.hero{background:var(--ink);color:var(--bg);border-radius:16px;padding:16px;margin-bottom:14px}
+.hero .k{font-size:11.5px;letter-spacing:.12em;opacity:.7}
+.hero h3{margin:4px 0 6px;font-size:18px;line-height:1.35}
+.hero p{margin:0;font-size:13px;opacity:.8}
+.hero .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px}
+.hero .facts div{background:rgba(255,255,255,.1);border-radius:9px;padding:7px 4px;text-align:center}
+.hero .facts b{display:block;font-size:15px;line-height:1.25;font-variant-numeric:tabular-nums}
+.hero .facts span{font-size:10.5px;opacity:.75}
+.flow{list-style:none;margin:0;padding:0;counter-reset:f}
+.flow li{position:relative;padding:0 0 14px 34px;font-size:14px}
+.flow li:before{counter-increment:f;content:counter(f);position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ink);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.flow li:after{content:"";position:absolute;left:11px;top:24px;bottom:2px;width:1.5px;background:var(--line)}
+.flow li:last-child:after{display:none}
+.cmp{display:grid;grid-template-columns:70px 1fr 1fr;gap:6px;font-size:13.5px}
+.cmp div{background:var(--fill);border-radius:8px;padding:8px 9px}
+.cmp .h{background:none;font-weight:800;text-align:center;padding:2px}
+.cmp .l{background:none;color:var(--sub);font-size:12.5px;padding:8px 0}
+.gbtn{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--fill)}
+.gbtn svg{width:15px;height:15px}
 .del{color:var(--faint);font-size:12.5px;text-decoration:underline}
 </style>
 </head>
@@ -116,11 +141,12 @@ textarea.in{min-height:80px;resize:vertical}
   <nav class="tabs" id="tabs"></nav>
 </div></header>
 <main id="main"></main>
+<div class="sheet" id="sheet"><div class="sh-top"><div class="row"><b id="shT">圖解</b><button class="ibtn" id="shX">關閉</button></div></div><div class="sh-body" id="shB"></div></div>
 <div id="tip"></div>
 <div class="toast" id="toast"></div>
 <script src="data.js"></script>
 <script>
-const VER="1.0";
+const VER="1.1";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -304,13 +330,79 @@ function listArts(){
    <p>${esc(a.sum)}</p>${(a.key||[]).length?`<ul>${a.key.map(k=>`<li>${esc(k)}</li>`).join("")}</ul>`:""}
    ${rs.map(r=>`<div class="rcp"><b>${esc(r.n)}</b>${r.dr?`<span>${esc(r.dr)}</span>`:""}${r.dose?`<span>${r.dose}g／${r.water}g・1:${f1(ratio(r))}</span>`:""}${r.temp?`<span>${r.temp[0]===r.temp[1]?r.temp[0]:r.temp.join("–")}°C</span>`:""}${r.time?`<span>${r.time.map(mmss).join("–")}</span>`:""}${r.grind?`<span>${esc(r.grind)}</span>`:""}</div>`).join("")}
    <div class="tags">${(a.tp||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
-   <div class="links">${a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">開原文</a>`:`<span class="note">原文：Roke 提供的截圖</span>`}${a.kind==="mine"?`<button class="del" data-del="${esc(a.id)}">刪除</button>`:""}</div></article>`}).join(""):`<div class="empty">沒有符合的文章</div>`}
+   <div class="links"><button class="gbtn" data-g="${esc(a.id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>圖解</button>${a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">開原文</a>`:`<span class="note">原文：Roke 提供的截圖</span>`}${a.kind==="mine"?`<button class="del" data-del="${esc(a.id)}">刪除</button>`:""}</div></article>`}).join(""):`<div class="empty">沒有符合的文章</div>`}
 after.ar=()=>{listArts();
   $("#q").oninput=e=>{fQ=e.target.value;listArts()};
   $("#fk").onclick=e=>{const b=e.target.closest("button");if(!b)return;fK=b.dataset.k;LS.set("ci-fk",fK);render()};
   $("#ft").onclick=e=>{const b=e.target.closest("button");if(!b)return;fT=b.dataset.t;render()};
-  $("#list").onclick=e=>{const d=e.target.closest("[data-del]");if(!d)return;if(!confirm("刪除這篇自己加的文章？"))return;const id=d.dataset.del;USER.A=USER.A.filter(a=>a.id!==id);USER.R=USER.R.filter(r=>r.a!==id);USER.G=USER.G.filter(g=>g.a!==id);LS.set("ci-user",USER);listArts();toast("已刪除")}};
+  $("#list").onclick=e=>{const gb=e.target.closest("[data-g]");if(gb){openG(gb.dataset.g);return}const d=e.target.closest("[data-del]");if(!d)return;if(!confirm("刪除這篇自己加的文章？"))return;const id=d.dataset.del;USER.A=USER.A.filter(a=>a.id!==id);USER.R=USER.R.filter(r=>r.a!==id);USER.G=USER.G.filter(g=>g.a!==id);LS.set("ci-user",USER);listArts();toast("已刪除")}};
 
+
+/* ---------- 文章圖解 ---------- */
+const sheet=$("#sheet");
+$("#shX").onclick=()=>{sheet.classList.remove("on");document.body.style.overflow="";history.replaceState(null,"",location.pathname)};
+function openG(id){const a=artOf(id);if(!a.id)return;$("#shT").textContent="圖解";$("#shB").innerHTML=gView(a);sheet.scrollTop=0;sheet.classList.add("on");document.body.style.overflow="hidden";history.replaceState(null,"","#g="+id)}
+function band(R,fn){const v=R.map(fn).filter(x=>x!=null);return{min:Math.min(...v),max:Math.max(...v),q1:q(v,.25),q3:q(v,.75),md:med(v),n:v.length}}
+/* 參數位置：社群範圍（細線）、中間一半（粗條）、中位數（短線）、這篇（實心點）、你（空心圈） */
+function posRow(label,b,val,fmt,mine){
+  const W=380,H=46,l=60,r=14,lo=b.min-(b.max-b.min)*.08,hi=b.max+(b.max-b.min)*.08,X=v=>l+(v-lo)/(hi-lo)*(W-l-r),y=20;
+  let g=`<text x="0" y="${y+5}" font-size="13" fill="var(--ink)">${label}</text><line x1="${X(b.min)}" x2="${X(b.max)}" y1="${y}" y2="${y}" stroke="var(--faint)" stroke-width="2" stroke-linecap="round"/>
+  <rect x="${X(b.q1)}" y="${y-5}" width="${Math.max(3,X(b.q3)-X(b.q1))}" height="10" rx="5" fill="var(--fill)" stroke="var(--line)"/><line x1="${X(b.md)}" x2="${X(b.md)}" y1="${y-8}" y2="${y+8}" stroke="var(--sub)" stroke-width="2"/>
+  <text x="${X(b.min)}" y="${y+22}" text-anchor="middle" font-size="11" fill="var(--faint)">${fmt(b.min)}</text><text x="${X(b.max)}" y="${y+22}" text-anchor="middle" font-size="11" fill="var(--faint)">${fmt(b.max)}</text>`;
+  if(mine!=null&&mine>=lo&&mine<=hi)g+=`<circle cx="${X(mine)}" cy="${y}" r="7" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  if(val!=null){const vx=X(Math.min(hi,Math.max(lo,val)));g+=`<circle cx="${vx}" cy="${y}" r="6.5" fill="var(--s1)" stroke="var(--paper)" stroke-width="2"/><text x="${vx}" y="${y-11}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${fmt(val)}</text>`}
+  else g+=`<text x="${W-r}" y="${y-9}" text-anchor="end" font-size="11" fill="var(--faint)">原文沒寫</text>`;
+  return`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`}
+function pourChart(r){
+  const st=r.st,timed=st.every(x=>x[0]!=null),W=380,m={l:40,r:14,t:16,b:30};
+  const maxW=Math.max(...st.map(x=>x[1]));
+  if(!timed){ /* 沒有時間：分段堆疊條 */
+    const H=64+st.length*22;let g="",prev=0;const X=v=>m.l+v/maxW*(W-m.l-m.r);
+    st.forEach((x,i)=>{const w=X(x[1])-X(prev);g+=`<rect x="${X(prev)+1}" y="14" width="${Math.max(2,w-2)}" height="22" rx="4" fill="var(--s1)" opacity="${1-i*.22}"/><text x="${X(prev)+w/2}" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${x[1]-prev}g</text>`;
+      g+=`<text x="${m.l}" y="${62+i*22}" font-size="12.5" fill="var(--ink)">${i+1}. 注到 ${x[1]}g　<tspan fill="var(--sub)">${esc(x[2]||"")}</tspan></text>`;prev=x[1]});
+    g+=`<text x="${m.l}" y="${8}" font-size="11" fill="var(--faint)">原文只寫注水量，沒寫時間</text>`;
+    return`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`}
+  const tMax=Math.max(...st.map(x=>x[0]))*1.06+5,H=230,X=t=>m.l+t/tMax*(W-m.l-m.r),Y=v=>H-m.b-v/maxW*(H-m.t-m.b-14);let g="";
+  const yStep=maxW>300?100:50;for(let v=0;v<=maxW;v+=yStep)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--sub)">${v}</text>`;
+  for(let t=0;t<=tMax;t+=60)g+=`<text x="${X(t)}" y="${H-m.b+18}" text-anchor="middle" font-size="11" fill="var(--sub)">${mmss(t)}</text>`;
+  g+=`<text x="${m.l}" y="${m.t-4}" font-size="11" fill="var(--faint)">累積水量 g</text>`;
+  /* 階梯：每段從前一個時間點水平延伸，到這段時間點往上 */
+  let d=`M${X(0)} ${Y(0)}`,pv=0;st.forEach(x=>{d+=`L${X(x[0])} ${Y(pv)}L${X(x[0])+Math.min(14,X(tMax)*.04)} ${Y(x[1])}`;pv=x[1]});d+=`L${X(tMax)} ${Y(pv)}`;
+  g+=`<path d="${d}" fill="none" stroke="var(--s1)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  pv=0;st.forEach((x,i)=>{const up=x[1]>pv,cx=X(x[0])+(up?Math.min(14,X(tMax)*.04):0),cy=Y(x[1]);
+    g+=`<g class="hit" data-tip="<b>${mmss(x[0])}　${x[1]}g</b>${x[2]?"<br>"+esc(x[2]):""}"><circle cx="${cx}" cy="${cy}" r="13" fill="transparent"/><circle cx="${cx}" cy="${cy}" r="5" fill="${up?"var(--s1)":"var(--paper)"}" stroke="var(--s1)" stroke-width="2"/></g>`;pv=x[1]});
+  return`<svg viewBox="0 0 ${W} ${H}">${g}</svg><ol class="flow" style="margin-top:10px">${st.map(x=>`<li><b>${mmss(x[0])}</b>　${x[1]}g${x[2]?`<span class="note">　${esc(x[2])}</span>`:""}</li>`).join("")}</ol>`}
+function profChart(p){
+  const W=380,H=150,m={l:8,r:8,t:10,b:36},bw=(W-m.l-m.r)/p.length;let g="";
+  p.forEach((x,i)=>{const h=x[1]/3*(H-m.t-m.b),xx=m.l+i*bw;g+=`<path d="M${xx+4} ${H-m.b}V${H-m.b-h+4}a4 4 0 0 1 4-4h${bw-16}a4 4 0 0 1 4 4V${H-m.b}Z" fill="var(--s2)"/><text x="${xx+bw/2}" y="${H-m.b+16}" text-anchor="middle" font-size="11.5" fill="var(--ink)">${esc(x[0])}</text>`});
+  g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--faint)"/><text x="${m.l}" y="${H-4}" font-size="11" fill="var(--faint)">長條越高＝擾動越強（依文中描述示意，非量測值）</text>`;
+  return`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`}
+function gView(a){
+  const {R,G}=all(),rs=R.filter(r=>r.a===a.id),r=rs[0],gp=G.filter(x=>x.a===a.id);
+  const myD=MINE.find(m=>m.ty===(r&&r.ty)&&m.dose&&m.water)||MINE.find(m=>m.dose&&m.water);
+  let h=`<div class="hero"><div class="k">${esc(KIND[a.kind]||a.kind)}・${esc(a.site)}</div><h3>${esc(a.t)}</h3><p>${esc(a.by||"")}${a.d?"・"+esc(a.d):""}</p>`;
+  if(r)h+=`<div class="facts"><div><b>${r.dose?r.dose+"g":"—"}</b><span>粉量</span></div><div><b>${ratio(r)?"1:"+f1(ratio(r)):"—"}</b><span>粉水比</span></div><div><b>${r.temp?(r.temp[0]===r.temp[1]?r.temp[0]:r.temp.join("–"))+"°":"—"}</b><span>水溫</span></div><div><b>${r.time?(r.time[0]===r.time[1]?mmss(r.time[0]):mmss(r.time[0])+"–"+mmss(r.time[1])):"—"}</b><span>總時間</span></div></div>`;
+  h+=`</div>`;
+  h+=`<section class="card"><h2>一句話</h2><p style="margin:4px 0 0;font-size:14px">${esc(a.sum)}</p></section>`;
+  if(r&&r.st)h+=`<section class="card"><h2>注水時間軸</h2><p class="cap">${esc(r.dr||"")}${r.st.some(x=>x[0]!=null)?"・點圓點看每段說明":""}</p><div class="viz">${pourChart(r)}</div></section>`;
+  if(a.prof)h+=`<section class="card"><h2>擾動怎麼分配</h2><p class="cap">把擾動集中在哪一段，是這篇的重點</p><div class="viz">${profChart(a.prof)}</div></section>`;
+  if(r&&(ratio(r)||tmp(r)||tim(r)||r.dose)){const bR=band(R,ratio),bT=band(R,tmp),bM=band(R,tim),bD=band(R,x=>x.dose);
+    h+=`<section class="card"><h2>跟其他 ${R.length} 個配方比</h2><p class="cap">細線是全部範圍、灰條是中間一半、短線是中位數；藍點是這篇${myD?"，空心圈是你的":""}</p><div class="viz">
+    ${posRow("粉水比",bR,ratio(r),v=>"1:"+f1(v),myD?myD.water/myD.dose:null)}${posRow("水溫",bT,tmp(r),v=>Math.round(v)+"°",null)}${posRow("總時間",bM,tim(r),mmss,null)}${posRow("粉量",bD,r.dose,v=>f1(v)+"g",myD?myD.dose:null)}</div></section>`}
+  if(gp.length){const myC=(MINE.find(m=>m.c40)||{}).c40,myZ=(MINE.find(m=>m.zp6)||{}).zp6;
+    h+=`<section class="card"><h2>研磨刻度</h2><p class="cap">虛線是你的日常刻度</p>`;
+    if(gp.some(x=>x.g==="C40"))h+=`<div class="viz">${rangeChart(gp,"C40",15,32,myC," 格")}</div>`;
+    if(gp.some(x=>x.g==="ZP6"))h+=`<div class="viz" style="margin-top:6px">${rangeChart(gp,"ZP6",3,6,myZ,"")}</div>`;
+    if(a.id==="c40-charts")h+=`<p class="note" style="margin-top:8px">同一台磨豆機，不同網站建議可以差到 7–8 格；你的 30 格只有 beean 的範圍涵蓋。</p>`;
+    h+=`</section>`}
+  if(a.cmp)h+=`<section class="card"><h2>${esc(a.cmpH[0])} vs ${esc(a.cmpH[1])}</h2><p class="cap">論壇經驗法則，實驗性發酵豆多半比照日曬</p><div class="cmp"><div class="h"></div><div class="h">${esc(a.cmpH[0])}</div><div class="h">${esc(a.cmpH[1])}</div>${a.cmp.map(c=>`<div class="l">${esc(c[0])}</div><div>${esc(c[1])}</div><div>${esc(c[2])}</div>`).join("")}</div></section>`;
+  if(a.dg){const W=380,H=150,mx=Math.max(...a.dg.map(x=>x[1]));let g="";a.dg.forEach((x,i)=>{const y=24+i*56,w=x[1]/11*(W-120);g+=`<text x="0" y="${y+16}" font-size="14" font-weight="700" fill="var(--ink)">${x[0]}g V60</text><rect x="90" y="${y}" width="${w}" height="22" rx="4" fill="var(--s1)"/><text x="${90+w+8}" y="${y+16}" font-size="13" fill="var(--ink)">EK ${x[1]}</text>`});
+    g+=`<text x="90" y="${H-6}" font-size="11" fill="var(--faint)">EK 刻度 1–11，數字越大越粗</text>`;
+    h+=`<section class="card"><h2>粉量變多，研磨要變粗</h2><p class="cap">Scott Rao 舉的例子</p><div class="viz"><svg viewBox="0 0 ${W} ${H}">${g}</svg></div></section>`}
+  if((a.key||[]).length)h+=`<section class="card"><h2>重點</h2><ol class="flow" style="margin-top:8px">${a.key.map(k=>`<li>${esc(k)}</li>`).join("")}</ol></section>`;
+  if((a.tp||[]).length)h+=`<div class="tags" style="margin:4px 0 12px">${a.tp.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>`;
+  h+=a.url?`<a class="btn ghost" href="${esc(a.url)}" target="_blank" rel="noopener">開原文</a>`:`<p class="note">原文：Roke 提供的截圖</p>`;
+  return h}
 /* ---------- 收集 ---------- */
 const PROMPT=`幫我把這篇咖啡文章加進「咖啡文章分析室」：整理標題、來源、作者、日期、中文摘要（用自己的話）、重點、主題標籤，抽出配方參數（濾杯、粉量、水量、水溫、總時間、研磨刻度、注水段數、悶蒸、擾動方式），有磨豆機刻度也記下來，然後更新 App 並推上去。`;
 function vAd(){
@@ -354,6 +446,7 @@ after.ad=()=>{
 $("#share").onclick=async()=>{const s=$("#share span");try{await navigator.clipboard.writeText(location.href.split("#")[0]);s.textContent="已複製"}catch(e){s.textContent="請從網址列複製"}setTimeout(()=>s.textContent="分享",1800)};
 let lt=0;document.addEventListener("touchend",e=>{const n=Date.now();if(n-lt<300&&!e.target.closest("input,textarea,select"))e.preventDefault();lt=n},{passive:false});
 render();
+{const mm=location.hash.match(/^#g=(.+)$/);if(mm){tab="ar";render();openG(decodeURIComponent(mm[1]))}}
 </script>
 <script>/*offline*/if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});</script>
 </body>
