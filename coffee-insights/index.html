@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f7f3ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#151210" media="(prefers-color-scheme: dark)">
+<title>咖啡文章分析室</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+:root{--bg:#f7f3ee;--paper:#fff;--ink:#1f1a17;--sub:#6b625b;--faint:#a39a92;--line:#e6dfd7;--fill:#efe9e2;--accent:#8a5a3c;--on:#fff;
+--s1:#257de0;--s2:#f47230;--s3:#00b894;--grid:#ece6df}
+@media(prefers-color-scheme:dark){:root{--bg:#151210;--paper:#1e1a17;--ink:#f1ebe5;--sub:#b3a99f;--faint:#7d746c;--line:#302a25;--fill:#26211d;--accent:#d49a72;--on:#1e1a17;
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--grid:#2a2420}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;touch-action:manipulation}
+body{font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55;-webkit-text-size-adjust:100%}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:none;background:none;padding:0}
+a{color:var(--accent)}
+.top{position:sticky;top:0;z-index:20;background:var(--bg);padding:calc(env(safe-area-inset-top) + 12px) 18px 0;border-bottom:1px solid var(--line)}
+.row{max-width:680px;margin:0 auto}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand h1{font-size:18px;margin:0;font-weight:800;letter-spacing:.02em}
+.brand small{display:block;font-size:10.5px;letter-spacing:.2em;color:var(--faint);font-weight:500}
+.ibtn{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:5px 11px;background:var(--paper)}
+.ibtn svg{width:14px;height:14px}
+.tabs{display:flex;gap:2px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:1;white-space:nowrap;padding:9px 10px 10px;font-size:14px;color:var(--sub);border-bottom:2px solid transparent;font-weight:600}
+.tabs button.on{color:var(--ink);border-color:var(--ink)}
+main{max-width:680px;margin:0 auto;padding:16px 16px calc(env(safe-area-inset-bottom) + 80px)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:15px 15px 14px;margin-bottom:14px}
+.card h2{font-size:15.5px;margin:0 0 3px;font-weight:800}
+.card .cap{font-size:12.5px;color:var(--sub);margin:0 0 10px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.kpi{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 8px;text-align:center}
+.kpi b{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi span{font-size:11.5px;color:var(--sub)}
+.cons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.con{background:var(--fill);border-radius:10px;padding:10px 12px}
+.con span{font-size:12px;color:var(--sub)}
+.con b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.con i{font-style:normal;font-size:11.5px;color:var(--faint)}
+.ins{list-style:none;margin:0;padding:0}
+.ins li{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.ins li:first-child{border-top:none;padding-top:2px}
+.ins .n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--on);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.ins small{display:block;color:var(--sub);font-size:12px;margin-top:2px}
+.viz{position:relative;width:100%}
+.viz svg{display:block;width:100%;height:auto;overflow:visible}
+.viz text{font-family:inherit}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--sub);margin:2px 0 8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend svg{width:12px;height:12px}
+#tip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12.5px;line-height:1.45;padding:7px 10px;border-radius:8px;max-width:240px;opacity:0;transition:opacity .12s;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+#tip.on{opacity:1}
+#tip b{font-weight:700}
+.hit{cursor:pointer}
+.seg{display:inline-flex;background:var(--fill);border-radius:9px;padding:3px;gap:2px;margin-bottom:10px}
+.seg button{font-size:12.5px;padding:5px 11px;border-radius:7px;color:var(--sub);font-weight:600}
+.seg button.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--sub);font-weight:600;font-size:11.5px;white-space:nowrap}
+.tscroll{overflow-x:auto;margin:0 -4px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;margin-bottom:8px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;font-size:12.5px;border:1px solid var(--line);background:var(--paper);color:var(--sub);border-radius:999px;padding:5px 11px;font-weight:600}
+.chip.on{background:var(--ink);color:var(--on);border-color:var(--ink)}
+.search{width:100%;border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:10px 12px;font-size:16px;outline:none;margin-bottom:10px}
+.art{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 15px;margin-bottom:10px}
+.art .meta{font-size:12px;color:var(--faint);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.kind{font-size:11px;font-weight:700;border:1px solid var(--line);border-radius:5px;padding:0 6px;color:var(--sub)}
+.art h3{font-size:15px;margin:5px 0 6px;line-height:1.4}
+.art p{margin:0 0 8px;font-size:14px;color:var(--ink)}
+.art ul{margin:0 0 8px;padding-left:18px;font-size:13.5px;color:var(--sub)}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-size:11.5px;background:var(--fill);color:var(--sub);border-radius:5px;padding:1px 7px}
+.rcp{margin:8px 0;background:var(--fill);border-radius:9px;padding:8px 10px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:3px 12px;font-variant-numeric:tabular-nums}
+.rcp b{font-weight:700}
+.links{display:flex;gap:12px;margin-top:8px;font-size:13px;align-items:center}
+.mine{border-left:3px solid var(--accent)}
+.badge{font-size:11px;color:var(--accent);font-weight:700}
+label.f{display:block;font-size:12.5px;color:var(--sub);margin:10px 0 4px;font-weight:600}
+.in{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:9px 11px;font-size:16px;outline:none}
+textarea.in{min-height:80px;resize:vertical}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--ink);color:var(--on);font-weight:700;font-size:14px;border-radius:10px;padding:10px 16px}
+.btn.ghost{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.note{font-size:12.5px;color:var(--sub)}
+.conv{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px}
+.conv input{width:90px;text-align:center}
+.conv b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.empty{text-align:center;color:var(--faint);padding:30px 0;font-size:14px}
+.sig{text-align:center;color:var(--faint);font-size:11.5px;letter-spacing:.08em;margin-top:22px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:var(--ink);color:var(--on);font-size:13.5px;padding:9px 16px;border-radius:999px;opacity:0;transition:opacity .2s;z-index:70;pointer-events:none}
+.toast.on{opacity:1}
+.mrow{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:13.5px}
+.mrow:first-of-type{border-top:none}
+.mrow .r{color:var(--sub);text-align:right;font-variant-numeric:tabular-nums}
+.del{color:var(--faint);font-size:12.5px;text-decoration:underline}
+</style>
+</head>
+<body>
+<header class="top"><div class="row">
+  <div class="brand">
+    <div><h1>咖啡文章分析室</h1><small>COFFEE READS LAB</small></div>
+    <button class="ibtn" id="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg><span>分享</span></button>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+</div></header>
+<main id="main"></main>
+<div id="tip"></div>
+<div class="toast" id="toast"></div>
+<script src="data.js"></script>
+<script>
+const VER="1.0";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const D=window.CI_DATA;
+const KIND={reddit:"Reddit",forum:"論壇",champion:"冠軍／名人",roaster:"烘豆商",guide:"整理網站",blog:"部落格",mine:"自己加的"};
+const TYPE={cone:{n:"錐形",c:"var(--s1)",sh:"circle"},flat:{n:"平底",c:"var(--s2)",sh:"square"},switch:{n:"浸泡式",c:"var(--s3)",sh:"diamond"}};
+const AG={pour:"注水擾動",swirl:"搖晃",spin:"Rao Spin",stir:"攪拌",none:"低擾動",mixed:"混合"};
+/* Roke 的日常沖法（可在「收集」分頁修改） */
+const MINE_DEF=[
+ {id:"m1",n:"V60 日常",ty:"cone",dose:null,water:null,temp:null,c40:30,zp6:5.2},
+ {id:"m2",n:"Orea 四段 50ml",ty:"flat",dose:12,water:200,temp:null,c40:null,zp6:null},
+ {id:"m3",n:"Switch＋NEO 浸泡 50 秒",ty:"switch",dose:15,water:200,temp:null,c40:null,zp6:null},
+ {id:"m4",n:"NEO 十段",ty:"cone",dose:20,water:300,temp:null,c40:null,zp6:null}];
+let MINE=LS.get("ci-mine",MINE_DEF);
+let USER=LS.get("ci-user",{A:[],R:[],G:[]});
+
+function all(){return{A:[...D.A,...USER.A],R:[...D.R,...USER.R],G:[...D.G,...USER.G]}}
+const ratio=r=>r.dose&&r.water?r.water/r.dose:null;
+const tmp=r=>r.ta??(r.temp?(r.temp[0]+r.temp[1])/2:null);
+const tim=r=>r.time?(r.time[0]+r.time[1])/2:null;
+const med=a=>{a=a.filter(v=>v!=null).sort((x,y)=>x-y);if(!a.length)return null;const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2};
+const q=(a,p)=>{a=a.filter(v=>v!=null).sort((x,y)=>x-y);if(!a.length)return null;const i=(a.length-1)*p,l=Math.floor(i);return a[l]+(a[Math.min(l+1,a.length-1)]-a[l])*(i-l)};
+const mmss=s=>s==null?"—":Math.floor(s/60)+":"+String(Math.round(s%60)).padStart(2,"0");
+const f1=v=>v==null?"—":(Math.round(v*10)/10).toString();
+const artOf=id=>all().A.find(a=>a.id===id)||{};
+
+/* ---------- 共用：提示框 ---------- */
+const tip=$("#tip");let tipHold=0;
+function showTip(el,x,y){tip.innerHTML=el.getAttribute("data-tip");tip.classList.add("on");const w=tip.offsetWidth,h=tip.offsetHeight;let L=x+12,T=y-h-12;if(L+w>innerWidth-8)L=x-w-12;if(L<8)L=8;if(T<8)T=y+16;tip.style.left=L+"px";tip.style.top=T+"px"}
+document.addEventListener("pointermove",e=>{const t=e.target.closest&&e.target.closest("[data-tip]");if(t&&e.pointerType==="mouse")showTip(t,e.clientX,e.clientY);else if(e.pointerType==="mouse")tip.classList.remove("on")});
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-tip]");if(t){showTip(t,e.clientX,e.clientY);clearTimeout(tipHold);tipHold=setTimeout(()=>tip.classList.remove("on"),2600)}else tip.classList.remove("on")});
+addEventListener("scroll",()=>tip.classList.remove("on"),{passive:true});
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),1800)}
+
+/* 形狀：錐形圓、平底方、浸泡菱形（顏色以外的第二種辨識） */
+function mark(sh,x,y,r,fill,extra=""){
+  if(sh==="square")return`<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" rx="1.5" fill="${fill}" stroke="var(--paper)" stroke-width="2" ${extra}/>`;
+  if(sh==="diamond")return`<path d="M${x} ${y-r*1.25}L${x+r*1.25} ${y}L${x} ${y+r*1.25}L${x-r*1.25} ${y}Z" fill="${fill}" stroke="var(--paper)" stroke-width="2" ${extra}/>`;
+  return`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="var(--paper)" stroke-width="2" ${extra}/>`}
+const legendTypes=()=>`<div class="legend">${Object.values(TYPE).map(t=>`<span><svg viewBox="-7 -7 14 14">${mark(t.sh,0,0,5,t.c)}</svg>${t.n}</span>`).join("")}<span><svg viewBox="-7 -7 14 14"><circle r="5" fill="none" stroke="var(--ink)" stroke-width="2"/></svg>我的沖法</span></div>`;
+
+/* ---------- 分頁 ---------- */
+const TABS=[["ov","總覽"],["ch","圖表"],["gr","研磨"],["ar","文章"],["ad","收集"]];
+let tab=LS.get("ci-tab","ov");
+function nav(){$("#tabs").innerHTML=TABS.map(([k,n])=>`<button class="${k===tab?"on":""}" data-t="${k}">${n}</button>`).join("")}
+$("#tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;tab=b.dataset.t;LS.set("ci-tab",tab);render();scrollTo(0,0)};
+function render(){nav();const m=$("#main");m.innerHTML=({ov:vOv,ch:vCh,gr:vGr,ar:vAr,ad:vAd}[tab]||vOv)()+`<div class="sig">咖啡文章分析室 v${VER} · 資料更新 ${D.updated} · Jim Lu</div>`;(after[tab]||(()=>{}))()}
+const after={};
+
+/* ---------- 總覽 ---------- */
+function stats(){
+  const {A,R,G}=all();
+  const rs=R.map(ratio),ts=R.map(tmp),tt=R.map(tim),ds=R.map(r=>r.dose);
+  return{A,R,G,rM:med(rs),rQ:[q(rs,.25),q(rs,.75)],rN:rs.filter(v=>v).length,tM:med(ts),tQ:[q(ts,.25),q(ts,.75)],tN:ts.filter(v=>v).length,
+    ttM:med(tt),ttQ:[q(tt,.25),q(tt,.75)],ttN:tt.filter(v=>v).length,dM:med(ds),dQ:[q(ds,.25),q(ds,.75)],dN:ds.filter(v=>v).length}}
+function insights(s){
+  const out=[],R=s.R;
+  const inBand=R.filter(r=>ratio(r)).filter(r=>ratio(r)>=15&&ratio(r)<=17).length;
+  out.push([`比例集中在 1:15–1:17`,`有粉水資料的 ${s.rN} 個配方中 ${inBand} 個落在這個區間，中位數 1:${f1(s.rM)}。`]);
+  const byT=t=>med(R.filter(r=>r.ty===t).map(tim));
+  const c=byT("cone"),fl=byT("flat");
+  if(c&&fl)out.push([`平底杯比錐形杯快約 ${Math.round((c-fl)/10)*10} 秒`,`總時間中位數：錐形 ${mmss(c)}、平底 ${mmss(fl)}。OREA、April 這類平底杯多數在 2:20–2:40 就結束。`]);
+  const champ=R.filter(r=>artOf(r.a).kind==="champion"&&ratio(r)).map(ratio),roast=R.filter(r=>artOf(r.a).kind==="roaster"&&ratio(r)).map(ratio);
+  if(champ.length&&roast.length){const dc=med(champ),dr=med(roast),same=Math.abs(dc-dr)<.5;out.push([same?`冠軍與烘豆商的比例幾乎一樣（1:${f1(dc)} vs 1:${f1(dr)}）`:`冠軍配方${dc<dr?"偏濃":"偏淡"}：1:${f1(dc)} vs 烘豆商 1:${f1(dr)}`,`冠軍／名人配方 ${champ.length} 個、烘豆商 ${roast.length} 個。${same?"差別不在比例，而在研磨粗細、注水分段與擾動方式：4:6 法、Hedrick 偏粗研磨，Wölfl 靠快速濾紙磨細。":""}`])}
+  const ag={};R.forEach(r=>{if(r.ag)ag[r.ag]=(ag[r.ag]||0)+1});
+  out.push([`幾乎沒人用湯匙攪拌`,`${Object.entries(ag).sort((a,b)=>b[1]-a[1]).map(([k,v])=>AG[k]+" "+v).join("、")}。主流是靠注水本身、搖晃或轉動濾杯來擾動，你截圖那篇也是「擾動而不攪拌」。`]);
+  const c40=s.G.filter(g=>g.g==="C40"),z=s.G.filter(g=>g.g==="ZP6");
+  const myC=MINE.find(m=>m.c40),myZ=MINE.find(m=>m.zp6);
+  if(myC){const cov=c40.filter(g=>myC.c40>=g.lo&&myC.c40<=g.hi).length;out.push([`你的 C40 ${myC.c40} 格在建議範圍的粗端`,`${c40.length} 個 C40 資料點中只有 ${cov} 個涵蓋 ${myC.c40} 格（中位數 ${f1(med(c40.map(g=>(g.lo+g.hi)/2)))} 格）；截圖那位不攪拌、2:15–2:30 的作者正好用 28–30 格。`])}
+  if(myZ){const zm=med(z.map(g=>(g.lo+g.hi)/2));out.push([`你的 ZP6 ${myZ.zp6} 比社群中位數 ${f1(zm)} ${myZ.zp6>zm?"粗":"細"}`,`社群 ZP6 範圍從 3（細、約 3 分鐘）到 5.6（粗、快速濾紙不攪拌）；Hedrick 用 5.5。先確認歸零點再比較。`])}
+  MINE.filter(m=>m.dose&&m.water).forEach(m=>{const r=m.water/m.dose;if(Math.abs(r-s.rM)>=1.5)out.push([`你的「${m.n}」是 1:${f1(r)}，比社群${r<s.rM?"濃":"淡"}`,`社群中位數 1:${f1(s.rM)}；${r<s.rM?"浸泡式偏濃很常見（Kasuya Hybrid 是 1:14），若覺得太重可以先把水加到 "+Math.round(m.dose*15)+"g 試試。":"可以先把粉加到 "+f1(m.water/16)+"g 試試。"}`])});
+  return out}
+function vOv(){
+  const s=stats();const kinds=new Set(s.A.map(a=>a.kind));
+  const tp={};s.A.forEach(a=>(a.tp||[]).forEach(t=>tp[t]=(tp[t]||0)+1));
+  const top=Object.entries(tp).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  return`<div class="kpis"><div class="kpi"><b>${s.A.length}</b><span>篇文章</span></div><div class="kpi"><b>${s.R.length}</b><span>個配方</span></div><div class="kpi"><b>${s.G.length}</b><span>研磨資料點</span></div><div class="kpi"><b>${kinds.size}</b><span>種來源</span></div></div>
+  <section class="card"><h2>社群共識</h2><p class="cap">所有配方的中位數，小字是中間一半配方的範圍</p>
+  <div class="cons">
+   <div class="con"><span>粉水比</span><b>1:${f1(s.rM)}</b><i>1:${f1(s.rQ[0])} – 1:${f1(s.rQ[1])}・${s.rN} 個</i></div>
+   <div class="con"><span>水溫</span><b>${f1(s.tM)}°C</b><i>${f1(s.tQ[0])} – ${f1(s.tQ[1])}°C・${s.tN} 個</i></div>
+   <div class="con"><span>總時間</span><b>${mmss(s.ttM)}</b><i>${mmss(s.ttQ[0])} – ${mmss(s.ttQ[1])}・${s.ttN} 個</i></div>
+   <div class="con"><span>粉量</span><b>${f1(s.dM)}g</b><i>${f1(s.dQ[0])} – ${f1(s.dQ[1])}g・${s.dN} 個</i></div>
+  </div></section>
+  <section class="card"><h2>數據看到的事</h2><p class="cap">從文章資料自動算出，新增文章後會跟著變</p><ul class="ins">${insights(s).map((x,i)=>`<li><span class="n">${i+1}</span><div>${esc(x[0])}<small>${esc(x[1])}</small></div></li>`).join("")}</ul></section>
+  <section class="card"><h2>文章在討論什麼</h2><p class="cap">每篇文章的主題標籤出現次數，點長條看篇數</p><div class="viz">${hbar(top.map(([k,v])=>({l:k,v,tip:`<b>${esc(k)}</b><br>${v} 篇文章`})))}</div></section>`}
+
+/* 橫條圖（單一系列） */
+function hbar(items){
+  const W=380,rowH=28,lw=84,H=items.length*rowH+6,max=Math.max(...items.map(i=>i.v),1),pw=W-lw-40;
+  return`<svg viewBox="0 0 ${W} ${H}" role="img">${items.map((it,i)=>{const y=i*rowH+4,w=Math.max(4,it.v/max*pw);
+    return`<g class="hit" data-tip="${it.tip}"><rect x="0" y="${y}" width="${W}" height="${rowH}" fill="transparent"/><text x="${lw-10}" y="${y+rowH/2+5}" text-anchor="end" font-size="14" fill="var(--ink)">${esc(it.l)}</text>
+    <rect x="${lw}" y="${y+7}" width="${w}" height="${rowH-14}" rx="4" fill="var(--s1)"/><text x="${lw+w+7}" y="${y+rowH/2+5}" font-size="13" fill="var(--sub)">${it.v}</text></g>`}).join("")}</svg>`}
+
+/* ---------- 圖表 ---------- */
+let chView=LS.get("ci-chv","viz");
+function vCh(){
+  const {R}=all();
+  return`<div class="seg" id="chv"><button data-v="viz" class="${chView==="viz"?"on":""}">圖表</button><button data-v="tbl" class="${chView==="tbl"?"on":""}">表格</button></div>`+
+  (chView==="tbl"?tblView(R):`
+  <section class="card"><h2>粉量與水量</h2><p class="cap">斜線是 1:15、1:16、1:17；點越靠上面的斜線越淡</p>${legendTypes()}<div class="viz">${scatter(R)}</div><p class="note" style="margin:6px 0 0">空心圈：${MINE.filter(m=>m.dose&&m.water).map(m=>esc(m.n)+" 1:"+f1(m.water/m.dose)).join("、")}</p></section>
+  <section class="card"><h2>粉水比分布</h2><p class="cap">每 0.5 一格，空心圈是你的沖法</p><div class="viz">${hist(R.map(ratio),13,18.5,.5,v=>"1:"+v,"粉水比 1:")}</div></section>
+  <section class="card"><h2>水溫</h2><p class="cap">有寫範圍的取中間值；Kasuya Hybrid 取前段 90°C</p>${legendTypes()}<div class="viz">${strip(R,tmp,86,100,v=>v+"°",r=>(r.temp?r.temp.join("–"):"")+"°C")}</div></section>
+  <section class="card"><h2>總時間：錐形 vs 平底 vs 浸泡</h2><p class="cap">直線是各類中位數</p>${legendTypes()}<div class="viz">${strip(R,tim,100,250,v=>mmss(v),r=>r.time?r.time.map(mmss).join("–"):"",true)}</div></section>
+  <section class="card"><h2>怎麼擾動粉床</h2><p class="cap">每個配方的主要擾動方式</p><div class="viz">${(()=>{const c={};R.forEach(r=>{if(r.ag)c[r.ag]=(c[r.ag]||0)+1});return hbar(Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,v])=>({l:AG[k],v,tip:`<b>${AG[k]}</b><br>${v} 個配方：${esc(R.filter(r=>r.ag===k).map(r=>r.n).join("、"))}`})))})()}</div></section>`)}
+after.ch=()=>{const s=$("#chv");if(s)s.onclick=e=>{const b=e.target.closest("button");if(!b)return;chView=b.dataset.v;LS.set("ci-chv",chView);render()}};
+function rTip(r){const a=artOf(r.a);return`<b>${esc(r.n)}</b>・${esc(a.by||"")}<br>${esc(r.dr||"")}${r.dose?`<br>${r.dose}g／${r.water}g（1:${f1(ratio(r))}）`:""}${r.temp?`<br>${r.temp[0]===r.temp[1]?r.temp[0]:r.temp.join("–")}°C`:""}${r.time?`<br>${r.time.map(mmss).join("–")}`:""}${r.grind?`<br>${esc(r.grind)}`:""}`}
+function scatter(R){
+  const W=380,H=320,m={l:40,r:12,t:16,b:34},x0=10,x1=32,y0=150,y1=520;
+  const X=v=>m.l+(v-x0)/(x1-x0)*(W-m.l-m.r),Y=v=>H-m.b-(v-y0)/(y1-y0)*(H-m.t-m.b);
+  let g="";
+  for(let v=10;v<=30;v+=5){g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--grid)"/><text x="${X(v)}" y="${H-m.b+18}" text-anchor="middle" font-size="12" fill="var(--sub)">${v}g</text>`}
+  for(let v=200;v<=500;v+=100){g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${m.l-8}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--sub)">${v}</text>`}
+  [15,16,17].forEach(k=>{const xa=Math.max(x0,y0/k),xb=Math.min(x1,y1/k);g+=`<line x1="${X(xa)}" y1="${Y(xa*k)}" x2="${X(xb)}" y2="${Y(xb*k)}" stroke="var(--faint)" stroke-dasharray="4 4"/><text x="${X(26.5)+4}" y="${Y(26.5*k)+4}" font-size="11" fill="var(--sub)" paint-order="stroke" stroke="var(--paper)" stroke-width="3">1:${k}</text>`});
+  g+=`<text x="${m.l}" y="${m.t-2}" font-size="12" fill="var(--sub)">水量 g</text>`;
+  R.filter(r=>r.dose&&r.water).forEach(r=>{const t=TYPE[r.ty]||TYPE.cone;g+=`<g class="hit" data-tip="${rTip(r)}"><circle cx="${X(r.dose)}" cy="${Y(r.water)}" r="14" fill="transparent"/>${mark(t.sh,X(r.dose),Y(r.water),6,t.c)}</g>`});
+  MINE.filter(m=>m.dose&&m.water).forEach(mm=>{g+=`<g class="hit" data-tip="<b>我的：${esc(mm.n)}</b><br>${mm.dose}g／${mm.water}g（1:${f1(mm.water/mm.dose)}）"><circle cx="${X(mm.dose)}" cy="${Y(mm.water)}" r="14" fill="transparent"/><circle cx="${X(mm.dose)}" cy="${Y(mm.water)}" r="8" fill="none" stroke="var(--ink)" stroke-width="2"/></g>`});
+  return`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`}
+function hist(vals,lo,hi,step,lab,pre){
+  const W=380,H=200,m={l:26,r:6,t:14,b:30},n=Math.round((hi-lo)/step),bins=Array(n).fill(0),items=Array.from({length:n},()=>[]);
+  const {R}=all();
+  R.forEach(r=>{const v=ratio(r);if(v==null)return;const i=Math.min(n-1,Math.max(0,Math.floor((v-lo)/step)));bins[i]++;items[i].push(r.n)});
+  const max=Math.max(...bins,1),bw=(W-m.l-m.r)/n,Y=v=>H-m.b-v/max*(H-m.t-m.b);let g="";
+  for(let v=0;v<=max;v+=Math.max(1,Math.ceil(max/4)))g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--sub)">${v}</text>`;
+  bins.forEach((c,i)=>{const x=m.l+i*bw,a=lo+i*step;if(c)g+=`<g class="hit" data-tip="<b>${pre}${a}–${a+step}</b><br>${c} 個：${esc(items[i].join("、"))}"><rect x="${x}" y="${m.t}" width="${bw}" height="${H-m.b-m.t}" fill="transparent"/><path d="M${x+2} ${H-m.b}V${Y(c)+4}a4 4 0 0 1 4-4h${bw-12}a4 4 0 0 1 4 4V${H-m.b}Z" fill="var(--s1)"/></g>`;
+    if((a*2)%2===0)g+=`<text x="${x}" y="${H-m.b+18}" text-anchor="middle" font-size="12" fill="var(--sub)">${lab(a)}</text>`});
+  g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--faint)"/>`;
+  MINE.filter(mm=>mm.dose&&mm.water).forEach((mm,k)=>{const v=mm.water/mm.dose;if(v<lo||v>hi)return;const x=m.l+(v-lo)/step*bw;g+=`<g class="hit" data-tip="<b>我的：${esc(mm.n)}</b><br>1:${f1(v)}"><circle cx="${x}" cy="${H-m.b-8-k*0}" r="7" fill="var(--paper)" stroke="var(--ink)" stroke-width="2"/></g>`});
+  return`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`}
+function strip(R,fn,lo,hi,lab,tipv,medLines){
+  const W=380,rowH=54,m={l:52,r:14,t:8,b:28},types=["cone","flat","switch"],H=m.t+rowH*types.length+m.b,X=v=>m.l+(v-lo)/(hi-lo)*(W-m.l-m.r);let g="";
+  const step=(hi-lo)>60?30:2;
+  for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)g+=`<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--grid)"/><text x="${X(v)}" y="${H-m.b+18}" text-anchor="middle" font-size="12" fill="var(--sub)">${lab(v)}</text>`;
+  types.forEach((t,ti)=>{const cy=m.t+ti*rowH+rowH/2,T=TYPE[t];g+=`<text x="${m.l-10}" y="${cy+4}" text-anchor="end" font-size="13" fill="var(--ink)">${T.n}</text>`;
+    const rs=R.filter(r=>r.ty===t&&fn(r)!=null),seen={};
+    if(medLines&&rs.length){const md=med(rs.map(fn));g+=`<line x1="${X(md)}" x2="${X(md)}" y1="${cy-18}" y2="${cy+18}" stroke="var(--ink)" stroke-width="2"/><text x="${X(md)}" y="${cy-21}" text-anchor="middle" font-size="11" fill="var(--sub)">${lab(md)}</text>`}
+    rs.forEach(r=>{const v=fn(r),k=Math.round(v);seen[k]=(seen[k]||0)+1;const dy=((seen[k]-1)%3-1)*11;g+=`<g class="hit" data-tip="${rTip(r)}"><circle cx="${X(v)}" cy="${cy+dy}" r="12" fill="transparent"/>${mark(T.sh,X(v),cy+dy,6,T.c)}</g>`})});
+  return`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`}
+function tblView(R){return`<section class="card"><h2>全部配方</h2><p class="cap">左右滑動看完整欄位</p><div class="tscroll"><table><tr><th>配方</th><th>來源</th><th>濾杯</th><th>粉／水</th><th>比例</th><th>水溫</th><th>時間</th><th>研磨</th><th>擾動</th></tr>${R.map(r=>`<tr><td>${esc(r.n)}</td><td>${esc(artOf(r.a).by||"")}</td><td>${esc(r.dr||"")}<br><span class="note">${(TYPE[r.ty]||{}).n||""}</span></td><td>${r.dose?r.dose+"／"+r.water:"—"}</td><td>${ratio(r)?"1:"+f1(ratio(r)):"—"}</td><td>${r.temp?(r.temp[0]===r.temp[1]?r.temp[0]:r.temp.join("–")):"—"}</td><td>${r.time?r.time.map(mmss).join("–"):"—"}</td><td>${esc(r.grind||"—")}</td><td>${AG[r.ag]||"—"}</td></tr>`).join("")}</table></div></section>`}
+
+/* ---------- 研磨 ---------- */
+function rangeChart(G,g,lo,hi,mine,unit){
+  const pts=G.filter(x=>x.g===g),W=380,rowH=28,m={l:12,r:16,t:22,b:30},H=m.t+pts.length*rowH+m.b,X=v=>m.l+(v-lo)/(hi-lo)*(W-m.l-m.r);let s="";
+  const step=g==="C40"?5:.5;
+  for(let v=lo;v<=hi+1e-9;v+=step)s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--grid)"/><text x="${X(v)}" y="${H-m.b+18}" text-anchor="middle" font-size="12" fill="var(--sub)">${+v.toFixed(1)}</text>`;
+  pts.sort((a,b)=>(a.lo+a.hi)-(b.lo+b.hi)).forEach((p,i)=>{const y=m.t+i*rowH+rowH/2,a=artOf(p.a),x1=X(p.lo),x2=X(p.hi),w=Math.max(10,x2-x1),xc=w===10?(x1+x2)/2-5:x1;
+    s+=`<g class="hit" data-tip="<b>${g} ${p.lo===p.hi?p.lo:p.lo+"–"+p.hi}${unit}</b><br>${esc(p.ctx)}<br>${esc(a.site||"")}"><rect x="0" y="${y-rowH/2}" width="${W}" height="${rowH}" fill="transparent"/><rect x="${xc}" y="${y-6}" width="${w}" height="12" rx="6" fill="var(--s1)"/>
+    <text x="${x2+8>W-110?xc-8:x2+8}" y="${y+4}" text-anchor="${x2+8>W-110?"end":"start"}" font-size="12" fill="var(--sub)">${esc(p.lab||p.ctx)}</text></g>`});
+  if(mine!=null){const x=X(mine);s+=`<line x1="${x}" x2="${x}" y1="${m.t+10}" y2="${H-m.b}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 4"/><text x="${x}" y="${m.t+4}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">你 ${mine}</text>`}
+  return`<svg viewBox="0 0 ${W} ${H}">${s}</svg>`}
+function conv(){const P=D.PAIR;if(P.length<2)return null;const n=P.length,mx=P.reduce((s,p)=>s+p.zp6,0)/n,my=P.reduce((s,p)=>s+p.c40,0)/n;let sxy=0,sxx=0;P.forEach(p=>{sxy+=(p.zp6-mx)*(p.c40-my);sxx+=(p.zp6-mx)**2});const b=sxy/sxx;return{b,a:my-b*mx}}
+function vGr(){
+  const {G}=all(),myC=(MINE.find(m=>m.c40)||{}).c40,myZ=(MINE.find(m=>m.zp6)||{}).zp6,cv=conv();
+  return`<section class="card"><h2>C40 刻度：大家建議幾格</h2><p class="cap">每條是一個來源的建議範圍，虛線是你的日常刻度</p><div class="viz">${rangeChart(G,"C40",15,32,myC," 格")}</div></section>
+  <section class="card"><h2>ZP6 刻度</h2><p class="cap">數字越大越粗；7 以上已經很粗</p><div class="viz">${rangeChart(G,"ZP6",3,6,myZ,"")}</div></section>
+  <section class="card"><h2>ZP6 ↔ C40 粗估換算</h2><p class="cap">用同一篇文章同時寫兩台刻度的配對估算：ZP6 每 1 ≈ C40 ${cv?f1(cv.b):"—"} 格</p>
+  <div class="conv">ZP6 <input class="in" id="zIn" type="number" step="0.1" value="${myZ||5.2}" inputmode="decimal"> ≈ C40 <b id="cOut">—</b> 格</div>
+  <p class="note" style="margin-top:10px">只有 ${D.PAIR.length} 組配對資料，又受各自歸零點影響，只能當起點。截圖那篇作者提醒：先把磨豆機歸零校正，刻度跟別人比才有意義。</p></section>
+  <section class="card"><h2>研磨要跟著什麼調</h2><ul class="ins">
+   <li><span class="n">1</span><div>粉量越多要磨越粗<small>Scott Rao：EK 上 15g 的 V60 用 6，22g 用 8。換配方時刻度不能直接照抄。</small></div></li>
+   <li><span class="n">2</span><div>濾紙流速會改變可用的研磨<small>T90、Sibarist 這類快速濾紙讓 Wölfl 可以磨細；換成慢速濾紙要磨粗。</small></div></li>
+   <li><span class="n">3</span><div>處理法<small>論壇經驗：日曬與發酵豆比水洗豆磨粗一點、水溫低一點。</small></div></li>
+   <li><span class="n">4</span><div>粗研磨＋強擾動是一派做法<small>Hedrick 與 4:6 法都偏粗，再用注水把萃取補回來，減少細粉造成的澀與阻塞。</small></div></li></ul></section>`}
+after.gr=()=>{const i=$("#zIn"),o=$("#cOut"),cv=conv();const up=()=>{const v=parseFloat(i.value);o.textContent=cv&&!isNaN(v)?f1(cv.a+cv.b*v):"—"};i.oninput=up;up()};
+
+/* ---------- 文章 ---------- */
+let fK=LS.get("ci-fk","all"),fT="",fQ="";
+function vAr(){
+  const {A,R}=all();const kinds=["all",...new Set(A.map(a=>a.kind))];
+  const tp={};A.forEach(a=>(a.tp||[]).forEach(t=>tp[t]=(tp[t]||0)+1));
+  return`<input class="search" id="q" placeholder="搜尋標題、作者、內容" value="${esc(fQ)}">
+  <div class="chips" id="fk">${kinds.map(k=>`<button class="chip ${k===fK?"on":""}" data-k="${k}">${k==="all"?"全部":KIND[k]||k}</button>`).join("")}</div>
+  <div class="chips" id="ft"><button class="chip ${!fT?"on":""}" data-t="">所有主題</button>${Object.entries(tp).sort((a,b)=>b[1]-a[1]).map(([t])=>`<button class="chip ${t===fT?"on":""}" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+  <div id="list"></div>`}
+function listArts(){
+  const {A,R}=all(),qq=fQ.trim().toLowerCase();
+  const L=A.filter(a=>(fK==="all"||a.kind===fK)&&(!fT||(a.tp||[]).includes(fT))&&(!qq||[a.t,a.by,a.site,a.sum,(a.key||[]).join(" ")].join(" ").toLowerCase().includes(qq)));
+  $("#list").innerHTML=L.length?L.map(a=>{const rs=R.filter(r=>r.a===a.id);return`<article class="art ${a.kind==="mine"?"mine":""}">
+   <div class="meta"><span class="kind">${KIND[a.kind]||a.kind}</span><span>${esc(a.site)}</span><span>${esc(a.d||"")}</span>${a.roke?'<span class="badge">你傳的截圖</span>':""}</div>
+   <h3>${esc(a.t)}</h3><div class="meta" style="margin-bottom:6px">${esc(a.by||"")}</div>
+   <p>${esc(a.sum)}</p>${(a.key||[]).length?`<ul>${a.key.map(k=>`<li>${esc(k)}</li>`).join("")}</ul>`:""}
+   ${rs.map(r=>`<div class="rcp"><b>${esc(r.n)}</b>${r.dr?`<span>${esc(r.dr)}</span>`:""}${r.dose?`<span>${r.dose}g／${r.water}g・1:${f1(ratio(r))}</span>`:""}${r.temp?`<span>${r.temp[0]===r.temp[1]?r.temp[0]:r.temp.join("–")}°C</span>`:""}${r.time?`<span>${r.time.map(mmss).join("–")}</span>`:""}${r.grind?`<span>${esc(r.grind)}</span>`:""}</div>`).join("")}
+   <div class="tags">${(a.tp||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
+   <div class="links">${a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">開原文</a>`:`<span class="note">原文：Roke 提供的截圖</span>`}${a.kind==="mine"?`<button class="del" data-del="${esc(a.id)}">刪除</button>`:""}</div></article>`}).join(""):`<div class="empty">沒有符合的文章</div>`}
+after.ar=()=>{listArts();
+  $("#q").oninput=e=>{fQ=e.target.value;listArts()};
+  $("#fk").onclick=e=>{const b=e.target.closest("button");if(!b)return;fK=b.dataset.k;LS.set("ci-fk",fK);render()};
+  $("#ft").onclick=e=>{const b=e.target.closest("button");if(!b)return;fT=b.dataset.t;render()};
+  $("#list").onclick=e=>{const d=e.target.closest("[data-del]");if(!d)return;if(!confirm("刪除這篇自己加的文章？"))return;const id=d.dataset.del;USER.A=USER.A.filter(a=>a.id!==id);USER.R=USER.R.filter(r=>r.a!==id);USER.G=USER.G.filter(g=>g.a!==id);LS.set("ci-user",USER);listArts();toast("已刪除")}};
+
+/* ---------- 收集 ---------- */
+const PROMPT=`幫我把這篇咖啡文章加進「咖啡文章分析室」：整理標題、來源、作者、日期、中文摘要（用自己的話）、重點、主題標籤，抽出配方參數（濾杯、粉量、水量、水溫、總時間、研磨刻度、注水段數、悶蒸、擾動方式），有磨豆機刻度也記下來，然後更新 App 並推上去。`;
+function vAd(){
+  return`<section class="card"><h2>請 Claude 幫你收集</h2><p class="cap">在對話裡傳 Reddit 截圖、文章連結，或說「去找 XX 主題的文章」，我會整理進資料庫、重算圖表後更新 App。</p>
+   <div class="btns"><button class="btn" id="cpP">複製整理指令</button></div><p class="note" style="margin-top:8px">目前資料庫：${D.A.length} 篇內建、${USER.A.length} 篇你自己加的。</p></section>
+  <section class="card"><h2>自己加一篇</h2><p class="cap">存在這支手機，圖表與洞察會一起算進去</p>
+   <label class="f">標題</label><input class="in" id="aT" placeholder="例如：ZP6 不攪拌的萃取">
+   <div class="g2"><div><label class="f">來源</label><select class="in" id="aK">${Object.entries(KIND).filter(([k])=>k!=="mine").map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></div><div><label class="f">作者／網站</label><input class="in" id="aB"></div></div>
+   <label class="f">連結</label><input class="in" id="aU" type="url" placeholder="https://">
+   <label class="f">摘要與心得</label><textarea class="in" id="aS"></textarea>
+   <label class="f">主題標籤（用逗號分開）</label><input class="in" id="aP" placeholder="不攪拌, 快速濾紙">
+   <label class="f" style="margin-top:16px;color:var(--ink)">配方參數（沒有可以空著）</label>
+   <div class="g3"><div><label class="f">濾杯類型</label><select class="in" id="rY"><option value="">—</option><option value="cone">錐形</option><option value="flat">平底</option><option value="switch">浸泡式</option></select></div><div><label class="f">粉量 g</label><input class="in" id="rD" type="number" inputmode="decimal"></div><div><label class="f">水量 g</label><input class="in" id="rW" type="number" inputmode="decimal"></div></div>
+   <div class="g3"><div><label class="f">水溫 °C</label><input class="in" id="rT" type="number" inputmode="decimal"></div><div><label class="f">總時間</label><input class="in" id="rM" placeholder="2:30"></div><div><label class="f">擾動</label><select class="in" id="rA"><option value="">—</option>${Object.entries(AG).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></div></div>
+   <div class="g2"><div><label class="f">C40 格數</label><input class="in" id="gC" type="number" inputmode="decimal"></div><div><label class="f">ZP6 刻度</label><input class="in" id="gZ" type="number" step="0.1" inputmode="decimal"></div></div>
+   <div class="btns"><button class="btn" id="save">加入資料庫</button></div></section>
+  <section class="card"><h2>我的沖法</h2><p class="cap">用來跟社群數據對照，改了會存在手機</p><div id="mine"></div></section>
+  <section class="card"><h2>備份</h2><p class="cap">自己加的文章與沖法</p><div class="btns"><button class="btn ghost" id="ex">匯出 JSON</button><button class="btn ghost" id="im">匯入 JSON</button></div><input type="file" id="imF" accept="application/json" hidden></section>`}
+function mineList(){$("#mine").innerHTML=MINE.map(m=>`<div class="mrow"><div>${esc(m.n)}<div class="note">${(TYPE[m.ty]||{}).n||""}</div></div><div class="r">${m.dose?m.dose+"g／"+m.water+"g・1:"+f1(m.water/m.dose):""}${m.c40?"C40 "+m.c40+" 格 ":""}${m.zp6?"ZP6 "+m.zp6:""}<br><button class="del" data-ed="${m.id}">修改</button></div></div>`).join("")+`<div class="btns"><button class="btn ghost" id="mReset">還原預設</button></div>`}
+after.ad=()=>{
+  mineList();
+  $("#cpP").onclick=async()=>{try{await navigator.clipboard.writeText(PROMPT);toast("已複製，貼到 Claude 對話")}catch(e){toast("無法複製")}};
+  $("#save").onclick=()=>{
+    const t=$("#aT").value.trim();if(!t){toast("請輸入標題");return}
+    const id="u"+Date.now(),num=k=>{const v=parseFloat($(k).value);return isNaN(v)?null:v};
+    USER.A.unshift({id,t,site:$("#aB").value.trim()||"自己加的",kind:"mine",src:$("#aK").value,url:$("#aU").value.trim(),by:$("#aB").value.trim(),d:new Date().toISOString().slice(0,10),sum:$("#aS").value.trim(),key:[],tp:$("#aP").value.split(/[,，、]/).map(s=>s.trim()).filter(Boolean)});
+    const mm=$("#rM").value.trim(),sec=/^\d+:\d{1,2}$/.test(mm)?mm.split(":").reduce((a,b)=>a*60+ +b,0):null,T=num("#rT");
+    const C=num("#gC"),Z=num("#gZ");
+    if($("#rY").value||num("#rD")||T||sec)USER.R.push({a:id,n:t.slice(0,14),dr:"",ty:$("#rY").value||"cone",dose:num("#rD"),water:num("#rW"),temp:T?[T,T]:null,time:sec?[sec,sec]:null,grind:[C?"C40 "+C+" 格":"",Z?"ZP6 "+Z:""].filter(Boolean).join("／"),pours:null,bloom:null,ag:$("#rA").value||null});
+    if(C)USER.G.push({a:id,g:"C40",lo:C,hi:C,ctx:t});if(Z)USER.G.push({a:id,g:"ZP6",lo:Z,hi:Z,ctx:t});
+    LS.set("ci-user",USER);toast("已加入");tab="ar";fK="all";LS.set("ci-tab",tab);render();scrollTo(0,0)};
+  $("#mine").onclick=e=>{const b=e.target.closest("[data-ed]"),r=e.target.closest("#mReset");
+    if(r){if(confirm("還原成預設的沖法？")){MINE=JSON.parse(JSON.stringify(MINE_DEF));LS.set("ci-mine",MINE);mineList();toast("已還原")}return}
+    if(!b)return;const m=MINE.find(x=>x.id===b.dataset.ed);
+    const v=prompt(`「${m.n}」\n依序填：粉量, 水量, C40 格數, ZP6 刻度（沒有就空著）`,[m.dose??"",m.water??"",m.c40??"",m.zp6??""].join(", "));
+    if(v==null)return;const p=v.split(/[,，]/).map(s=>{const n=parseFloat(s);return isNaN(n)?null:n});[m.dose,m.water,m.c40,m.zp6]=[p[0]??null,p[1]??null,p[2]??null,p[3]??null];LS.set("ci-mine",MINE);mineList();toast("已更新")};
+  $("#ex").onclick=()=>{const b=new Blob([JSON.stringify({user:USER,mine:MINE},null,1)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="coffee-insights-backup.json";a.click()};
+  $("#im").onclick=()=>$("#imF").click();
+  $("#imF").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(j.user)USER=j.user;if(j.mine)MINE=j.mine;LS.set("ci-user",USER);LS.set("ci-mine",MINE);toast("已匯入");render()}catch(err){toast("檔案格式不對")}}};
+
+$("#share").onclick=async()=>{const s=$("#share span");try{await navigator.clipboard.writeText(location.href.split("#")[0]);s.textContent="已複製"}catch(e){s.textContent="請從網址列複製"}setTimeout(()=>s.textContent="分享",1800)};
+let lt=0;document.addEventListener("touchend",e=>{const n=Date.now();if(n-lt<300&&!e.target.closest("input,textarea,select"))e.preventDefault();lt=n},{passive:false});
+render();
+</script>
+<script>/*offline*/if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});</script>
+</body>
+</html>
