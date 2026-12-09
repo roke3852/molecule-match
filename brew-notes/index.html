@@ -2726,7 +2726,13 @@ function pvizUpd(){const a=$('#pratIn');if(a&&document.activeElement!==a)a.value
 const PKL={grinder:['grinder','磨豆機'],dripper:['dripper','濾杯'],paper:['paper','濾紙'],kettle:['kettle','注水壺'],h2o:['water','用水'],method:['method','沖煮手法']};
 function pkOpts(k){const c=new Map();brews().forEach(b=>{const v=b[k];if(v)c.set(v,(c.get(v)||0)+1)});gear(PKL[k][0]).forEach(g=>{if(g.name&&!c.has(g.name))c.set(g.name,0)});return [...c.entries()].sort((a,b)=>b[1]-a[1]).map(e=>e[0])}
 function pkClose(){const o=document.getElementById('ihelpO');if(o)o.classList.remove('on')}
-function pkSet(k,v){const inp=document.querySelector(`#sheetIn [data-f="${k}"]`);if(inp){inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))}else if(F)F[k]=v;
+/* 選／改手法名稱時，若是「A+B 閥門法」這類（例如 100+100 閥門法），自動帶入注水段、總水量、清掉舊的總時間，下方的圖一起更新；注水段若是這次手動改過就不覆蓋 */
+function valveFromName(n){const m=String(n||'').match(/(\d+(?:\s*[+＋]\s*\d+)+)/);if(!m||!/閥|阀|valve|switch/i.test(n))return null;const a=m[1].split(/\s*[+＋]\s*/).map(Number).filter(x=>x>0);if(a.length<2)return null;const sm=String(n).match(/悶\s*(\d+)\s*(?:秒|s)/i),steep=sm?+sm[1]:50;let w=0,L=[];a.forEach((x,i)=>{w+=x;L.push((i===0?'0:00 關閥注到 ':fmtTime(steep+(i-1)*30)+' 開閥注到 ')+w+'g')});return{pours:L.join('\n'),water:w}}
+function methodAutofill(v){if(!F)return;const r=valveFromName(v);if(!r)return;if(F._pHand&&String(F.pours||'').trim()&&F.pours!==F._pAuto){toast('手法已改；注水段是你手動填的，沒有覆蓋');return}
+  F.pours=r.pours;F._pAuto=r.pours;F._pHand=false;F.water=r.water;F.time=null;
+  const set=(k,val)=>{const e=document.querySelector(`#sheetIn [data-f="${k}"]`);if(e)e.value=val};set('pours',r.pours);set('water',r.water);set('time','');
+  pvizUpd();try{draftSave()}catch(e){}toast('已依手法帶入注水段與總水量；總時間請沖完再填')}
+function pkSet(k,v){const inp=document.querySelector(`#sheetIn [data-f="${k}"]`);if(inp){inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))}else if(F)F[k]=v;if(k==='method')methodAutofill(v);
   if(k==='grind'||k==='grinder'){const e=document.querySelector('#sheetIn .geq'),q=c40Eq(F);if(e)e.textContent=q!=null?`≈ C40 ${q} 格`:''}}
 function pkText(k){const cur=F[k]||'',L=pkOpts(k);popShow(`<div class="ihp pkp"><div class="ihh"><b>${PKL[k][1]}</b><button data-x>關閉</button></div><div class="pkl">${L.map(v=>`<button type="button" class="pko${v===cur?' on':''}" data-pkk="${k}" data-pkv="${esc(v)}">${esc(v)}</button>`).join('')||'<div class="sub">還沒有紀錄，直接在下面輸入</div>'}</div><div class="pkn"><input id="pkIn" type="text" placeholder="輸入新的${PKL[k][1]}"><button type="button" class="btn sm pri" data-pkok="${k}">用這個</button></div>${cur?`<button type="button" class="btn sm" style="margin-top:10px" data-pkk="${k}" data-pkv="">清空</button>`:''}</div>`)}
 let PKG=null;
@@ -4682,6 +4688,7 @@ document.addEventListener('input',ev=>{
   if(t.dataset.f&&F){const k=t.dataset.f,ty=t.dataset.t;
     if(k==='_tn'){slot().n=t.value;return}
     if(ty==='num')F[k]=num(t.value);else if(ty==='time')F.time=parseTime(t.value);else if(ty==='dt'){const d=new Date(t.value).getTime();if(!isNaN(d))F.ts=d}else F[k]=t.value;
+    if(k==='pours')F._pHand=true;
     if(k==='ey')F.eyManual=has(F.ey);
     if(['tds','bev','dose','bypass'].includes(k))autoEY();
     if(['dose','water','cut','bypass','pours','time'].includes(k))pvizUpd();
