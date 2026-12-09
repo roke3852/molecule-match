@@ -28,10 +28,10 @@ a{color:var(--accent)}
 .brand small{display:block;font-size:10.5px;letter-spacing:.2em;color:var(--faint);font-weight:500}
 .ibtn{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:5px 11px;background:var(--paper)}
 .ibtn svg{width:14px;height:14px}
-.tabs{display:flex;gap:2px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
+.tabs{display:flex;gap:6px;margin-top:10px;padding-bottom:10px;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
-.tabs button{flex:1;white-space:nowrap;padding:9px 10px 10px;font-size:14px;color:var(--sub);border-bottom:2px solid transparent;font-weight:600}
-.tabs button.on{color:var(--ink);border-color:var(--ink)}
+.tabs button{flex:1;white-space:nowrap;padding:8px 10px;font-size:14px;color:var(--sub);border:1px solid var(--line);border-radius:10px;background:var(--paper);font-weight:600}
+.tabs button.on{color:var(--on);background:var(--ink);border-color:var(--ink)}
 main{max-width:680px;margin:0 auto;padding:16px 16px calc(env(safe-area-inset-bottom) + 80px)}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:15px 15px 14px;margin-bottom:14px}
 .card h2{font-size:15.5px;margin:0 0 3px;font-weight:800}
@@ -146,12 +146,12 @@ textarea.in{min-height:80px;resize:vertical}
 <div class="toast" id="toast"></div>
 <script src="data.js"></script>
 <script>
-const VER="1.1";
+const VER="1.2";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const D=window.CI_DATA;
-const KIND={reddit:"Reddit",forum:"論壇",champion:"冠軍／名人",roaster:"烘豆商",guide:"整理網站",blog:"部落格",mine:"自己加的"};
+const KIND={reddit:"Reddit",threads:"Threads",forum:"論壇",champion:"冠軍／名人",roaster:"烘豆商",guide:"整理網站",blog:"部落格",mine:"自己加的"};
 const TYPE={cone:{n:"錐形",c:"var(--s1)",sh:"circle"},flat:{n:"平底",c:"var(--s2)",sh:"square"},switch:{n:"浸泡式",c:"var(--s3)",sh:"diamond"}};
 const AG={pour:"注水擾動",swirl:"搖晃",spin:"Rao Spin",stir:"攪拌",none:"低擾動",mixed:"混合"};
 /* Roke 的日常沖法（可在「收集」分頁修改） */
@@ -377,6 +377,22 @@ function profChart(p){
   p.forEach((x,i)=>{const h=x[1]/3*(H-m.t-m.b),xx=m.l+i*bw;g+=`<path d="M${xx+4} ${H-m.b}V${H-m.b-h+4}a4 4 0 0 1 4-4h${bw-16}a4 4 0 0 1 4 4V${H-m.b}Z" fill="var(--s2)"/><text x="${xx+bw/2}" y="${H-m.b+16}" text-anchor="middle" font-size="11.5" fill="var(--ink)">${esc(x[0])}</text>`});
   g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--faint)"/><text x="${m.l}" y="${H-4}" font-size="11" fill="var(--faint)">長條越高＝擾動越強（依文中描述示意，非量測值）</text>`;
   return`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`}
+
+function expView(e){
+  const g=[...e.g].sort((a,b)=>a.rank-b.rank),W=380,rowH=40,H=g.length*rowH+8;let svg="";
+  g.forEach((x,i)=>{const y=i*rowH+4,w=(5-x.rank)/4*(W-200);
+    svg+=`<g class="hit" data-tip="<b>${x.k} 組・第 ${x.rank} 名</b><br>${esc(x.n)}<br>${esc(x.d)}"><rect x="0" y="${y}" width="${W}" height="${rowH}" fill="transparent"/>
+    <circle cx="14" cy="${y+rowH/2}" r="12" fill="${x.rank===1?"var(--ink)":"var(--fill)"}" stroke="var(--ink)" stroke-width="1.5"/><text x="14" y="${y+rowH/2+4.5}" text-anchor="middle" font-size="13" font-weight="800" fill="${x.rank===1?"var(--bg)":"var(--ink)"}">${x.k}</text>
+    <rect x="34" y="${y+9}" width="${w}" height="${rowH-18}" rx="4" fill="${x.frozen?"var(--s1)":"var(--faint)"}"/>
+    <text x="${40+w}" y="${y+rowH/2+4.5}" font-size="12.5" fill="var(--ink)">第 ${x.rank} 名　<tspan fill="var(--sub)">${esc(x.n)}</tspan></text></g>`});
+  const mk={best:["最好","var(--s1)"],worst:["最差","var(--s2)"],mid:["中","var(--faint)"],flat:["不明顯","var(--faint)"]};
+  return`<section class="card"><h2>實驗設計</h2><p class="cap">${esc(e.q)}　同一支豆、四組盲測</p>
+  <div class="cmp" style="grid-template-columns:34px 1fr 1fr">${e.g.map(x=>`<div class="h" style="font-size:15px">${x.k}</div><div><b>${esc(x.n)}</b></div><div class="note" style="background:var(--fill)">${esc(x.d)}</div>`).join("")}</div></section>
+  <section class="card"><h2>整體排名</h2><p class="cap">乾香、濕香、杯測名次加總；藍色是冷凍組，灰色是常溫組</p><div class="viz"><svg viewBox="0 0 ${W} ${H}">${svg}</svg></div></section>
+  <section class="card"><h2>各階段表現</h2><p class="cap">只標原文有明講的組別</p><div class="tscroll"><table><tr><th>階段</th>${e.g.map(x=>`<th style="text-align:center">${x.k}</th>`).join("")}</tr>
+  ${e.st.map(s=>`<tr><td><b>${esc(s[0])}</b><div class="note">${esc(s[1])}</div></td>${e.g.map(x=>{const v=s[2][x.k];return`<td style="text-align:center;vertical-align:middle">${v?`<span style="display:inline-block;white-space:nowrap;border-radius:6px;padding:2px 5px;font-size:11.5px;font-weight:700;color:#fff;background:${mk[v][1]}">${mk[v][0]}</span>`:`<span class="note">—</span>`}</td>`}).join("")}</tr>`).join("")}</table></div>
+  <p class="note" style="margin-top:10px">${esc(e.note)}</p></section>
+  <section class="card"><h2>帶回家的做法</h2><ol class="flow" style="margin-top:8px"><li>豆子從冷凍拿出來，不要整包或整粒退冰</li><li>直接研磨，馬上沖或放幾分鐘都可以</li><li>想要更亮的酸質與花果香，可以試試磨完讓粉回溫一下再沖（C 組做法）</li></ol></section>`}
 function gView(a){
   const {R,G}=all(),rs=R.filter(r=>r.a===a.id),r=rs[0],gp=G.filter(x=>x.a===a.id);
   const myD=MINE.find(m=>m.ty===(r&&r.ty)&&m.dose&&m.water)||MINE.find(m=>m.dose&&m.water);
@@ -395,6 +411,7 @@ function gView(a){
     if(gp.some(x=>x.g==="ZP6"))h+=`<div class="viz" style="margin-top:6px">${rangeChart(gp,"ZP6",3,6,myZ,"")}</div>`;
     if(a.id==="c40-charts")h+=`<p class="note" style="margin-top:8px">同一台磨豆機，不同網站建議可以差到 7–8 格；你的 30 格只有 beean 的範圍涵蓋。</p>`;
     h+=`</section>`}
+  if(a.exp)h+=expView(a.exp);
   if(a.cmp)h+=`<section class="card"><h2>${esc(a.cmpH[0])} vs ${esc(a.cmpH[1])}</h2><p class="cap">論壇經驗法則，實驗性發酵豆多半比照日曬</p><div class="cmp"><div class="h"></div><div class="h">${esc(a.cmpH[0])}</div><div class="h">${esc(a.cmpH[1])}</div>${a.cmp.map(c=>`<div class="l">${esc(c[0])}</div><div>${esc(c[1])}</div><div>${esc(c[2])}</div>`).join("")}</div></section>`;
   if(a.dg){const W=380,H=150,mx=Math.max(...a.dg.map(x=>x[1]));let g="";a.dg.forEach((x,i)=>{const y=24+i*56,w=x[1]/11*(W-120);g+=`<text x="0" y="${y+16}" font-size="14" font-weight="700" fill="var(--ink)">${x[0]}g V60</text><rect x="90" y="${y}" width="${w}" height="22" rx="4" fill="var(--s1)"/><text x="${90+w+8}" y="${y+16}" font-size="13" fill="var(--ink)">EK ${x[1]}</text>`});
     g+=`<text x="90" y="${H-6}" font-size="11" fill="var(--faint)">EK 刻度 1–11，數字越大越粗</text>`;
