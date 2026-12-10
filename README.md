@@ -52,3 +52,4 @@
 ## 配方資料庫（沖煮筆記）
 沖煮筆記的「配方資料庫」來自手沖咖啡實驗室。實驗室的配方有更新時，執行 `python3 build/gen-recipes.py` 匯出 `build/recipes.json`，再把它嵌進 `brew-notes/index.html` 裡 `/*RLIB*/…/*END*/` 之間。
 | `handwriting/` | 練字本（引導／描紅／默寫三階段練字，逐筆檢查筆順，間隔複習） |
+| `handwriting-kids/` | 小一練字本（73 個小一基本字，虛線引導／描紅／自己寫三關，逐筆檢查筆順） |
