@@ -79,6 +79,13 @@ h2{margin:0 0 8px;font-size:17px;text-wrap:balance}
 .foot{text-align:center;font-size:12px;color:var(--mute)}
 p{margin:0 0 8px}
 ul{margin:0;padding-left:20px}
+body.noscroll{overflow:hidden}
+.fs{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));touch-action:none}
+.fsbar{display:flex;justify-content:space-between;align-items:center}
+.fsc{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:10px;position:relative}
+.fsc .padwrap{flex:1;min-height:0;align-items:center}
+.fsc .msg{min-height:40px}
+.fs .tip{position:absolute;left:12px;right:12px;bottom:76px;z-index:6;border:1.5px solid var(--accent)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -97,7 +104,7 @@ ul{margin:0;padding-left:20px}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.1 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.2 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>
@@ -171,12 +178,14 @@ function cssv(n){return getComputedStyle(document.documentElement).getPropertyVa
 function showTab(t){S.last.tab=t;save();
  document.querySelectorAll('#tabs .b').forEach(b=>b.classList.toggle('on',b.dataset.v===t));
  ['practice','lib','rec','help'].forEach(k=>$('#p-'+k).classList.toggle('hidden',k!==t));
- if(t==='practice')renderPractice();if(t==='lib')renderLib();if(t==='rec')renderRec();if(t==='help')renderHelp();}
+ if(t==='practice')renderPractice();if(t==='lib')renderLib();if(t==='rec')renderRec();if(t==='help')renderHelp();syncFS()}
 function renderAll(){applyTheme();updateSub();showTab(S.last.tab)}
 function updateSub(){const n=META.filter(m=>lvl(m.c)>=4).length;$('#sub').textContent='已熟練 '+n+' / '+META.length+' 字'}
 /* ---------- grid svg ---------- */
 function gridSvg(){return '<svg class="g" viewBox="0 0 100 100" preserveAspectRatio="none"><g stroke="var(--grid)" stroke-width="0.6" stroke-dasharray="2 2" fill="none"><line x1="50" y1="0" x2="50" y2="100"/><line x1="0" y1="50" x2="100" y2="50"/><line x1="0" y1="0" x2="100" y2="100"/><line x1="100" y1="0" x2="0" y2="100"/></g></svg>'}
 /* ---------- practice ---------- */
+let fsOpen=true;
+function syncFS(){document.body.classList.toggle('noscroll',S.last.tab==='practice'&&!!document.querySelector('#p-practice .fs'))}
 let Q=[],qi=0,cur=null,free=false,forceStage=1,writer=null,done=false,peeked=false,recorded=false,sess={ok:[],ng:[]},tipOn=false,stage=2,LR=null,PW=300;
 const STAGES=['引導','描紅','默寫'];
 function stageFor(c){if(free)return forceStage;const m=S.last.mode;if(m==='guide')return 0;if(m==='trace')return 1;if(m==='recall')return 2;return Math.min(2,S.stage[c]||0)}
@@ -202,19 +211,19 @@ function renderPractice(){
   html+='<div class="card" style="margin-top:14px"><h2>'+(ok+ng?'這一輪完成了':'目前沒有到期的字')+'</h2>'
    +(ok+ng?'<p>寫穩 '+ok+' 字'+(ng?'，要再練 '+ng+' 字：':'。')+'</p>'+(ng?'<div class="row">'+sess.ng.map(c=>'<span class="ans">'+c+'</span>').join('')+'</div>':''):'<p class="sub">這個分類今天的字都練過了。可以加練幾個，或到字庫自由練習。</p>')
    +'<div class="row" style="margin-top:12px"><button class="b pri" data-act="more">'+(ok+ng?'再來一輪':'加練 5 個')+'</button></div></div>';
-  P.innerHTML=html;writer=null;return}
+  P.innerHTML=html;writer=null;syncFS();return}
  const m=BYC[cur];const total=free?1:Q.length;const pos=free?1:qi+1;
  html+='<div class="row" style="margin-top:12px;justify-content:space-between;align-items:center">'+(free?'<span class="sub">自由練習：'+STAGES[stage]+'</span>':'<div class="row">'+modes+'</div>')+'<span class="sub">'+(free?'':pos+' / '+total)+'</span></div>';
  if(!free)html+='<div class="prog" style="margin-top:10px"><i style="width:'+Math.round(qi/total*100)+'%"></i></div>';
- html+='<div class="card" style="margin-top:12px;display:flex;flex-direction:column;gap:12px">'
+ const ctl=html;html='<div class="card fsc">'
   +'<div class="stg">'+STAGES.map((s,i)=>'<span class="'+(i===stage?'on':'')+'">'+s+'</span>').join('')+'</div>'
   +'<div class="prompt"><div class="zy">'+esc(m.z)+'</div><div class="phrase" id="phr"></div></div>'
   +'<div class="padwrap"><div class="pad" id="pad">'+gridSvg()+'<div class="gd" id="gd"></div><div class="wr"></div></div></div>'
   +'<div class="msg" id="msg"></div><div class="tip hidden" id="tip"></div><div class="row" id="acts" style="justify-content:center"></div></div>';
- P.innerHTML=html;mountWriter();refreshCard();}
+ if(fsOpen){P.innerHTML='<div class="fs"><div class="fsbar"><button class="b sm" data-act="fsclose">選單</button><span class="sub">'+(free?'自由練習':pos+' / '+total)+'</span></div>'+html+'</div>';syncFS();mountWriter();refreshCard()}
+ else{P.innerHTML=ctl+'<div class="card" style="margin-top:14px;text-align:center"><p class="sub">'+(free?'自由練習中':'目前進度：第 '+pos+' / '+total+' 個字')+'</p><button class="b pri" data-act="fsopen">回到寫字</button></div>';syncFS()}}
 function mountWriter(){
- const pad=$('#pad');if(!pad)return;const card=pad.parentElement.parentElement;
- const w=Math.max(220,Math.min(card.clientWidth-32,380));PW=w;
+ const pad=$('#pad');if(!pad)return;const pw=pad.parentElement;const w=Math.max(200,Math.min(pw.clientWidth-8,pw.clientHeight-8,520));PW=w;
  pad.style.width=pad.style.height=w+'px';
  if(writer){try{writer.cancelQuiz()}catch(e){}}
  const wr=pad.querySelector('.wr');wr.innerHTML='';$('#gd').innerHTML='';
@@ -246,7 +255,7 @@ function finish(mist){
    html='<b>完成。</b>'+(r.up?'連續寫穩了，下次進入「'+STAGES[r.up]+'」階段。':(r.left?'這一階段再寫穩 '+r.left+' 次，就進入「'+STAGES[stage+1]+'」。':'筆順完全正確。'))}}
  LR=html;refreshCard()}
 function refreshCard(){
- const m=BYC[cur];if(!m)return;
+ const m=BYC[cur];if(!m||!$('#msg'))return;
  const parts=m.p.split('＿');const filled=done||peeked||stage<2;
  $('#phr').innerHTML=esc(parts[0])+'<span class="slot'+(filled?' fill':'')+'">'+(filled?m.c:'')+'</span>'+esc(parts[1]||'');
  const n=CH[cur].strokes.length;let msg='';
@@ -270,7 +279,7 @@ function peek(){
 function nextCard(){
  if(stage===2&&!recorded&&!free){recorded=true;record(cur,false);sess.ng.push(cur);failBlind(cur);save();updateSub()}
  qi++;setCur(Q[qi]||null);renderPractice()}
-function openFree(c,st){free=true;forceStage=st;setCur(c);showTab('practice')}
+function openFree(c,st){fsOpen=true;free=true;forceStage=st;setCur(c);showTab('practice')}
 /* ---------- library ---------- */
 let libSel='',libW=null;
 function lvBar(c){let s='<span class="lv">';for(let i=1;i<=5;i++)s+='<i class="'+(lvl(c)>=i?'f':'')+'"></i>';return s+'</span>'}
@@ -317,13 +326,15 @@ function renderHelp(){
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v;
- if(a==='tab'){if(free){free=false;startSession(false)}showTab(v)}
+ if(a==='tab'){if(v==='practice')fsOpen=true;if(free){free=false;startSession(false)}showTab(v)}
  else if(a==='theme'){S.theme=({auto:'light',light:'dark',dark:'auto'})[S.theme];save();applyTheme();if(S.last.tab==='practice'&&cur)renderPractice();if(S.last.tab==='lib')renderLib()}
  else if(a==='group'){S.last.group=v;free=false;startSession(false);renderPractice()}
  else if(a==='mode'){S.last.mode=v;save();if(cur)stage=stageFor(cur);renderPractice()}
  else if(a==='more'){if(!sess.ok.length&&!sess.ng.length){const items=rnd(groupItems()).sort((x,y)=>lvl(x.c)-lvl(y.c)).slice(0,5).map(m=>m.c);Q=items;qi=0;sess={ok:[],ng:[]};setCur(Q[0]||null)}else startSession(false);renderPractice()}
  else if(a==='tip'){tipOn=!tipOn;refreshCard()}
  else if(a==='peek')peek();
+ else if(a==='fsclose'){fsOpen=false;renderPractice()}
+ else if(a==='fsopen'){fsOpen=true;renderPractice()}
  else if(a==='redo')redo();
  else if(a==='next')nextCard();
  else if(a==='back'){free=false;startSession(false);showTab('lib')}
