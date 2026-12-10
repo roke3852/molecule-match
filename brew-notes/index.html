@@ -4742,6 +4742,111 @@ route();initStore();
 <!-- Made by Jim Lu -->
 <div class="jl-sig" style="text-align:center;font-size:11px;line-height:1.4;letter-spacing:.08em;opacity:.6;padding:6px 12px;color:inherit;font-family:inherit;display:none">Made by <b style="font-weight:700">Jim Lu</b></div>
 <script>(function(){var m=document.getElementById("main"),s=document.querySelector(".jl-sig");if(!m||!s)return;s.style.display="";function put(){if(m.lastElementChild!==s)m.appendChild(s)}new MutationObserver(put).observe(m,{childList:true});put()})();</script>
+<script>/*review-cards*/
+(function(){
+"use strict";
+var KEY='bn-rv',T3=[['hot','高溫'],['warm','中溫'],['room','常溫']];
+var css='.rvEntry{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:0 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font-size:15px;font-weight:600;text-align:left}'
++'.rvEntry small{font-weight:400;color:var(--muted);font-size:12.5px;display:block;margin-top:2px}.rvEntry svg{width:18px;height:18px;flex:none;stroke:var(--muted);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}'
++'#rvO{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;background:var(--bg);color:var(--ink);touch-action:pan-y}#rvO.on{display:flex}'
++'.rvH{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));border-bottom:1px solid var(--line);background:var(--surface)}'
++'.rvH b{font-size:16px;flex:1;min-width:0}.rvB{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:14px;min-height:38px}'
++'.rvB:disabled{opacity:.35}.rvB.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}'
++'.rvM{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 18px}.rvC{max-width:720px;margin:0 auto}'
++'.rvBean{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:14px 14px 12px;margin-bottom:12px}.rvBean h2{margin:0;font-size:20px;line-height:1.3}'
++'.rvSub{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.5}.rvCnt{display:inline-block;margin-top:8px;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:2px 10px}'
++'.rvBrew{border:1px solid var(--line);border-radius:14px;background:var(--surface);margin-bottom:10px;overflow:hidden}'
++'.rvBrew>summary{padding:11px 14px;cursor:pointer;list-style:none;display:flex;gap:10px;align-items:baseline}.rvBrew>summary::-webkit-details-marker{display:none}'
++'.rvBrew>summary b{font-size:14.5px;white-space:nowrap}.rvBrew>summary span{font-size:13px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}'
++'.rvBrew[open]>summary{border-bottom:1px solid var(--line)}.rvBody{padding:4px 14px 12px}'
++'.rvP{font-size:12.5px;color:var(--muted);margin:10px 0 2px;line-height:1.5}'
++'.rvS{margin-top:12px}.rvS>i{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em;margin-bottom:4px}'
++'.rvS>p{margin:0;font-size:16px;line-height:1.75;white-space:pre-wrap;word-break:break-word}'
++'.rvS.ov>p{background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:12px;padding:10px 12px}'
++'.rvS.nx>p{border-left:3px solid var(--accent);padding-left:10px}'
++'.rvT{display:inline-block;font-size:11.5px;border-radius:99px;padding:1px 9px;margin-right:6px;color:#fff;font-style:normal;font-weight:600}.rvT.hot{background:#c98680}.rvT.warm{background:#bf9a5c}.rvT.room{background:#7d9fbf}'
++'.rvF{display:flex;gap:10px;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface)}.rvF .rvB{flex:1;min-height:46px;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px}'
++'.rvF svg,.rvH svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}'
++'.rvL{display:none;margin-bottom:12px}.rvL.on{display:block}.rvL button{display:flex;width:100%;gap:10px;align-items:baseline;text-align:left;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:15px}'
++'.rvL button small{margin-left:auto;color:var(--muted);font-size:12px;white-space:nowrap}.rvL button.cur{border-color:var(--accent)}.rvE{text-align:center;color:var(--muted);padding:40px 10px;line-height:1.7}';
+var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+var G=[],ix=0,showList=false;
+function clean(v){return v==null?'':String(v).trim()}
+function pick(b){
+  var o={target:clean(b.target),dry:clean(b.dry),note:clean(b.note),next:clean(b.next),t:[]};
+  T3.forEach(function(p){var t=b.temps&&b.temps[p[0]],n=t&&clean(t.n);if(n)o.t.push([p[0],p[1],n])});
+  return o}
+function anyTxt(o){return !!(o.target||o.dry||o.note||o.next||o.t.length)}
+function build(){
+  var m=new Map();
+  brews().forEach(function(b){
+    var o=pick(b);if(!anyTxt(o))return;
+    var key=b.blend?'blend:'+clean(b.blend.name):(b.beanId||'?');
+    var g=m.get(key);
+    if(!g){var bean=b.blend?null:beanById(b.beanId);g={key:key,bean:bean,name:b.blend?'混豆：'+clean(b.blend.name):(bean?bean.name:'已刪除的豆子'),list:[]};m.set(key,g)}
+    g.list.push({b:b,o:o})});
+  G=Array.from(m.values());
+  G.forEach(function(g){g.list.sort(function(a,c){return c.b.ts-a.b.ts})});
+  G.sort(function(a,c){return c.list[0].b.ts-a.list[0].b.ts});
+  return G}
+function gist(o){var s=o.note||o.t.map(function(x){return x[2]}).join(' ')||o.dry||o.next||o.target;return s.replace(/\s+/g,' ').slice(0,40)}
+function params(b){
+  var a=[];if(b.grinder||b.grind!=null&&b.grind!=='')a.push((b.grinder?String(b.grinder).replace('Comandante ',''):'')+(has(b.grind)?' '+b.grind:''));
+  if(b.dripper)a.push(b.dripper);if(has(b.temp))a.push(b.temp+'°C');if(has(b.dose)&&has(b.water))a.push(b.dose+'g / '+b.water+'g');if(has(b.tds))a.push('TDS '+b.tds);
+  return a.map(function(x){return clean(x)}).filter(Boolean).join(' · ')}
+function sec(cls,lab,txt){return txt?'<div class="rvS '+cls+'"><i>'+lab+'</i><p>'+esc(txt)+'</p></div>':''}
+function brewHtml(e,open){
+  var b=e.b,o=e.o,p=params(b);
+  return '<details class="rvBrew"'+(open?' open':'')+'><summary><b>'+esc(when(b.ts))+'</b><span>'+esc(gist(o))+'</span></summary><div class="rvBody">'
+   +(p?'<div class="rvP">'+esc(p)+'</div>':'')
+   +sec('',' 測試目的'.trim(),o.target)
+   +sec('ov','整體敘述',o.note)
+   +sec('','聞香杯（乾香）',o.dry)
+   +o.t.map(function(x){return '<div class="rvS"><i><span class="rvT '+x[0]+'">'+x[1]+'</span></i><p>'+esc(x[2])+'</p></div>'}).join('')
+   +sec('nx','下次調整',o.next)
+   +'</div></details>'}
+function beanSub(g){
+  var b=g.bean;if(!b)return '';
+  var a=[b.origin,b.region,b.station,b.variety,b.process].map(clean).filter(Boolean);
+  return a.length?'<div class="rvSub">'+esc(a.join(' · '))+'</div>':''}
+function ov(){var o=document.getElementById('rvO');if(o)return o;
+  o=document.createElement('div');o.id='rvO';o.setAttribute('role','dialog');o.setAttribute('aria-label','回顧我的筆記');document.body.appendChild(o);
+  var x0=null,y0=null;
+  o.addEventListener('touchstart',function(e){var t=e.touches[0];x0=t.clientX;y0=t.clientY},{passive:true});
+  o.addEventListener('touchend',function(e){if(x0==null)return;var t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.8){go(dx<0?1:-1)}},{passive:true});
+  o.addEventListener('click',function(e){var el=e.target.closest('[data-rv]');if(!el)return;var a=el.dataset.rv;
+    if(a==='close')close();else if(a==='next')go(1);else if(a==='prev')go(-1);else if(a==='list'){showList=!showList;draw(false)}else if(a==='jump'){ix=+el.dataset.i;showList=false;draw(true)}});
+  return o}
+function save(){try{if(G[ix])localStorage.setItem(KEY,G[ix].key)}catch(e){}}
+function go(d){if(!G.length)return;var n=ix+d;if(n<0||n>=G.length)return;ix=n;showList=false;draw(true)}
+var arr='<svg viewBox="0 0 24 24" aria-hidden="true">';
+function draw(top){
+  var o=ov(),g=G[ix];
+  if(!g){o.innerHTML='<div class="rvH"><b>回顧我的筆記</b><button class="rvB" data-rv="close">關閉</button></div><div class="rvM"><div class="rvE">還沒有可以回顧的文字。<br>記一杯時寫下的整體敘述、各溫度筆記，會出現在這裡。</div></div>';return}
+  save();
+  var list='<div class="rvL'+(showList?' on':'')+'">'+G.map(function(x,i){return '<button type="button" class="'+(i===ix?'cur':'')+'" data-rv="jump" data-i="'+i+'"><span>'+esc(x.name)+'</span><small>'+x.list.length+' 杯</small></button>'}).join('')+'</div>';
+  o.innerHTML='<div class="rvH"><button class="rvB" data-rv="list">'+(ix+1)+' / '+G.length+' 目錄</button><b></b><button class="rvB" data-rv="close">關閉</button></div>'
+   +'<div class="rvM" id="rvM"><div class="rvC">'+list+(showList?'':'<div class="rvBean"><h2>'+esc(g.name)+'</h2>'+beanSub(g)+'<span class="rvCnt">'+g.list.length+' 杯有筆記</span></div>'
+   +g.list.map(function(e,i){return brewHtml(e,i===0)}).join(''))+'</div></div>'
+   +'<div class="rvF"><button class="rvB" data-rv="prev"'+(ix===0?' disabled':'')+'>'+arr+'<path d="M15 6l-6 6 6 6"/></svg>上一支</button><button class="rvB pri" data-rv="next"'+(ix===G.length-1?' disabled':'')+'>下一支'+arr+'<path d="M9 6l6 6-6 6"/></svg></button></div>';
+  if(top){var m=document.getElementById('rvM');if(m)m.scrollTop=0}}
+function open(){
+  build();var o=ov(),k=null;try{k=localStorage.getItem(KEY)}catch(e){}
+  var i=G.findIndex(function(g){return g.key===k});ix=i>=0?i:0;showList=false;
+  o.classList.add('on');document.body.style.overflow='hidden';draw(true)}
+function close(){var o=document.getElementById('rvO');if(o)o.classList.remove('on');document.body.style.overflow=''}
+document.addEventListener('keydown',function(e){var o=document.getElementById('rvO');if(!o||!o.classList.contains('on'))return;if(e.key==='Escape')close();else if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1)});
+document.addEventListener('click',function(e){var el=e.target.closest&&e.target.closest('[data-rv="open"]');if(el)open()});
+function entry(){
+  if(!(S.loaded&&S.loaded.beans&&S.loaded.brews)||(S.view!=='beans'&&S.view!=='log'))return;
+  var m=document.getElementById('main');if(!m||m.querySelector('.rvEntry'))return;
+  var n=0;try{n=build().length}catch(e){return}
+  if(!n)return;
+  m.insertAdjacentHTML('afterbegin','<button type="button" class="rvEntry" data-rv="open"><span>回顧我寫的筆記<small>一支豆一張卡片，按下一支換豆子 · '+n+' 支豆</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>')}
+var _r=render;render=function(){var r=_r.apply(this,arguments);try{entry()}catch(e){}return r};
+try{entry()}catch(e){}
+})();
+</script>
 <script>/*offline*/if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});</script>
 <script>
 /* 產地地圖：地形取自《嘆息之谷》（suspiros）外傳的地圖，重畫成淺色、放大到產地，附世界小圖 */
