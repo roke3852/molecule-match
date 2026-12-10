@@ -146,6 +146,32 @@ table.t td.n{text-align:center;font-variant-numeric:tabular-nums}
 .rank{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);cursor:pointer}
 .rank:first-child{border-top:0}
 .rank .no{width:22px;height:22px;border-radius:11px;background:var(--soft);font-size:12px;display:flex;align-items:center;justify-content:center;flex:none;font-weight:700}
+/* 商店 */
+body{touch-action:manipulation}
+.st-res{scroll-margin-top:72px}
+.st-loc{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 4px}
+.st-big{background:var(--accent);color:#fff;border-radius:10px;padding:5px 12px;font-weight:700;font-size:16px}
+.st-near{font-size:14px;line-height:1.6}
+.st-sh{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff;padding:2px 10px 10px}
+.st-in{display:inline-block;min-width:100%}
+.st-lab{position:sticky;left:0;width:max-content;font-size:12px;font-weight:700;color:var(--mute);padding:10px 0 4px}
+.st-row{display:flex;gap:6px;align-items:flex-end}
+.st-tile{width:76px;flex:none;display:flex;flex-direction:column;gap:3px}
+.st-tile button{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:4px 2px 5px;font:inherit;font-size:11px;line-height:1.25;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;touch-action:manipulation}
+.st-tile button span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:center;min-height:27px}
+.st-tile button.gs{border-style:dashed}
+.st-tile button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent);background:#fff;font-weight:700}
+.st-in.has .st-tile button:not(.on){opacity:.38}
+.st-board{height:6px;background:#cdbba8;border-radius:3px;margin-top:3px}
+.st-tags{margin-top:4px}
+.st-tag{flex:none;font-size:11px;text-align:center;color:#7a4b12;background:var(--warnbg);border-radius:6px;padding:2px 4px;white-space:nowrap;overflow:hidden}
+.st-it{display:flex;align-items:center;gap:8px;width:100%;font:inherit;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:8px 2px;cursor:pointer;color:var(--ink);touch-action:manipulation}
+.st-it:last-child{border-bottom:0}
+.st-it.on{background:var(--soft);border-radius:8px}
+.st-it svg{flex:none;width:44px;height:auto}
+.st-t{flex:1;min-width:0;display:flex;flex-direction:column;font-size:14px;line-height:1.35}
+.st-t b{font-weight:600}
+@media(min-width:700px){.st-it svg{width:48px}}
 </style>
 </head>
 <body>
@@ -162,6 +188,7 @@ table.t td.n{text-align:center;font-variant-numeric:tabular-nums}
   <button data-v="history"><span class="i">📅</span>紀錄</button>
   <button data-v="meds"><span class="i">💊</span>用藥</button>
   <button data-v="analysis"><span class="i">🔍</span>過敏分析</button>
+  <button data-v="store"><svg class="i" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M10 20v-6h4v6"/></svg>商店</button>
   <button data-v="cat"><span class="i">🐱</span>毛毛</button>
 </nav>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
@@ -245,10 +272,154 @@ function render(){
   document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===V));
   $("#hTitle").textContent=(S.cat.photo?"":"🐱 ")+(S.cat.name||"毛毛")+"的飲食紀錄";
   $("#hAv").innerHTML=S.cat.photo?`<img class="hav" src="${S.cat.photo}" alt="">`:"";
-  ({today:vToday,foods:vFoods,history:vHistory,analysis:vAnalysis,meds:vMeds,cat:vCat}[V]||vToday)();
+  ({today:vToday,foods:vFoods,history:vHistory,analysis:vAnalysis,meds:vMeds,store:vStore,cat:vCat}[V]||vToday)();
 }
 const alPill=s=>`<span class="pill ${AL[s||"unk"].c}">${AL[s||"unk"].n}</span>`;
 const likeTxt=v=>LIKE[v||0].e+" "+LIKE[v||0].n;
+
+/* ---------- 商店（貨架位置） ---------- */
+/* 資料來源：2026-12-10 賣場貓罐頭貨架影片。每層由左到右編格，s＝該層從左數第幾格（同格＝疊在同一處）。guess＝影片看不清楚，只是推測。 */
+const SH={
+ layers:[
+  {id:"top",n:"櫃頂",d:"架子最上方的紙盒與立牌"},
+  {id:"1",n:"第 1 層",d:"最上面那層架子，前緣貼著貓爾地夫與 schesir 的價牌"},
+  {id:"2",n:"第 2 層",d:"第 1 層的正下方一層"},
+  {id:"3",n:"第 3 層",d:"最下面那層，影片只拍到最左邊一小部分"}],
+ tags:[
+  {L:"1",a:2,b:5,t:"貓爾地夫 NT$55"},{L:"1",a:6,b:7,t:"頂級 NT$72"},{L:"1",a:8,b:11,t:"schesir NT$48"}],
+ items:[
+  {id:"t1",L:"top",s:1,b:"Leonardo",n:"drink 立牌",c:"#d8d3cc",shape:"box",w:"立在貓爾地夫白罐的正上方"},
+  {id:"t2",L:"top",s:2,b:"（品牌未看清）",n:"滴雞精 餐包盒",c:"#d9b36a",shape:"box",w:"在 schesir 紫藍色罐的上方"},
+  {id:"t3",L:"top",s:3,b:"（品牌未看清）",n:"滴魚精 餐包盒",c:"#8fb08a",shape:"box",w:"滴雞精盒子的右邊"},
+  {id:"a1",L:"1",s:1,b:"（品牌待確認）",n:"白底紫罐 ANCHOVY",g:"85g",c:"#b9a3c9",guess:1,w:"這層最左邊，白色罐身、紫粉色圖案"},
+  {id:"a2",L:"1",s:2,b:"貓爾地夫",n:"板腱牛雞胸肉",g:"80g",p:55,c:"#a8512f",m:["貓爾地夫|leonardo","板腱|牛"],pr:["牛","雞"],w:"白罐、棕色圖案"},
+  {id:"a3",L:"1",s:3,b:"貓爾地夫",n:"雞胸肉",g:"80g",p:55,c:"#e0b92f",m:["貓爾地夫|leonardo","^(?!.*(板腱|羊|鮪|牛)).*雞胸"],pr:["雞"],w:"白罐、黃色圖案，疊得最高、在 drink 立牌下面"},
+  {id:"a4",L:"1",s:4,b:"貓爾地夫",n:"嚴選羊雞胸肉",g:"80g",p:55,c:"#e07b2a",m:["貓爾地夫|leonardo","羊"],pr:["羊","雞"],w:"白罐、橘色圖案"},
+  {id:"a5",L:"1",s:5,b:"貓爾地夫",n:"鮪魚雞胸肉",g:"80g",p:55,c:"#2f5f9e",m:["貓爾地夫|leonardo","鮪魚"],pr:["鮪魚","雞"],w:"白罐、藍色圖案，右邊就是黑金色的菲力牛"},
+  {id:"a6",L:"1",s:6,b:"貓爾地夫",n:"頂級 菲力牛",g:"80g",p:72,c:"#8a7a35",m:["貓爾地夫|leonardo","菲力|牛"],pr:["牛"],w:"黑金色罐，72 價牌的上方"},
+  {id:"a7",L:"1",s:7,b:"貓爾地夫",n:"頂級 嚴選鹿",g:"80g",p:72,c:"#c9a0a0",m:["貓爾地夫|leonardo","鹿"],pr:["鹿"],w:"粉紅色罐，疊在菲力牛後方、位置偏高，上面貼黃色「嚴選鹿 72」紙"},
+  {id:"a8",L:"1",s:8,b:"schesir",n:"鮪魚＋鮭魚",g:"85g",p:48,c:"#efe0b8",m:["schesir|雪詩雅","鮭"],pr:["鮪魚","鮭魚"],w:"米色罐，schesir 區的最左邊"},
+  {id:"a9",L:"1",s:[9,12],b:"schesir",n:"鮪魚",g:"85g",p:48,c:"#8fc3e8",m:["schesir|雪詩雅","^(?!.*(吻仔|雞|鮭|蝦)).*鮪魚"],pr:["鮪魚"],w:"淺藍色罐。有兩疊：米色罐的右邊，以及黃色罐的右邊（紅色蝦罐左邊）"},
+  {id:"a10",L:"1",s:10,b:"schesir",n:"鮪魚＋吻仔魚",g:"85g",p:48,c:"#6a66c9",m:["schesir|雪詩雅","吻仔"],pr:["鮪魚"],w:"紫藍色罐，上面疊著滴雞精、滴魚精盒子"},
+  {id:"a11",L:"1",s:11,b:"schesir",n:"鮪魚＋雞肉",g:"85g",p:48,c:"#e0aa2c",m:["schesir|雪詩雅","雞"],pr:["鮪魚","雞"],w:"黃色罐，疊得比旁邊矮"},
+  {id:"a13",L:"1",s:13,b:"schesir",n:"鮪魚＋蝦",g:"85g",c:"#c8372d",m:["schesir|雪詩雅","蝦"],pr:["鮪魚","蝦蟹貝"],w:"紅色罐，schesir 區的最右邊；價牌上沒寫這款的價格"},
+  {id:"a14",L:"1",s:14,b:"心頭肉",n:"鮭魚肉泥",c:"#e8a76a",m:["心頭肉"],bo:1,pr:["鮭魚"],w:"橘白色細罐，疊得很高，在 schesir 紅罐的右邊"},
+  {id:"a15",L:"1",s:15,b:"心頭肉",n:"其他口味（雞肉泥等）",c:"#e6c34a",guess:1,m:["心頭肉"],bo:1,w:"鮭魚肉泥的右邊，影片沒拍完整"},
+  {id:"b1",L:"2",s:1,b:"厚肉肉",n:"粉紅系",c:"#e8a0a8",guess:1,m:["厚肉肉|hoaroroo|悉旺"],bo:1,w:"這層最左邊，影片只拍到一點"},
+  {id:"b2",L:"2",s:2,b:"厚肉肉",n:"藍色系（橘貓）",c:"#7bb4dc",m:["厚肉肉|hoaroroo|悉旺"],bo:1,w:"淺藍色罐、橘貓圖案"},
+  {id:"b3",L:"2",s:3,b:"厚肉肉",n:"黑貓蓋（小疊）",c:"#9aa79a",m:["厚肉肉|hoaroroo|悉旺"],bo:1,w:"只有兩三罐的小疊，罐蓋是黑貓"},
+  {id:"b4",L:"2",s:4,b:"厚肉肉",n:"綠色系",c:"#7fb08e",m:["厚肉肉|hoaroroo|悉旺"],bo:1,w:"綠色罐，疊得很高"},
+  {id:"b5",L:"2",s:5,b:"厚肉肉",n:"紅綠系（白蓋黑貓）",c:"#c77d6a",m:["厚肉肉|hoaroroo|悉旺"],bo:1,w:"白色罐蓋、黑貓圖案，紅綠配色"},
+  {id:"b6",L:"2",s:6,b:"（品牌未看清）",n:"BEEF ＆ FLYING FISH ROE",c:"#4a2f2a",guess:1,pr:["牛"],w:"黑棕色罐，蓋子上有金色圖案"},
+  {id:"b7",L:"2",s:7,b:"go!",n:"SKIN＋COAT 雞肉 pâté",c:"#6b3f8f",m:["go!|go ?solutions","雞|skin|coat"],pr:["雞"],w:"黑罐紫標，同一格的上半部"},
+  {id:"b8",L:"2",s:7,b:"go!",n:"CARNIVORE",c:"#2c2c2c",m:["go!|go ?solutions","carnivore"],w:"黑罐白標，同一格的下半部"},
+  {id:"b9",L:"2",s:8,b:"Hero Mama",n:"mini 55g（藍白蓋）",g:"55g",c:"#4a78b8",m:["hero ?mama|mini"],bo:1,w:"藍白色圓蓋，下面接黃色綿罐"},
+  {id:"b10",L:"2",s:9,b:"Hero Mama",n:"mini 綿／絲（黃綠）",c:"#c9d654",m:["hero ?mama|mini"],bo:1,w:"黃綠色罐"},
+  {id:"b11",L:"2",s:10,b:"Hero Mama",n:"mini 綿（粉橘）",c:"#f0a08a",m:["hero ?mama|mini"],bo:1,w:"粉橘色罐"},
+  {id:"b12",L:"2",s:11,b:"Hero Mama",n:"藍色系",c:"#7fa4dc",m:["hero ?mama|mini"],bo:1,w:"藍色罐"},
+  {id:"b13",L:"2",s:12,b:"Hero Mama",n:"mini 絲（綠，藍蓋）",c:"#9ccf9a",m:["hero ?mama|mini"],bo:1,w:"綠色罐，最上面是藍色蓋子的 mini 絲"},
+  {id:"b14",L:"2",s:13,b:"Hero Mama",n:"mini 泥（紫）",c:"#b59ad8",m:["hero ?mama|mini"],bo:1,w:"紫色罐，影片裡這層的最右邊"},
+  {id:"c1",L:"3",s:1,b:"（品牌待確認）",n:"粉紫色罐（肉球？）",c:"#d9a0c8",guess:1,w:"最下層的最左邊，只拍到一小部分"}
+ ]};
+let stSel="",stQ="",stB="全部";
+try{stSel=localStorage.getItem("catfood-store-sel")||""}catch(e){}
+const stSlots=it=>[].concat(it.s);
+const stName=it=>it.b+" "+it.n;
+const stLayer=id=>SH.layers.find(l=>l.id===id);
+const stMax=L=>Math.max(0,...SH.items.filter(x=>x.L===L).flatMap(stSlots));
+function stHits(it,exact){
+  if(!it.m)return[];
+  if(exact&&it.bo)return[];
+  return foods().filter(f=>{const t=((f.brand||"")+" "+f.name);return new RegExp(it.m[0],"i").test(t)&&(!it.m[1]||new RegExp(it.m[1],"i").test(t))});
+}
+function stCan(c,shape,sm){
+  const h=sm?30:46;
+  if(shape==="box")return `<svg viewBox="0 0 60 46" width="60" height="${h}" aria-hidden="true"><rect x="12" y="4" width="36" height="38" rx="2" fill="${c}" stroke="rgba(0,0,0,.28)"/><path d="M12 14h36" stroke="rgba(0,0,0,.2)"/></svg>`;
+  const ys=sm?[14,27]:[6,19,32];
+  return `<svg viewBox="0 0 60 ${sm?42:46}" width="60" height="${h}" aria-hidden="true">${ys.map(y=>`<rect x="8" y="${y}" width="44" height="11" rx="2" fill="${c}" stroke="rgba(0,0,0,.3)"/><ellipse cx="30" cy="${y}" rx="22" ry="3.6" fill="${c}" stroke="rgba(0,0,0,.3)"/><ellipse cx="30" cy="${y}" rx="22" ry="3.6" fill="#fff" fill-opacity=".35"/>`).join("")}</svg>`;
+}
+function stLoc(it){
+  const out=[];
+  stSlots(it).forEach(s=>{
+    const L=stLayer(it.L),near=d=>{const n=SH.items.filter(x=>x.L===it.L&&stSlots(x).includes(s+d)).map(stName);return n.length?n.join("、"):""};
+    out.push({s,left:near(-1),right:near(1),L,same:SH.items.filter(x=>x!==it&&x.L===it.L&&stSlots(x).includes(s)).map(x=>x.n).join("、")});
+  });
+  return out;
+}
+function vStore(){
+  $("#view").innerHTML=`
+  <div class="card st-res" id="stRes"></div>
+  <h2>貨架<span class="r muted" style="font-weight:400">左右滑動</span></h2>
+  <div class="st-sh" id="stSh"></div>
+  <div class="hint" style="margin:6px 2px 0">依 12/10 在賣場拍的影片整理，只含拍到的範圍。一格＝同一款疊在一起的罐頭，從站在貨架前、面對貨架的左邊開始數。</div>
+  <h2>選一罐找位置</h2>
+  <input class="f" id="stQ" type="search" placeholder="搜尋品牌或口味，例如：鮪魚、schesir" value="${esc(stQ)}">
+  <div class="opt" id="stB" style="margin:8px 0"></div>
+  <div id="stList"></div>`;
+  $("#stQ").oninput=e=>{stQ=e.target.value.trim();drawStList()};
+  drawStRes();drawStShelf();drawStB();drawStList();
+  if(stSel)setTimeout(()=>stScroll(),50);
+}
+function stPick(id,jump){
+  stSel=id;try{localStorage.setItem("catfood-store-sel",id)}catch(e){}
+  drawStRes();drawStShelf();drawStList();stScroll();
+  if(jump)$("#stRes").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function stScroll(){
+  const sh=$("#stSh"),t=sh&&sh.querySelector("button.on");if(!t)return;
+  const tile=t.closest(".st-tile");
+  sh.scrollTo({left:Math.max(0,tile.offsetLeft-sh.clientWidth/2+tile.offsetWidth/2),behavior:"smooth"});
+}
+function drawStRes(){
+  const it=SH.items.find(x=>x.id===stSel),box=$("#stRes");
+  if(!it){box.innerHTML=`<div style="font-weight:700">想找哪一罐？</div><div class="hint">從下面的清單點一罐，或直接點貨架上的罐頭，這裡會告訴你它在第幾層、左數第幾格。</div>`;return}
+  const locs=stLoc(it),hits=stHits(it);
+  box.innerHTML=`
+  <div class="row" style="align-items:flex-start;gap:10px"><div style="flex:none">${stCan(it.c,it.shape)}</div>
+   <div style="flex:1;min-width:0"><div class="muted">${esc(it.b)}${it.g?" · "+esc(it.g):""}${it.p?" · NT$"+it.p:""}</div><div style="font-size:18px;font-weight:700;line-height:1.3">${esc(it.n)}</div></div></div>
+  ${locs.map((x,i)=>`<div class="st-loc"><span class="st-big">${x.L.n}</span><span class="st-big">左數第 ${x.s} 格</span>${locs.length>1?`<span class="muted">（第 ${i+1} 處）</span>`:""}</div>
+   <div class="st-near">${x.left?`左邊是 <b>${esc(x.left)}</b>`:"在這層的最左端"}${x.right?`，右邊是 <b>${esc(x.right)}</b>`:"，右邊沒有拍到更多"}。${x.same?`同一格還有 <b>${esc(x.same)}</b>。`:""}</div>`).join("")}
+  <div class="hint" style="margin-top:8px">${esc(stLayer(it.L).d)}。${it.w?esc(it.w)+"。":""}</div>
+  ${it.guess?`<div class="infobox">這款我從影片看不太清楚，品牌或位置可能有誤，到現場再確認一下。</div>`:""}
+  <div style="margin-top:10px">${hits.length?`<div class="muted" style="margin-bottom:4px">${it.bo?"食物庫裡同品牌的紀錄（口味請對照罐子）":"毛毛的紀錄"}</div>
+   ${hits.map(f=>`<div class="row" style="padding:5px 0;gap:6px;flex-wrap:wrap" data-food="${f.id}"><span style="flex:1;min-width:0">${esc(f.name)}</span>${alPill(f.allergy)}<span class="muted">${likeTxt(f.like)}</span></div>`).join("")}`
+   :`<div class="muted">食物庫裡還沒有這罐。</div><button class="btn sm" id="stAdd" style="margin-top:6px">加到食物庫</button>`}</div>`;
+  box.querySelectorAll("[data-food]").forEach(e=>e.onclick=()=>foodSheet(S.foods[e.dataset.food]));
+  const a=$("#stAdd");if(a)a.onclick=()=>foodSheet(null,()=>{render()},{name:it.shape?"":it.n.replace(/＋/g,"+"),brand:/^（/.test(it.b)?"":it.b,serving:it.g&&/\d/.test(it.g)?parseInt(it.g):"",prot:it.pr||[]});
+}
+function drawStShelf(){
+  const sh=$("#stSh"),has=!!stSel,keep=sh.scrollLeft;
+  const rows=SH.layers.map(L=>{
+    const n=stMax(L.id);if(!n)return"";
+    const cells=[];
+    for(let s=1;s<=n;s++){
+      const its=SH.items.filter(x=>x.L===L.id&&stSlots(x).includes(s));
+      cells.push(`<div class="st-tile">${its.length?its.map(x=>`<button data-id="${x.id}" class="${x.id===stSel?"on":""}${x.guess?" gs":""}" aria-label="${esc(stName(x))}">${stCan(x.c,x.shape,its.length>1)}<span>${esc(x.n)}</span></button>`).join(""):`<div class="st-empty"></div>`}</div>`);
+    }
+    const tags=SH.tags.filter(t=>t.L===L.id);let tr="";
+    if(tags.length){let s=1;while(s<=n){const t=tags.find(t=>t.a===s);if(t){const k=t.b-t.a+1;tr+=`<div class="st-tag" style="width:${k*76+(k-1)*6}px">${esc(t.t)}</div>`;s=t.b+1}else{tr+=`<div style="width:76px;flex:none"></div>`;s++}}}
+    return `<div class="st-lab">${L.n}</div><div class="st-row">${cells.join("")}</div><div class="st-board"></div>${tr?`<div class="st-row st-tags">${tr}</div>`:""}`;
+  }).join("");
+  sh.innerHTML=`<div class="st-in ${has?"has":""}">${rows}</div>`;
+  sh.scrollLeft=keep;
+  sh.querySelectorAll("button[data-id]").forEach(b=>b.onclick=()=>stPick(b.dataset.id,true));
+}
+function drawStB(){
+  const bs=["全部"].concat([...new Set(SH.items.map(x=>x.b.replace(/^（.*）$/,"其他")))]);
+  $("#stB").innerHTML=bs.map(b=>`<button data-v="${esc(b)}" class="${b===stB?"on":""}">${esc(b)}</button>`).join("");
+  $("#stB").onclick=e=>{const b=e.target.closest("button");if(!b)return;stB=b.dataset.v;drawStB();drawStList()};
+}
+function drawStList(){
+  const q=stQ.toLowerCase();
+  const L=SH.items.filter(x=>x.L!=="top"||true).filter(x=>(stB==="全部"||x.b.replace(/^（.*）$/,"其他")===stB)&&(!q||(stName(x)+" "+(x.g||"")).toLowerCase().includes(q)));
+  $("#stList").innerHTML=L.length?`<div class="card" style="padding:4px 10px">${L.map(x=>{
+    const h=stHits(x,1),al=h.some(f=>ALLERGIC(f.allergy)),ok=!al&&h.some(f=>f.allergy==="none");
+    return `<button class="st-it ${x.id===stSel?"on":""}" data-id="${x.id}">${stCan(x.c,x.shape,1)}
+    <span class="st-t"><b>${esc(x.n)}</b><span class="muted">${esc(x.b)}${x.g?" · "+esc(x.g):""}${x.p?" · NT$"+x.p:""}</span></span>
+    ${al?`<span class="pill st-clear">毛毛過敏款</span>`:ok?`<span class="pill st-none">安全款</span>`:""}
+    <span class="pill tagp">${stLayer(x.L).n.replace("第 ","").replace(" 層","層")}・${stSlots(x).join("/")}</span></button>`}).join("")}</div>`:`<div class="muted" style="padding:12px 2px">找不到符合的罐頭。</div>`;
+  $("#stList").querySelectorAll("button[data-id]").forEach(b=>b.onclick=()=>stPick(b.dataset.id,true));
+}
 
 /* ---------- 今天 ---------- */
 function vToday(){
@@ -383,9 +554,9 @@ function foodCard(f){
    ${st.n?`<div class="muted" style="margin-top:4px">吃過 ${st.n} 次${st.yes?`・<b style="color:var(--bad)">${st.yes} 次有反應</b>`:""}${st.rate!=null?`・平均吃掉 ${Math.round(st.rate*100)}%`:""}</div>`:""}
   </div><div class="kc">${f.kcal100?`<b>${f.kcal100}</b>kcal/100g`:"未填熱量"}${per?`<div>一${f.type==="dry"?"份":"罐"} ${per} kcal</div>`:""}</div></div>`;
 }
-function foodSheet(f,after){
+function foodSheet(f,after,pre){
   const isNew=!f;
-  f=f?JSON.parse(JSON.stringify(f)):{id:uid(),name:"",brand:"",type:"can",prot:[],kcal100:"",serving:"",allergy:"unk",symptoms:[],like:0,note:""};
+  f=f?JSON.parse(JSON.stringify(f)):Object.assign({id:uid(),name:"",brand:"",type:"can",prot:[],kcal100:"",serving:"",allergy:"unk",symptoms:[],like:0,note:""},pre||{});
   f.prot=f.prot||[];f.symptoms=f.symptoms||[];
   open(`<h3>${isNew?"新增食物":"編輯食物"}<button data-x>×</button></h3>
   <div class="scan"><div class="row"><button class="btn pri" id="fCam" type="button">📷 拍罐頭自動填</button><button class="btn" id="fAlb" type="button">🖼️ 從相簿選</button></div>
