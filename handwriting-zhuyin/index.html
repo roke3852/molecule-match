@@ -145,7 +145,7 @@ body.noscroll{overflow:hidden}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.7 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.8 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>
@@ -282,7 +282,7 @@ function drillFinish(mist){
  if(r<t){html='<b>第 '+r+' 次：'+sc+' 分</b>　'+(r===t-1?'下一次完全空白':'還有 '+(t-r)+' 次');
   dr.rep=r+1;S.last.dr={c:cur,rep:dr.rep,total:t,g:dr.g};save();LR=html;refreshCard();autoT=setTimeout(nextRep,3800);startCD(3800);return}
  const avg=roundAvg(CURREC,dr.g),need=60,ok=avg>=need&&!peeked;
- dr.rep=t+1;S.last.dr=null;
+ dr.rep=t+1;S.last.dr=null;dayAdd('sym');
  if(ok){record(cur,true);S.stage[cur]=2;S.lv=S.lv||{};S.lv[cur]=Math.max(lvOf(cur),stampsOf(avg));sess.ok.push(cur);LR='<b>過關！平均 '+avg+' 分</b>，蓋到第 '+stampsOf(avg)+' 個章'}
  else{record(cur,false);failBlind(cur);sess.ng.push(cur);LR='<b>平均 '+avg+' 分</b>，60 分蓋第一個章，再寫一輪'}
  save();updateSub();archiveSess();refreshCard()}
@@ -300,6 +300,7 @@ function setCur(c){if(cur&&CURREC.length&&!ARCH)archiveSess();CURREC=[];ARCH=fal
 function renderPractice(){
  const P=$('#p-practice');if(!CH)return;
  if(!cur&&!free&&!Q.length&&qi===0&&!P.dataset.init){P.dataset.init=1;startSession(true)}
+ if(!free&&capHit('sym')&&!(dr&&dr.rep>1&&dr.rep<=dr.total||CURREC.length&&!ARCH)){P.innerHTML=doneCardHtml('sym');writer=null;syncFS();return}
  const grp=GROUPS.map(g=>'<button class="b sm'+(S.last.group===g?' on':'')+'" data-act="group" data-v="'+g+'">'+g+'</button>').join('');
  const modes=[['drill','練習本'],['auto','自動'],['guide','虛線'],['trace','描一描'],['recall','自己寫']].map(x=>'<button class="b sm'+(S.last.mode===x[0]?' on':'')+'" data-act="mode" data-v="'+x[0]+'">'+x[1]+'</button>').join('');
  let html='<div class="row">'+grp+'<button class="b sm'+(S.rwStrict!==false?' on':'')+'" data-act="strict">50 分才算：'+(S.rwStrict!==false?'開':'關')+'</button></div>';
@@ -317,7 +318,7 @@ function renderPractice(){
   +'<div class="prompt zyp"><div class="zch">'+esc(m.z)+'</div><div class="zv" id="phr"></div></div>'
   +'<div class="padwrap"><div class="pad" id="pad">'+gridSvg()+'<div class="gd" id="gd"></div><div class="wr"></div></div></div>'
   +'<div class="msg" id="msg"></div><div class="cd" id="cd"><i></i></div><div class="tip hidden" id="tip"></div><div class="row" id="acts" style="justify-content:center"></div></div>';
- if(fsOpen){P.innerHTML='<div class="fs"><div class="fsbar"><button class="b sm" data-act="fsclose">選單</button><button class="b sm" data-act="recs" id="recBtn">記錄</button><span class="sub">'+(free?'自由練習':pos+' / '+total)+'</span></div>'+html+'</div>';syncFS();mountWriter();refreshCard()}
+ if(fsOpen){P.innerHTML='<div class="fs"><div class="fsbar"><button class="b sm" data-act="fsclose">選單</button><button class="b sm" data-act="recs" id="recBtn">記錄</button><span class="sub">'+(free?'自由練習':(goalOf('sym')?'今日 '+dayN('sym')+' / '+goalTxt('sym'):pos+' / '+total))+'</span></div>'+html+'</div>';syncFS();mountWriter();refreshCard()}
  else{P.innerHTML=ctl+'<div class="card" style="margin-top:14px;text-align:center"><p class="sub">'+(free?'自由練習中':'目前進度：第 '+pos+' / '+total+' 個字')+'</p><button class="b pri" data-act="fsopen">回到寫字</button></div>';syncFS()}}
 function startCD(ms){const i=$('#cd i');if(!i)return;i.style.transition='none';i.style.width='100%';void i.offsetWidth;i.style.transition='width '+ms+'ms linear';i.style.width='0'}
 function padAvail(pw){const fc=pw.parentElement;if(!fc||!fc.classList.contains('fsc'))return 520;let h=0;[...fc.children].forEach(c=>{if(c!==pw)h+=c.offsetHeight});const cs=getComputedStyle(fc);return fc.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-h-8*(fc.children.length-1)-6}
@@ -428,6 +429,7 @@ function renderHelp(){
  const c=cfg(),btn=(k,n,u)=>'<button class="b sm'+(c[k]===n?' on':'')+'" data-act="cfg" data-k="'+k+'" data-v="'+n+'">'+n+' '+u+'</button>';
  $('#p-help').innerHTML='<div class="card"><h2>練習本怎麼玩</h2><ul><li>每個字要寫好幾次：每個字寫 5 次：前 2 次有虛線帶著寫，後面不再描，自己寫上去，每寫完一次就蓋一格章。</li><li>最後一次是「完全空白」：只看例字和缺的位置，聽發音，自己把注音符號寫出來。</li><li>每次寫完會依你的筆跡和標準寫法差多少打分數（滿分 100）。5 次寫完，看「不靠虛線那幾次」的平均分數：達到門檻就升一關（最多 3 關），沒達到就同一關再來一輪。每升一關，門檻再加 5 分。</li><li>按「再寫一次」會把這一輪存成一筆記錄並開始新的一輪；點「過去的練習記錄」可以隨時調出來，一次一次比較（紅線是你寫的，虛線是標準寫法）。</li><li>點「聽發音」可以聽到例字怎麼念。</li><li>「看字寫音」：給一個國字，在同一個畫面寫出所有注音符號和聲調。每個符號即時打分數，平均 60／70／80 分蓋章；按「提示」看過答案的那次不蓋章。</li><li>筆順資料來自教育部《國字標準字體筆順學習網》的注音符號筆順（個人家庭學習用，請勿商用）。</li></ul></div>'
  +'<div class="card" style="margin-top:14px"><h2>給家長：練習設定</h2><p class="sub">每個字練幾次（從下一個字開始生效）</p><div class="row" style="margin-bottom:12px">'+[5,10,15,20].map(n=>btn('reps',n,'次')).join('')+'</div><p class="sub">每一輪練幾個字</p><div class="row">'+[2,3,5,8].map(n=>btn('per',n,'字')).join('')+'</div></div>'
+ +'<div class="card" style="margin-top:14px"><h2>每日目標</h2><p class="sub">練到目標就停下來，明天再來。選「不限」就不會停。</p><p class="sub" style="margin-top:8px">寫字（符號練習本，每個符號練完算一個）</p><div class="row">'+[3,5,10,20,0].map(n=>'<button class="b sm'+(goalOf('sym')===n?' on':'')+'" data-act="goal" data-k="sym" data-v="'+n+'">'+(n||'不限')+'</button>').join('')+'</div><p class="sub" style="margin-top:10px">看字寫音（每寫完一個字算一個）</p><div class="row">'+[3,5,10,20,0].map(n=>'<button class="b sm'+(goalOf('rw')===n?' on':'')+'" data-act="goal" data-k="rw" data-v="'+n+'">'+(n||'不限')+'</button>').join('')+'</div><p class="sub" style="margin-top:10px">今天：寫字 '+dayN('sym')+' ・ 看字寫音 '+dayN('rw')+'</p></div>'
  +'<div class="card" style="margin-top:14px"><h2>關於字庫</h2><p>共 '+META.length+' 個小一常見的基本字，分數字、自然動物、家與學校、動作四類。用手指或電容筆在格內書寫，系統會逐筆檢查筆順與筆畫，小朋友只會看到鼓勵的話。上方可以改成只練單一關卡（虛線、描一描、自己寫）。</p><p class="sub">筆順資料來自開源字庫，少數字的筆順可能和教育部標準稍有差異。「聽詞語」使用裝置的語音，部分裝置可能沒有中文語音。</p></div>'
  +'<div class="card" style="margin-top:14px"><h2>資料</h2><p class="sub" id="cl2">進度先存在這台裝置。連上 Google 後會自動同步到 Google 雲端硬碟，換手機或平板登入同一帳號即可接續。</p><div class="row" style="margin-bottom:8px"><button class="b sm pri" data-act="gsync" id="gBtn">連上 Google 雲端存檔</button></div><div class="row" id="rst"><button class="b sm" data-act="reset">清除全部進度</button></div></div>'}
 
@@ -435,6 +437,14 @@ function renderHelp(){
 const RWW="大ㄉㄚˋ,小ㄒㄧㄠˇ,人ㄖㄣˊ,口ㄎㄡˇ,手ㄕㄡˇ,山ㄕㄢ,水ㄕㄨㄟˇ,火ㄏㄨㄛˇ,日ㄖˋ,月ㄩㄝˋ,天ㄊㄧㄢ,地ㄉㄧˋ,上ㄕㄤˋ,下ㄒㄧㄚˋ,中ㄓㄨㄥ,木ㄇㄨˋ,花ㄏㄨㄚ,草ㄘㄠˇ,鳥ㄋㄧㄠˇ,魚ㄩˊ,狗ㄍㄡˇ,貓ㄇㄠ,牛ㄋㄧㄡˊ,羊ㄧㄤˊ,馬ㄇㄚˇ,爸ㄅㄚˋ,媽ㄇㄚ,我ㄨㄛˇ,你ㄋㄧˇ,他ㄊㄚ,好ㄏㄠˇ,來ㄌㄞˊ,去ㄑㄩˋ,吃ㄔ,喝ㄏㄜ,看ㄎㄢˋ,說ㄕㄨㄛ,走ㄗㄡˇ,家ㄐㄧㄚ,學ㄒㄩㄝˊ,書ㄕㄨ,很ㄏㄣˇ,有ㄧㄡˇ,不ㄅㄨˋ,的˙ㄉㄜ,子ㄗˇ,雨ㄩˇ,風ㄈㄥ,雲ㄩㄣˊ,星ㄒㄧㄥ,太ㄊㄞˋ,陽ㄧㄤˊ,紅ㄏㄨㄥˊ,白ㄅㄞˊ,愛ㄞˋ,開ㄎㄞ,門ㄇㄣˊ,飯ㄈㄢˋ,老ㄌㄠˇ,師ㄕ,笑ㄒㄧㄠˋ,哭ㄎㄨ,跑ㄆㄠˇ,跳ㄊㄧㄠˋ,工ㄍㄨㄥ,外ㄨㄞˋ,一ㄧ,二ㄦˋ,三ㄙㄢ,四ㄙˋ,五ㄨˇ,六ㄌㄧㄡˋ,七ㄑㄧ,八ㄅㄚ,九ㄐㄧㄡˇ,十ㄕˊ".split(',').map(s=>{const c=s[0],r=s.slice(1),t=(r.match(/[ˊˇˋ˙]/)||[''])[0];return [c,r.replace(/[ˊˇˋ˙]/g,''),t]});
 const TN=[['','—','一聲'],['ˊ','ˊ','二聲'],['ˇ','ˇ','三聲'],['ˋ','ˋ','四聲'],['˙','˙','輕聲']];
 const RW={on:false,grp:'全部',t:null,hw:null,view:'pick',sel:''};
+function goalOf(k){return Object.assign({sym:5,rw:5},S.goal||{})[k]}
+function dayRec(){S.dp=S.dp||{};const d=dkey(),ks=Object.keys(S.dp).sort();if(ks.length>90)ks.slice(0,ks.length-90).forEach(x=>delete S.dp[x]);return S.dp[d]=S.dp[d]||{sym:0,rw:0,x:{sym:0,rw:0}}}
+function dayN(k){const r=S.dp&&S.dp[dkey()];return (r&&r[k])||0}
+function dayX(k){const r=S.dp&&S.dp[dkey()];return (r&&r.x&&r.x[k])||0}
+function dayAdd(k){const r=dayRec();r[k]=(r[k]||0)+1;save()}
+function capHit(k){const g=goalOf(k);return !!g&&dayN(k)>=g+dayX(k)}
+function goalTxt(k){const g=goalOf(k);return g?g+dayX(k):'不限'}
+function doneCardHtml(k){const n=dayN(k);return '<div class="card" style="margin-top:14px;text-align:center"><h2>今天的'+(k==='sym'?'寫字':'看字寫音')+'完成了</h2><p>今天寫了 '+n+(k==='sym'?' 個符號':' 個字')+'，達到今天的目標。休息一下，明天再來！</p><div class="row" style="justify-content:center;margin-top:12px"><button class="b" data-act="more3" data-v="'+k+'">再加練 3 個</button></div><p class="sub" style="margin-top:10px">每日目標可以在「家長」分頁調整。</p></div>'}
 function rwSt(c){return (S.rw&&S.rw[c])||null}
 function rwItems(){return RWW.filter(x=>RW.grp==='全部'||x[1].length===+RW.grp)}
 function renderRW(){
@@ -445,6 +455,7 @@ function renderRW(){
  let h='<div class="row"><button class="b sm'+(RW.view!=='stat'?' on':'')+'" data-act="rwview" data-v="pick">練習</button><button class="b sm'+(RW.view==='stat'?' on':'')+'" data-act="rwview" data-v="stat">進步圖表</button></div><div class="row" style="margin-top:8px">'+['全部','1','2','3'].map(g=>'<button class="b sm'+(RW.grp===g?' on':'')+'" data-act="rwgrp" data-v="'+g+'">'+(g==='全部'?'全部':g+' 個符號')+'</button>').join('')+'</div>';
  if(RW.view==='stat')h+='<div class="card" style="margin-top:12px"><h2>'+(RW.sel?esc(RW.sel)+' 的分數進步':'全部字的每日平均')+'</h2>'+rwChart(RW.sel)+'<p class="sub">點下面的字，看那個字每次的分數。虛線是 60／70／80 分的蓋章線。</p></div>';
  else h+='<div class="card" style="margin-top:12px"><h2>看國字，寫出注音</h2><p class="sub">看到國字，依序寫出它的注音符號，最後選聲調。已蓋章 '+dn+' / '+L.length+' 字。'+'</p></div>';
+ if(RW.view!=='stat'){if(capHit('rw')){P.innerHTML=h+doneCardHtml('rw');syncFS();return}h+='<p class="sub" style="margin-top:8px">今天 '+dayN('rw')+' / '+goalTxt('rw')+' 個字</p>'}
  h+='<div class="rwgrid">'+L.map(x=>{const s=rwSt(x[0]),n=s&&s.best?stampsOf(s.best):0;return '<button class="rwc'+(n?' ok':'')+(RW.view==='stat'&&RW.sel===x[0]?' sel':'')+'" data-act="'+(RW.view==='stat'?'rwsel':'rwstart')+'" data-c="'+x[0]+'"><b>'+x[0]+'</b><small>'+(s&&s.best?s.best+' 分'+(s.h&&s.h.length>1?'・'+(s.h[s.h.length-1].s-s.h[0].s>=0?'+':'')+(s.h[s.h.length-1].s-s.h[0].s):''):(s?'練過':'未練'))+'</small></button>'}).join('')+'</div>';
  P.innerHTML=h;syncFS()}
 function rwChart(c){
@@ -460,7 +471,7 @@ function rwChart(c){
  const d=pts[n-1].v-pts[0].v;return s+'</svg>'+(n>1?'<p class="sub" style="margin:4px 0 8px">第一次 '+pts[0].v+' 分，最近 '+pts[n-1].v+' 分（'+(d>=0?'進步 ':'退步 ')+Math.abs(d)+' 分）</p>':'')}
 function rwBuild(){
  const P=$('#p-rw');
- P.innerHTML='<div class="fs"><div class="fsbar"><button class="b sm" data-act="rwclose">選單</button><span class="sub">'+(RW.pos+1)+' / '+RW.list.length+'</span></div>'
+ P.innerHTML='<div class="fs"><div class="fsbar"><button class="b sm" data-act="rwclose">選單</button><span class="sub">'+(goalOf('rw')?'今日 '+dayN('rw')+' / '+goalTxt('rw'):(RW.pos+1)+' / '+RW.list.length)+'</span></div>'
  +'<div class="card fsc"><div class="toprow"><div id="rwstp"></div><div class="sub" id="rwst"></div></div>'
  +'<div class="prompt zyp rwp"><div class="zch">'+esc(RW.c)+'</div><div class="rws" id="rws"></div></div>'
  +'<div class="padwrap" id="rwpw"><div class="rwrow" id="rwpad"></div></div>'
@@ -545,7 +556,7 @@ function rwTone(t,b){
 function rwFinish(){
  if(RW.step!=='write')return;
  const avg=Math.round(RW.sc.reduce((a,b)=>a+b,0)/RW.sc.length);RW.fin=Math.max(0,avg-Math.min(15,RW.tm*5));RW.step='done';
- S.rw=S.rw||{};const o=S.rw[RW.c]||{n:0,best:0};o.n++;o.ts=Date.now();if(!RW.peek){o.h=(o.h||[]).concat([{t:Date.now(),s:RW.fin}]).slice(-40);o.best=Math.max(o.best||0,RW.fin);o.last=RW.fin}S.rw[RW.c]=o;save();
+ S.rw=S.rw||{};const o=S.rw[RW.c]||{n:0,best:0};o.n++;o.ts=Date.now();if(!RW.peek){o.h=(o.h||[]).concat([{t:Date.now(),s:RW.fin}]).slice(-40);o.best=Math.max(o.best||0,RW.fin);o.last=RW.fin}S.rw[RW.c]=o;dayAdd('rw');
  rwApply()}
 function rwResult(row){
  const c=RW.cz;
@@ -561,7 +572,7 @@ function rwHint(){if(RW.step!=='write')return;RW.peek=true;
  document.querySelectorAll('#rwpad .rwcell[data-i]').forEach(cell=>{const i=+cell.dataset.i;if(RW.sc[i]!=null)return;const g=cell.querySelector('.gd');g.innerHTML='';const s=RW.syms[i],w=RW.cz-4;
   HanziWriter.create(g,s,{width:w,height:w,padding:Math.round(w*.07),showCharacter:false,showOutline:true,outlineColor:cssv('--accent'),charDataLoader:(ch,ok)=>ok(CH[s])})});
  rwMsg('照著虛線寫。看過提示，這次不蓋章');rwStp()}
-function rwNext(){clearTimeout(RW.t);const n=RW.list[RW.pos+1];if(n)rwStart(n[0]);else{RW.on=false;renderRW()}}
+function rwNext(){clearTimeout(RW.t);const n=RW.list[RW.pos+1];if(n&&!capHit('rw'))rwStart(n[0]);else{RW.on=false;renderRW()}}
 function rwSay(){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(RW.c);u.lang='zh-TW';u.rate=.7;speechSynthesis.speak(u)}catch(e){}}
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
@@ -602,7 +613,9 @@ else if(a==='strict'){S.rwStrict=S.rwStrict===false;save();renderPractice()}
  else if(a==='rwhint')rwHint();
  else if(a==='rwsay')rwSay();
  else if(a==='rwtone')rwTone(v==='-'?'':v,b);
- else if(a==='rwredo')rwStart(RW.c);
+ else if(a==='rwredo'){if(capHit('rw'))rwNext();else rwStart(RW.c)}
+ else if(a==='more3'){dayRec().x[v]=dayX(v)+3;save();if(v==='sym'){startSession(false);renderPractice()}else renderRW()}
+ else if(a==='goal'){S.goal=Object.assign({sym:5,rw:5},S.goal,{[b.dataset.k]:+v});save();renderHelp()}
  else if(a==='rwnext')rwNext();
  else if(a==='reset2'){S=defaults();save();cur=null;Q=[];qi=0;$('#p-practice').dataset.init='';libSel='';renderAll()}
 });
