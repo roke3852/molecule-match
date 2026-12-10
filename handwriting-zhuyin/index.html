@@ -47,10 +47,11 @@ h2{margin:0 0 8px;font-size:17px;text-wrap:balance}
 .rwc.ok{border-color:var(--accent);background:var(--tint)}
 .rwc.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .rwp{gap:12px!important}
-.rws{display:flex;gap:6px;align-items:center}
-.rwb{width:50px;height:50px;box-sizing:border-box;border:2px dashed var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--ink);font-size:24px;line-height:1}
-.rwb.tn{width:38px;height:38px;border-radius:8px}
-.rwb.cur{border-style:solid;box-shadow:0 0 0 3px var(--tint)}.rwb.fill{border-style:solid}
+.rws{display:flex;gap:4px;align-items:center}.rwcol{display:flex;flex-direction:column;gap:4px}
+.fsc .prompt.rwp{height:118px}.rwb{width:34px;height:34px;box-sizing:border-box;border:2px dashed var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--ink);font-size:20px;line-height:1}
+.rwb.tn{width:28px;height:28px;border-radius:7px;font-size:18px}
+.rwb.cur{border-style:solid;background:var(--tint);animation:rwp 1.1s ease-in-out infinite}@keyframes rwp{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 4px var(--accent)}}
+.rwov.tw{display:block;background:transparent}.rwov.tw canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}.twh{position:absolute;left:0;right:0;top:8px;text-align:center;font-size:13px;color:var(--mute);pointer-events:none}.rwb.fill{border-style:solid}
 .rwb svg{width:100%;height:100%;display:block}
 .rwov{position:absolute;inset:0;background:var(--sf);z-index:5;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);gap:8px;padding:8px}
 .rwov.res{display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px;cursor:pointer}
@@ -137,7 +138,7 @@ body.noscroll{overflow:hidden}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.4 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.5 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>
@@ -464,9 +465,9 @@ function rwBuild(){
 function rwSize(){const pad=$('#rwpad'),pw=pad.parentElement;const w=Math.max(200,Math.min(pw.clientWidth-8,Math.max(170,padAvail(pw)),520));pad.style.width=pad.style.height=w+'px';RW.w=w;return w}
 function rwUsr(us){let s='<svg viewBox="0 0 1024 1024"><g transform="translate(0,900) scale(1,-1)">';(us||[]).forEach(q=>{if(q)s+='<polyline fill="none" stroke="var(--ink)" stroke-width="64" stroke-linecap="round" stroke-linejoin="round" points="'+q.map(p=>p[0]+','+p[1]).join(' ')+'"/>'});return s+'</g></svg>'}
 function rwCmp(sym,u){const d=CH[sym];let s='<svg viewBox="0 0 1024 1024"><g transform="translate(0,900) scale(1,-1)">';d.strokes.forEach(p=>{s+='<path d="'+p+'" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="7 5" vector-effect="non-scaling-stroke"/>'});(u||[]).forEach(q=>{if(q)s+='<polyline fill="none" stroke="var(--bad)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" points="'+q.map(p=>p[0]+','+p[1]).join(' ')+'"/>'});return s+'</g></svg>'}
-function rwSlots(){const el=$('#rws');if(!el)return;let h='';
+function rwSlots(){const el=$('#rws');if(!el)return;let h='<div class="rwcol">';
  RW.syms.forEach((s,i)=>{const f=i<RW.sc.length;h+='<div class="rwb'+(f?' fill':(i===RW.k&&RW.step==='sym'?' cur':''))+'">'+(f?rwUsr(RW.us[i]):'')+'</div>'});
- const td=RW.step==='done';h+='<div class="rwb tn'+(td?' fill':(RW.step==='tone'?' cur':''))+'">'+(td?(RW.e[2]||'—'):'')+'</div>';el.innerHTML=h}
+ const td=RW.step==='done';h+='</div><div class="rwb tn'+(td?' fill':(RW.step==='tone'?' cur':''))+'">'+(td?(RW.e[2]||'—'):'')+'</div>';el.innerHTML=h}
 function rwStp(){const el=$('#rwstp');if(!el)return;const o=rwSt(RW.c);let v=o&&o.best?o.best:0,l=v?'最高 '+v+' 分':'還沒蓋章';
  if(RW.step==='done'){v=RW.peek?0:RW.fin;l=RW.peek?'看過提示，不蓋章':'本次 '+RW.fin+' 分'}
  el.innerHTML=stampRow(v,l);const s=$('#rwst');if(s)s.textContent=RW.step==='sym'?'符號 '+(RW.k+1)+' / '+RW.syms.length:(RW.step==='tone'?'聲調':'完成')}
@@ -495,14 +496,32 @@ function rwSymDone(mist){
  RW.sc.push(sc);RW.us.push(Array.from(RW.cu,u=>u?dsmp(u):null));RW.k++;RW.step=RW.k<RW.syms.length?'sym':'tone';
  rwSlots();rwStp();$('#rwmsg').innerHTML='<b>'+s+'</b>　'+sc+' 分';$('#rwacts').innerHTML='';
  clearTimeout(RW.t);RW.t=setTimeout(rwApply,1000)}
+function rwToneKind(p,S){
+ let L=0;for(let i=1;i<p.length;i++)L+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);
+ const a=p[0],z=p[p.length-1];if(L<S*.09)return '˙';
+ const dx=z[0]-a[0],dy=z[1]-a[1],D=Math.hypot(dx,dy);
+ if(D/L>.8){const g=Math.atan2(dy,dx)*180/Math.PI;if(g<-10&&g>-85)return 'ˊ';if(g>10&&g<88)return 'ˋ';return '?'}
+ let my=0,mi=0;p.forEach((q,i)=>{if(q[1]>my){my=q[1];mi=i}});
+ if(mi>p.length*.2&&mi<p.length*.8&&my-a[1]>L*.15&&my-z[1]>L*.15)return 'ˇ';return '?'}
 function rwToneUI(){
- const ov=document.createElement('div');ov.className='rwov';
- ov.innerHTML=TN.map(t=>'<button class="rwtb" data-act="rwtone" data-v="'+(t[0]||'-')+'"><b>'+t[1]+'</b><small>'+t[2]+(t[0]===''?'（沒有符號）':'')+'</small></button>').join('');
- $('#rwpad').appendChild(ov);$('#rwmsg').innerHTML='這個字是第幾聲？選出聲調符號';$('#rwacts').innerHTML=BSAY}
+ const pad=$('#rwpad'),w=RW.w;const ov=document.createElement('div');ov.className='rwov tw';ov.innerHTML='<canvas width="'+w+'" height="'+w+'"></canvas><div class="twh">用手指在這裡寫聲調符號</div>';pad.appendChild(ov);
+ const cv=ov.querySelector('canvas'),cx=cv.getContext('2d');let pts=null,sz=w;
+ const X=e=>{const r=cv.getBoundingClientRect();sz=r.width;return [(e.clientX-r.left)*w/r.width,(e.clientY-r.top)*w/r.height]};
+ cx.lineWidth=Math.max(6,w/28);cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle=cssv('--ink');
+ cv.onpointerdown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}cx.clearRect(0,0,w,w);pts=[X(e)];cx.beginPath();cx.moveTo(pts[0][0],pts[0][1]);cx.lineTo(pts[0][0]+.1,pts[0][1]+.1);cx.stroke()};
+ cv.onpointermove=e=>{if(!pts)return;const q=X(e),l=pts[pts.length-1];pts.push(q);cx.beginPath();cx.moveTo(l[0],l[1]);cx.lineTo(q[0],q[1]);cx.stroke()};
+ cv.onpointerup=cv.onpointercancel=e=>{if(!pts)return;const p=pts;pts=null;rwToneJudge(rwToneKind(p,w),()=>setTimeout(()=>cx.clearRect(0,0,w,w),700))};
+ $('#rwmsg').innerHTML='寫出聲調符號（ˊ ˇ ˋ ˙）<br><span class="sub">一聲沒有符號，按下面的「一聲」</span>';
+ $('#rwacts').innerHTML='<button class="b sm" data-act="rwtone" data-v="-">一聲（沒有符號）</button>'+BSAY}
+function rwToneJudge(k,clr){
+ if(RW.step!=='tone')return;
+ if(k==='?'){$('#rwmsg').innerHTML='<span class="bad">看不出是哪一個，再寫一次</span>';clr();return}
+ if(k===RW.e[2]){rwFinish();return}
+ RW.tm++;$('#rwmsg').innerHTML='你寫的是 <b>'+k+'</b>，<span class="bad">聲調不太對，再想想看</span>';clr()}
 function rwTone(t,b){
  if(RW.step!=='tone')return;
  if(t===RW.e[2]){rwFinish();return}
- RW.tm++;if(b)b.disabled=true;$('#rwmsg').innerHTML='<span class="bad">再想想看，換一個聲調</span>'}
+ RW.tm++;$('#rwmsg').innerHTML='<span class="bad">這個字不是一聲，再想想看</span>'}
 function rwFinish(){
  const avg=Math.round(RW.sc.reduce((a,b)=>a+b,0)/RW.sc.length);RW.fin=Math.max(0,avg-Math.min(15,RW.tm*5));RW.step='done';
  S.rw=S.rw||{};const o=S.rw[RW.c]||{n:0,best:0};o.n++;o.ts=Date.now();if(!RW.peek){o.h=(o.h||[]).concat([{t:Date.now(),s:RW.fin}]).slice(-40);o.best=Math.max(o.best||0,RW.fin);o.last=RW.fin}S.rw[RW.c]=o;save();
