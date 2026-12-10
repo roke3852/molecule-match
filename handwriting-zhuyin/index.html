@@ -150,7 +150,7 @@ body.noscroll{overflow:hidden}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.30 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.31 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>document.addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});document.addEventListener('selectstart',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
@@ -218,9 +218,12 @@ function record(c,ok){
  save();
 }
 /* ---------- theme ---------- */
-const ZS=[1,1.25,1.5,1.75,2,2.5,3];
-function applyZoom(){const z=ZS.includes(S.zoom)?S.zoom:1;let m=document.querySelector('meta[name=viewport]');if(!m)return;
- const v='width=device-width,initial-scale='+z+',minimum-scale='+z+',maximum-scale='+z+',user-scalable=no';if(m.getAttribute('content')!==v)m.setAttribute('content',v)}
+const ZS=[1,1.25,1.5,1.75,2,2.5,3];let ZORIG=null,ZCUR=1;
+function ZF(){return ZCUR}
+function applyZoom(){const z=ZS.includes(S.zoom)?S.zoom:1;const st=document.querySelector('style');if(!st)return;if(ZORIG==null)ZORIG=st.textContent;if(z===ZCUR&&st.dataset.z)return;ZCUR=z;
+ const med=[];let t=ZORIG.replace(/@media[^{]*\{/g,m=>{med.push(m);return '@@M'+(med.length-1)+'@@'});
+ if(z!==1)t=t.replace(/(-?\d*\.?\d+)px/g,(m,n)=>(Math.round(parseFloat(n)*z*100)/100)+'px');
+ t=t.replace(/@@M(\d+)@@/g,(m,i)=>med[+i]);st.textContent=t;st.dataset.z='1'}
 function applyTheme(){applyZoom();const r=document.documentElement;if(S.theme==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',S.theme);
  $('#themeBtn').textContent=({auto:'自動',light:'淺色',dark:'夜間'})[S.theme]}
 function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
@@ -319,7 +322,7 @@ function mountMD(){const g=$('#mdg');if(!g||!CH[cur])return;
  if(MD)MD.cells.forEach(c=>{try{c.hw&&c.hw.cancelQuiz()}catch(e){}});
  MD={on:true,cells:[]};g.innerHTML='';
  const N=dr.total,G0=dr.g,W=g.clientWidth||320,gap=8,cols=W>=620?Math.min(N,5):Math.min(N,3);
- const c=Math.max(70,Math.min(160,Math.floor((W-gap*(cols-1))/cols)));g.style.gridTemplateColumns='repeat('+cols+','+c+'px)';
+ const c=Math.max(70*ZF(),Math.min(160*ZF(),Math.floor((W-gap*(cols-1))/cols)));g.style.gridTemplateColumns='repeat('+cols+','+c+'px)';
  if(dr.rep>dr.total){MD.on=false;CURREC.forEach((r,i)=>{const el=document.createElement('div');el.className='pad mdc fin';el.style.width=el.style.height=c+'px';el.innerHTML=gridSvg()+'<span class="n">'+(i+1)+'</span><div class="cmpw">'+cmpSvg(0,-1,r.u)+'</div>';g.appendChild(el)});refreshCard();return}
  for(let i=0;i<N;i++){const el=document.createElement('div');el.className='pad mdc';el.style.width=el.style.height=c+'px';
   el.innerHTML=gridSvg()+'<div class="gd"></div><div class="wr"></div><span class="n">'+(i+1)+'</span>';g.appendChild(el);
@@ -376,7 +379,7 @@ function startCD(ms){const i=$('#cd i');if(!i)return;i.style.transition='none';i
 function padAvail(pw){const fc=pw.parentElement;if(!fc||!fc.classList.contains('fsc'))return 520;let h=0;[...fc.children].forEach(c=>{if(c!==pw)h+=c.offsetHeight});const cs=getComputedStyle(fc);return fc.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-h-8*(fc.children.length-1)-6}
 function mountWriter(){
  if($('#mdg')){mountMD();return}
- const pad=$('#pad');if(!pad)return;const pw=pad.parentElement;const w=Math.max(200,Math.min(pw.clientWidth-8,Math.max(170,padAvail(pw)),190));PW=w;
+ const pad=$('#pad');if(!pad)return;const pw=pad.parentElement;const w=Math.max(200*ZF(),Math.min(pw.clientWidth-8,Math.max(170,padAvail(pw)),190*ZF()));PW=w;
  pad.style.width=pad.style.height=w+'px';
  if(writer){try{writer.cancelQuiz()}catch(e){}}
  const wr=pad.querySelector('.wr');wr.innerHTML='';$('#gd').innerHTML='';
@@ -576,7 +579,7 @@ function rwApply(){
  if(!$('#rwpad'))return;clearTimeout(RW.t);rwHW();
  const pw=$('#rwpw'),row=$('#rwpad');row.innerHTML='';
  const N=RW.syms.length,gap=6,avail=Math.max(120,rwAvail(pw));pw.style.height=avail+'px';
- const W=pw.clientWidth-4,c=Math.floor(Math.max(62,Math.min(78,(avail-gap*(N-1)-N*18)/N,(W-gap)/1.8))),tw=Math.round(c*.8);RW.cz=c;RW.tz=tw;
+ const W=pw.clientWidth-4,c=Math.floor(Math.max(62*ZF(),Math.min(78*ZF(),(avail-gap*(N-1)-N*18)/N,(W-gap)/1.8))),tw=Math.round(c*.8);RW.cz=c;RW.tz=tw;
  const ci=$('#rwcdi');ci.style.transition='none';ci.style.width='0';
  if(RW.step==='done'){rwResult(row);rwSlots();rwStp();return}
  const col=document.createElement('div');col.className='rwcolp';row.appendChild(col);
