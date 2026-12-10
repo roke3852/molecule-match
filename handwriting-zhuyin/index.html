@@ -40,6 +40,25 @@ h2{margin:0 0 8px;font-size:17px;text-wrap:balance}
 .zy{font-size:26px;color:var(--accent);letter-spacing:.2em;font-weight:600}
 .phrase{font-family:var(--kai);font-size:48px;line-height:1.3}
 .zyp{flex-direction:row!important;align-items:center;justify-content:center;gap:10px!important}.zch{font-family:var(--kai);font-size:64px;line-height:1}.zv{display:flex;align-items:center;gap:3px;font-size:28px;line-height:1.1;font-family:var(--sans)}.zv .col{display:flex;flex-direction:column;align-items:center}.zv .tone{font-size:22px;color:var(--ink)}.zv .slot{margin:2px 0;width:1.5em;height:1.5em;min-width:0;padding:0;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;border-radius:8px;overflow:hidden;font-family:var(--sans)}
+.tabs .b{font-size:14px;padding:10px 2px}
+.rwgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.rwc{border:1.5px solid var(--line);background:var(--sf);color:var(--ink);border-radius:12px;padding:8px 2px;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:78px}
+.rwc b{font-family:var(--kai);font-size:34px;line-height:1.1;font-weight:400}.rwc small{font-size:11px;color:var(--mute)}
+.rwc.ok{border-color:var(--accent);background:var(--tint)}
+.rwc.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.rwp{gap:12px!important}
+.rws{display:flex;gap:6px;align-items:center}
+.rwb{width:50px;height:50px;box-sizing:border-box;border:2px dashed var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--ink);font-size:24px;line-height:1}
+.rwb.tn{width:38px;height:38px;border-radius:8px}
+.rwb.cur{border-style:solid;box-shadow:0 0 0 3px var(--tint)}.rwb.fill{border-style:solid}
+.rwb svg{width:100%;height:100%;display:block}
+.rwov{position:absolute;inset:0;background:var(--sf);z-index:5;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);gap:8px;padding:8px}
+.rwov.res{display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px;cursor:pointer}
+.rwtb{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;cursor:pointer;min-height:0;padding:0}
+.rwtb:last-child{grid-column:1/-1}
+.rwtb b{font-size:32px;line-height:1.1;font-weight:400;font-family:var(--sans)}.rwtb small{font-size:12px;color:var(--mute)}
+.rwtb[disabled]{opacity:.4;border-color:var(--bad)}
+.rwcm{width:calc(33% - 6px);text-align:center}.rwcm .sq{border:1.5px solid var(--line);border-radius:6px;aspect-ratio:1;background:var(--bg)}.rwcm svg{width:100%;height:100%;display:block}.rwcm small{display:block;font-size:12px;color:var(--mute);margin-top:2px}
 .slot{display:inline-block;min-width:1.05em;padding:0 .1em;box-sizing:border-box;height:1.05em;border:2px dashed var(--accent);border-radius:6px;vertical-align:-.12em;margin:0 .06em;text-align:center;line-height:1;color:var(--accent)}
 .slot.fill{border-style:solid}
 .padwrap{display:flex;justify-content:center}
@@ -106,17 +125,19 @@ body.noscroll{overflow:hidden}
 <header><div><h1>注音練字本</h1><div class="sub" id="sub"></div></div><button class="b sm" data-act="theme" id="themeBtn">自動</button></header>
 <nav class="tabs" id="tabs">
 <button class="b" data-act="tab" data-v="practice">寫字</button>
+<button class="b" data-act="tab" data-v="rw">看字寫音</button>
 <button class="b" data-act="tab" data-v="lib">字庫</button>
 <button class="b" data-act="tab" data-v="rec">關卡</button>
 <button class="b" data-act="tab" data-v="help">家長</button>
 </nav>
 <main>
 <section id="p-practice"><div class="card">載入筆順資料中</div></section>
+<section id="p-rw" class="hidden"></section>
 <section id="p-lib" class="hidden"></section>
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.2 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.3 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>
@@ -190,15 +211,15 @@ function cssv(n){return getComputedStyle(document.documentElement).getPropertyVa
 /* ---------- tabs ---------- */
 function showTab(t){clearTimeout(autoT);S.last.tab=t;save();
  document.querySelectorAll('#tabs .b').forEach(b=>b.classList.toggle('on',b.dataset.v===t));
- ['practice','lib','rec','help'].forEach(k=>$('#p-'+k).classList.toggle('hidden',k!==t));
- if(t==='practice')renderPractice();if(t==='lib')renderLib();if(t==='rec')renderRec();if(t==='help')renderHelp();syncFS()}
+ ['practice','rw','lib','rec','help'].forEach(k=>$('#p-'+k).classList.toggle('hidden',k!==t));
+ if(t!=='rw')clearTimeout(RW.t);if(t==='practice')renderPractice();if(t==='rw')renderRW();if(t==='lib')renderLib();if(t==='rec')renderRec();if(t==='help')renderHelp();syncFS()}
 function renderAll(){applyTheme();updateSub();showTab(S.last.tab)}
 function updateSub(){const n=META.filter(m=>lvl(m.c)>=1).length,s=META.reduce((a,m)=>a+lvOf(m.c),0);$('#sub').textContent='學會 '+n+' / '+META.length+' 字・已過 '+s+' 關'}
 /* ---------- grid svg ---------- */
 function gridSvg(){return '<svg class="g" viewBox="0 0 100 100" preserveAspectRatio="none"><g fill="none" vector-effect="non-scaling-stroke"><g stroke="var(--grid2)" stroke-width="1" stroke-dasharray="4 4"><line x1="0" y1="0" x2="100" y2="100" vector-effect="non-scaling-stroke"/><line x1="100" y1="0" x2="0" y2="100" vector-effect="non-scaling-stroke"/></g><g stroke="var(--grid2)" stroke-width="1.5"><line x1="33.33" y1="0" x2="33.33" y2="100" vector-effect="non-scaling-stroke"/><line x1="66.67" y1="0" x2="66.67" y2="100" vector-effect="non-scaling-stroke"/><line x1="0" y1="33.33" x2="100" y2="33.33" vector-effect="non-scaling-stroke"/><line x1="0" y1="66.67" x2="100" y2="66.67" vector-effect="non-scaling-stroke"/></g><rect x="0" y="0" width="100" height="100" stroke="var(--grid3)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></g></svg>'}
 /* ---------- practice ---------- */
 let fsOpen=true;
-function syncFS(){document.body.classList.toggle('noscroll',S.last.tab==='practice'&&!!document.querySelector('#p-practice .fs'))}
+function syncFS(){const t=S.last.tab;document.body.classList.toggle('noscroll',(t==='practice'&&!!document.querySelector('#p-practice .fs'))||(t==='rw'&&!!document.querySelector('#p-rw .fs')))}
 let USR=[],LIVE=[],CURREC=[],ARCH=false,VW=null,CN='',Q=[],qi=0,cur=null,free=false,forceStage=1,writer=null,done=false,peeked=false,recorded=false,sess={ok:[],ng:[]},tipOn=false,stage=2,LR=null,PW=300,dr=null,autoT=null;
 const STAGES=['跟著虛線','描一描','自己寫'];
 function stageFor(c){if(free)return forceStage;const m=S.last.mode;if(m==='drill')return drStage();if(m==='guide')return 0;if(m==='trace')return 1;if(m==='recall')return 2;return Math.min(2,S.stage[c]||0)}
@@ -396,10 +417,109 @@ function renderRec(){
 /* ---------- help ---------- */
 function renderHelp(){
  const c=cfg(),btn=(k,n,u)=>'<button class="b sm'+(c[k]===n?' on':'')+'" data-act="cfg" data-k="'+k+'" data-v="'+n+'">'+n+' '+u+'</button>';
- $('#p-help').innerHTML='<div class="card"><h2>練習本怎麼玩</h2><ul><li>每個字要寫好幾次：每個字寫 5 次：前 2 次有虛線帶著寫，後面不再描，自己寫上去，每寫完一次就蓋一格章。</li><li>最後一次是「完全空白」：只看例字和缺的位置，聽發音，自己把注音符號寫出來。</li><li>每次寫完會依你的筆跡和標準寫法差多少打分數（滿分 100）。5 次寫完，看「不靠虛線那幾次」的平均分數：達到門檻就升一關（最多 3 關），沒達到就同一關再來一輪。每升一關，門檻再加 5 分。</li><li>按「再寫一次」會把這一輪存成一筆記錄並開始新的一輪；點「過去的練習記錄」可以隨時調出來，一次一次比較（紅線是你寫的，虛線是標準寫法）。</li><li>點「聽發音」可以聽到例字怎麼念。</li><li>筆順資料來自教育部《國字標準字體筆順學習網》的注音符號筆順（個人家庭學習用，請勿商用）。</li></ul></div>'
+ $('#p-help').innerHTML='<div class="card"><h2>練習本怎麼玩</h2><ul><li>每個字要寫好幾次：每個字寫 5 次：前 2 次有虛線帶著寫，後面不再描，自己寫上去，每寫完一次就蓋一格章。</li><li>最後一次是「完全空白」：只看例字和缺的位置，聽發音，自己把注音符號寫出來。</li><li>每次寫完會依你的筆跡和標準寫法差多少打分數（滿分 100）。5 次寫完，看「不靠虛線那幾次」的平均分數：達到門檻就升一關（最多 3 關），沒達到就同一關再來一輪。每升一關，門檻再加 5 分。</li><li>按「再寫一次」會把這一輪存成一筆記錄並開始新的一輪；點「過去的練習記錄」可以隨時調出來，一次一次比較（紅線是你寫的，虛線是標準寫法）。</li><li>點「聽發音」可以聽到例字怎麼念。</li><li>「看字寫音」：給一個國字，依序寫出它的注音符號，最後選聲調。每個符號即時打分數，平均 60／70／80 分蓋章；按「提示」看過答案的那次不蓋章。</li><li>筆順資料來自教育部《國字標準字體筆順學習網》的注音符號筆順（個人家庭學習用，請勿商用）。</li></ul></div>'
  +'<div class="card" style="margin-top:14px"><h2>給家長：練習設定</h2><p class="sub">每個字練幾次（從下一個字開始生效）</p><div class="row" style="margin-bottom:12px">'+[5,10,15,20].map(n=>btn('reps',n,'次')).join('')+'</div><p class="sub">每一輪練幾個字</p><div class="row">'+[2,3,5,8].map(n=>btn('per',n,'字')).join('')+'</div></div>'
  +'<div class="card" style="margin-top:14px"><h2>關於字庫</h2><p>共 '+META.length+' 個小一常見的基本字，分數字、自然動物、家與學校、動作四類。用手指或電容筆在格內書寫，系統會逐筆檢查筆順與筆畫，小朋友只會看到鼓勵的話。上方可以改成只練單一關卡（虛線、描一描、自己寫）。</p><p class="sub">筆順資料來自開源字庫，少數字的筆順可能和教育部標準稍有差異。「聽詞語」使用裝置的語音，部分裝置可能沒有中文語音。</p></div>'
  +'<div class="card" style="margin-top:14px"><h2>資料</h2><p class="sub" id="cl2">進度先存在這台裝置。連上 Google 後會自動同步到 Google 雲端硬碟，換手機或平板登入同一帳號即可接續。</p><div class="row" style="margin-bottom:8px"><button class="b sm pri" data-act="gsync" id="gBtn">連上 Google 雲端存檔</button></div><div class="row" id="rst"><button class="b sm" data-act="reset">清除全部進度</button></div></div>'}
+
+/* ---------- 看字寫音 ---------- */
+const RWW="大ㄉㄚˋ,小ㄒㄧㄠˇ,人ㄖㄣˊ,口ㄎㄡˇ,手ㄕㄡˇ,山ㄕㄢ,水ㄕㄨㄟˇ,火ㄏㄨㄛˇ,日ㄖˋ,月ㄩㄝˋ,天ㄊㄧㄢ,地ㄉㄧˋ,上ㄕㄤˋ,下ㄒㄧㄚˋ,中ㄓㄨㄥ,木ㄇㄨˋ,花ㄏㄨㄚ,草ㄘㄠˇ,鳥ㄋㄧㄠˇ,魚ㄩˊ,狗ㄍㄡˇ,貓ㄇㄠ,牛ㄋㄧㄡˊ,羊ㄧㄤˊ,馬ㄇㄚˇ,爸ㄅㄚˋ,媽ㄇㄚ,我ㄨㄛˇ,你ㄋㄧˇ,他ㄊㄚ,好ㄏㄠˇ,來ㄌㄞˊ,去ㄑㄩˋ,吃ㄔ,喝ㄏㄜ,看ㄎㄢˋ,說ㄕㄨㄛ,走ㄗㄡˇ,家ㄐㄧㄚ,學ㄒㄩㄝˊ,書ㄕㄨ,很ㄏㄣˇ,有ㄧㄡˇ,不ㄅㄨˋ,的˙ㄉㄜ,子ㄗˇ,雨ㄩˇ,風ㄈㄥ,雲ㄩㄣˊ,星ㄒㄧㄥ,太ㄊㄞˋ,陽ㄧㄤˊ,紅ㄏㄨㄥˊ,白ㄅㄞˊ,愛ㄞˋ,開ㄎㄞ,門ㄇㄣˊ,飯ㄈㄢˋ,老ㄌㄠˇ,師ㄕ,笑ㄒㄧㄠˋ,哭ㄎㄨ,跑ㄆㄠˇ,跳ㄊㄧㄠˋ,工ㄍㄨㄥ,外ㄨㄞˋ,一ㄧ,二ㄦˋ,三ㄙㄢ,四ㄙˋ,五ㄨˇ,六ㄌㄧㄡˋ,七ㄑㄧ,八ㄅㄚ,九ㄐㄧㄡˇ,十ㄕˊ".split(',').map(s=>{const c=s[0],r=s.slice(1),t=(r.match(/[ˊˇˋ˙]/)||[''])[0];return [c,r.replace(/[ˊˇˋ˙]/g,''),t]});
+const TN=[['','—','一聲'],['ˊ','ˊ','二聲'],['ˇ','ˇ','三聲'],['ˋ','ˋ','四聲'],['˙','˙','輕聲']];
+const RW={on:false,grp:'全部',t:null,hw:null,view:'pick',sel:''};
+function rwSt(c){return (S.rw&&S.rw[c])||null}
+function rwItems(){return RWW.filter(x=>RW.grp==='全部'||x[1].length===+RW.grp)}
+function renderRW(){
+ const P=$('#p-rw');if(!CH||!P)return;
+ if(RW.on){rwBuild();return}
+ const L=rwItems(),dn=L.filter(x=>{const s=rwSt(x[0]);return s&&s.best>=60}).length;
+ const strict=S.rwStrict!==false;
+ let h='<div class="row"><button class="b sm'+(RW.view!=='stat'?' on':'')+'" data-act="rwview" data-v="pick">練習</button><button class="b sm'+(RW.view==='stat'?' on':'')+'" data-act="rwview" data-v="stat">進步圖表</button><button class="b sm'+(strict?' on':'')+'" data-act="rwstrict">每個符號 50 分才過：'+(strict?'開':'關')+'</button></div><div class="row" style="margin-top:8px">'+['全部','1','2','3'].map(g=>'<button class="b sm'+(RW.grp===g?' on':'')+'" data-act="rwgrp" data-v="'+g+'">'+(g==='全部'?'全部':g+' 個符號')+'</button>').join('')+'</div>';
+ if(RW.view==='stat')h+='<div class="card" style="margin-top:12px"><h2>'+(RW.sel?esc(RW.sel)+' 的分數進步':'全部字的每日平均')+'</h2>'+rwChart(RW.sel)+'<p class="sub">點下面的字，看那個字每次的分數。虛線是 60／70／80 分的蓋章線。</p></div>';
+ else h+='<div class="card" style="margin-top:12px"><h2>看國字，寫出注音</h2><p class="sub">看到國字，依序寫出它的注音符號，最後選聲調。已蓋章 '+dn+' / '+L.length+' 字。'+(strict?'任何一個符號低於 50 分，要重寫那個符號才能往下。':'')+'</p></div>';
+ h+='<div class="rwgrid">'+L.map(x=>{const s=rwSt(x[0]),n=s&&s.best?stampsOf(s.best):0;return '<button class="rwc'+(n?' ok':'')+(RW.view==='stat'&&RW.sel===x[0]?' sel':'')+'" data-act="'+(RW.view==='stat'?'rwsel':'rwstart')+'" data-c="'+x[0]+'"><b>'+x[0]+'</b><small>'+(s&&s.best?s.best+' 分'+(s.h&&s.h.length>1?'・'+(s.h[s.h.length-1].s-s.h[0].s>=0?'+':'')+(s.h[s.h.length-1].s-s.h[0].s):''):(s?'練過':'未練'))+'</small></button>'}).join('')+'</div>';
+ P.innerHTML=h;syncFS()}
+function rwChart(c){
+ let pts=[];
+ if(c){const o=rwSt(c);pts=((o&&o.h)||[]).map((x,i)=>({l:String(i+1),v:x.s}))}
+ else{const m={};Object.keys(S.rw||{}).forEach(k=>((S.rw[k].h)||[]).forEach(x=>{const d=dkey(x.t);(m[d]=m[d]||[]).push(x.s)}));pts=Object.keys(m).sort().map(d=>({l:d.slice(5).replace('-','/'),v:Math.round(m[d].reduce((a,b)=>a+b,0)/m[d].length)}))}
+ if(!pts.length)return '<p class="sub">還沒有紀錄。先到「練習」寫幾個字，這裡就會畫出分數的變化。</p>';
+ const W=330,H=170,L=30,R=10,T=10,B=26,n=pts.length,X=i=>L+(n<2?(W-L-R)/2:i*(W-L-R)/(n-1)),Y=v=>T+(H-T-B)*(1-v/100);
+ let s='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;display:block">';
+ [0,50,60,70,80,100].forEach(g=>{s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(g)+'" y2="'+Y(g)+'" stroke="var(--line)" stroke-width="1"'+(g>=60&&g<100?' stroke-dasharray="4 4"':'')+'/><text x="'+(L-4)+'" y="'+(Y(g)+4)+'" text-anchor="end" font-size="10" fill="var(--mute)">'+g+'</text>'});
+ s+='<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" points="'+pts.map((p,i)=>X(i)+','+Y(p.v)).join(' ')+'"/>';
+ pts.forEach((p,i)=>{s+='<circle cx="'+X(i)+'" cy="'+Y(p.v)+'" r="4" fill="var(--accent)"/>';if(n<=12||i===n-1||i===0)s+='<text x="'+X(i)+'" y="'+(Y(p.v)-8)+'" text-anchor="middle" font-size="11" fill="var(--ink)">'+p.v+'</text>';if(n<=12||i%Math.ceil(n/8)===0)s+='<text x="'+X(i)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="var(--mute)">'+p.l+'</text>'});
+ const d=pts[n-1].v-pts[0].v;return s+'</svg>'+(n>1?'<p class="sub" style="margin:4px 0 8px">第一次 '+pts[0].v+' 分，最近 '+pts[n-1].v+' 分（'+(d>=0?'進步 ':'退步 ')+Math.abs(d)+' 分）</p>':'')}
+function rwStart(c){
+ clearTimeout(RW.t);RW.list=rwItems();RW.pos=Math.max(0,RW.list.findIndex(x=>x[0]===c));
+ const e=RWW.find(x=>x[0]===c);RW.e=e;RW.c=c;RW.syms=e[1].split('');RW.k=0;RW.sc=[];RW.us=[];RW.cu=[];RW.step='sym';RW.tm=0;RW.re=0;RW.peek=false;RW.fin=0;RW.on=true;renderRW()}
+function rwBuild(){
+ const P=$('#p-rw');
+ P.innerHTML='<div class="fs"><div class="fsbar"><button class="b sm" data-act="rwclose">選單</button><span class="sub">'+(RW.pos+1)+' / '+RW.list.length+'</span></div>'
+ +'<div class="card fsc"><div class="toprow"><div id="rwstp"></div><div class="sub" id="rwst"></div></div>'
+ +'<div class="prompt zyp rwp"><div class="zch">'+esc(RW.c)+'</div><div class="rws" id="rws"></div></div>'
+ +'<div class="padwrap"><div class="pad" id="rwpad">'+gridSvg()+'<div class="gd" id="rwgd"></div><div class="wr"></div></div></div>'
+ +'<div class="msg" id="rwmsg"></div><div class="cd"><i id="rwcdi"></i></div><div class="row" id="rwacts" style="justify-content:center"></div></div></div>';
+ syncFS();rwApply()}
+function rwSize(){const pad=$('#rwpad'),pw=pad.parentElement;const w=Math.max(200,Math.min(pw.clientWidth-8,Math.max(170,padAvail(pw)),520));pad.style.width=pad.style.height=w+'px';RW.w=w;return w}
+function rwUsr(us){let s='<svg viewBox="0 0 1024 1024"><g transform="translate(0,900) scale(1,-1)">';(us||[]).forEach(q=>{if(q)s+='<polyline fill="none" stroke="var(--ink)" stroke-width="64" stroke-linecap="round" stroke-linejoin="round" points="'+q.map(p=>p[0]+','+p[1]).join(' ')+'"/>'});return s+'</g></svg>'}
+function rwCmp(sym,u){const d=CH[sym];let s='<svg viewBox="0 0 1024 1024"><g transform="translate(0,900) scale(1,-1)">';d.strokes.forEach(p=>{s+='<path d="'+p+'" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="7 5" vector-effect="non-scaling-stroke"/>'});(u||[]).forEach(q=>{if(q)s+='<polyline fill="none" stroke="var(--bad)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" points="'+q.map(p=>p[0]+','+p[1]).join(' ')+'"/>'});return s+'</g></svg>'}
+function rwSlots(){const el=$('#rws');if(!el)return;let h='';
+ RW.syms.forEach((s,i)=>{const f=i<RW.sc.length;h+='<div class="rwb'+(f?' fill':(i===RW.k&&RW.step==='sym'?' cur':''))+'">'+(f?rwUsr(RW.us[i]):'')+'</div>'});
+ const td=RW.step==='done';h+='<div class="rwb tn'+(td?' fill':(RW.step==='tone'?' cur':''))+'">'+(td?(RW.e[2]||'—'):'')+'</div>';el.innerHTML=h}
+function rwStp(){const el=$('#rwstp');if(!el)return;const o=rwSt(RW.c);let v=o&&o.best?o.best:0,l=v?'最高 '+v+' 分':'還沒蓋章';
+ if(RW.step==='done'){v=RW.peek?0:RW.fin;l=RW.peek?'看過提示，不蓋章':'本次 '+RW.fin+' 分'}
+ el.innerHTML=stampRow(v,l);const s=$('#rwst');if(s)s.textContent=RW.step==='sym'?'符號 '+(RW.k+1)+' / '+RW.syms.length:(RW.step==='tone'?'聲調':'完成')}
+const BSAY='<button class="b sm" data-act="rwsay">聽發音</button>';
+function rwApply(){
+ if(!$('#rwpad'))return;clearTimeout(RW.t);
+ rwSlots();rwStp();const m=$('#rwmsg'),a=$('#rwacts');
+ const old=$('#rwpad').querySelector('.rwov');if(old)old.remove();
+ $('#rwcdi').style.transition='none';$('#rwcdi').style.width='0';
+ if(RW.step==='sym'){rwMount();m.innerHTML=RW.syms.length>1?'寫第 <b>'+(RW.k+1)+'</b> 個注音符號':'寫出注音符號';a.innerHTML='<button class="b sm" data-act="rwhint">提示</button>'+BSAY}
+ else{rwSize();try{RW.hw&&RW.hw.cancelQuiz()}catch(e){}$('#rwpad').querySelector('.wr').innerHTML='';$('#rwgd').innerHTML='';
+  if(RW.step==='tone')rwToneUI();else rwResult()}}
+function rwMount(){
+ const w=rwSize(),pad=$('#rwpad');try{RW.hw&&RW.hw.cancelQuiz()}catch(e){}
+ const wr=pad.querySelector('.wr');wr.innerHTML='';$('#rwgd').innerHTML='';const s=RW.syms[RW.k];
+ RW.hw=HanziWriter.create(wr,s,{width:w,height:w,padding:Math.round(w*.07),showCharacter:false,showOutline:false,showHintAfterMisses:3,highlightOnComplete:true,leniency:1.6,drawingWidth:Math.max(8,Math.round(w/30)),
+  strokeColor:cssv('--ink'),outlineColor:cssv('--outline'),highlightColor:cssv('--accent'),drawingColor:cssv('--ink'),hintColor:cssv('--accent'),strokeAnimationSpeed:1.2,delayBetweenStrokes:180,
+  charDataLoader:(c,ok,err)=>{CH[c]?ok(CH[c]):err()}});
+ const u=[];RW.cu=u;
+ RW.hw.quiz({onCorrectStroke:d=>{try{u[d.strokeNum]=d.drawnPath.points.map(p=>[p.x,p.y])}catch(e){}},onComplete:r=>rwSymDone(r.totalMistakes)})}
+function rwScore(sym,usr,mist){const ds=CH[sym].medians.map((m,i)=>{const u=usr[i];if(!u||u.length<2)return null;const a=rs(u,24),b=rs(m,24);let t=0;for(let k=0;k<24;k++)t+=Math.hypot(a[k][0]-b[k][0],a[k][1]-b[k][1]);return t/24});
+ const gs=ds.map(x=>x==null?50:Math.max(0,Math.min(100,100*(100-x)/80)));const avg=gs.reduce((a,b)=>a+b,0)/(gs.length||1);return Math.round(Math.max(0,avg-Math.min(25,mist*4)))}
+function rwSymDone(mist){
+ const s=RW.syms[RW.k],sc=rwScore(s,RW.cu,mist);
+ if(S.rwStrict!==false&&sc<50){RW.re=(RW.re||0)+1;$('#rwmsg').innerHTML='<b>'+s+'</b>　'+sc+' 分<br><span class="bad">要 50 分以上才過，再寫一次</span>';$('#rwacts').innerHTML='';clearTimeout(RW.t);RW.t=setTimeout(rwApply,1300);return}
+ RW.sc.push(sc);RW.us.push(Array.from(RW.cu,u=>u?dsmp(u):null));RW.k++;RW.step=RW.k<RW.syms.length?'sym':'tone';
+ rwSlots();rwStp();$('#rwmsg').innerHTML='<b>'+s+'</b>　'+sc+' 分';$('#rwacts').innerHTML='';
+ clearTimeout(RW.t);RW.t=setTimeout(rwApply,1000)}
+function rwToneUI(){
+ const ov=document.createElement('div');ov.className='rwov';
+ ov.innerHTML=TN.map(t=>'<button class="rwtb" data-act="rwtone" data-v="'+(t[0]||'-')+'"><b>'+t[1]+'</b><small>'+t[2]+(t[0]===''?'（沒有符號）':'')+'</small></button>').join('');
+ $('#rwpad').appendChild(ov);$('#rwmsg').innerHTML='這個字是第幾聲？選出聲調符號';$('#rwacts').innerHTML=BSAY}
+function rwTone(t,b){
+ if(RW.step!=='tone')return;
+ if(t===RW.e[2]){rwFinish();return}
+ RW.tm++;if(b)b.disabled=true;$('#rwmsg').innerHTML='<span class="bad">再想想看，換一個聲調</span>'}
+function rwFinish(){
+ const avg=Math.round(RW.sc.reduce((a,b)=>a+b,0)/RW.sc.length);RW.fin=Math.max(0,avg-Math.min(15,RW.tm*5));RW.step='done';
+ S.rw=S.rw||{};const o=S.rw[RW.c]||{n:0,best:0};o.n++;o.ts=Date.now();if(!RW.peek){o.h=(o.h||[]).concat([{t:Date.now(),s:RW.fin}]).slice(-40);o.best=Math.max(o.best||0,RW.fin);o.last=RW.fin}S.rw[RW.c]=o;save();
+ rwApply()}
+function rwResult(){
+ const ov=document.createElement('div');ov.className='rwov res';
+ ov.innerHTML=RW.syms.map((s,i)=>'<div class="rwcm"><div class="sq">'+rwCmp(s,RW.us[i])+'</div><small>'+s+'　'+RW.sc[i]+'</small></div>').join('');
+ ov.onclick=()=>rwNext();$('#rwpad').appendChild(ov);
+ const n=stampsOf(RW.fin);
+ $('#rwmsg').innerHTML=RW.peek?'看過提示，這次不蓋章':'<b>'+RW.fin+' 分</b>　'+(n?'蓋了 '+n+' 個章':'再練一次，60 分就蓋第一個章')+(RW.tm?'<br><span class="sub">聲調選錯 '+RW.tm+' 次</span>':'');
+ $('#rwacts').innerHTML='<button class="b sm" data-act="rwredo">重寫</button><button class="b sm pri" data-act="rwnext">下一個</button>'+BSAY;
+ const i=$('#rwcdi');i.style.transition='none';i.style.width='100%';void i.offsetWidth;i.style.transition='width 4200ms linear';i.style.width='0';
+ RW.t=setTimeout(rwNext,4200)}
+function rwNext(){clearTimeout(RW.t);const n=RW.list[RW.pos+1];if(n)rwStart(n[0]);else{RW.on=false;renderRW()}}
+function rwHint(){if(RW.step!=='sym')return;RW.peek=true;const g=$('#rwgd');g.innerHTML='';const s=RW.syms[RW.k];
+ HanziWriter.create(g,s,{width:RW.w,height:RW.w,padding:Math.round(RW.w*.07),showCharacter:false,showOutline:true,outlineColor:cssv('--accent'),charDataLoader:(c,ok)=>ok(CH[s])});
+ $('#rwmsg').innerHTML='照著虛線寫。看過提示，這次不蓋章';rwStp()}
+function rwSay(){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(RW.c);u.lang='zh-TW';u.rate=.7;speechSynthesis.speak(u)}catch(e){}}
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v;
@@ -429,6 +549,17 @@ document.addEventListener('click',e=>{
  else if(a==='reset'){$('#rst').innerHTML='<span class="sub">確定要清除？</span><button class="b sm pri" data-act="reset2">確定清除</button><button class="b sm" data-act="cancel">取消</button>'}
  else if(a==='cancel')renderHelp();
  else if(a==='gsync'){if(gOn&&gTok&&Date.now()<gTokExp)push();else login()}
+else if(a==='rwgrp'){RW.grp=v;renderRW()}
+ else if(a==='rwview'){RW.view=v;renderRW()}
+ else if(a==='rwsel'){RW.sel=RW.sel===b.dataset.c?'':b.dataset.c;renderRW()}
+ else if(a==='rwstrict'){S.rwStrict=S.rwStrict===false;save();renderRW()}
+ else if(a==='rwstart')rwStart(b.dataset.c);
+ else if(a==='rwclose'){clearTimeout(RW.t);RW.on=false;renderRW()}
+ else if(a==='rwhint')rwHint();
+ else if(a==='rwsay')rwSay();
+ else if(a==='rwtone')rwTone(v==='-'?'':v,b);
+ else if(a==='rwredo')rwStart(RW.c);
+ else if(a==='rwnext')rwNext();
  else if(a==='reset2'){S=defaults();save();cur=null;Q=[];qi=0;$('#p-practice').dataset.init='';libSel='';renderAll()}
 });
 document.addEventListener('dblclick',e=>e.preventDefault());
