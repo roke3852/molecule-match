@@ -150,7 +150,7 @@ body.noscroll{overflow:hidden}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.37 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.38 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>document.addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});document.addEventListener('selectstart',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
@@ -311,11 +311,13 @@ function mdCellDone(cell,mist){const sv=USR;USR=cell.usr;let G;try{G=gradeRep(mi
  if(MD.cells.every(c=>c.done))mdFinish();else refreshCard()}
 function mdFinish(){CURREC=MD.cells.map(c=>({sc:c.G.sc,u:c.usr.map(u=>u?dsmp(u):null)}));
  done=true;const t=dr.total,avg=roundAvg(CURREC,dr.g),ok=avg>=60&&!peeked;
- dr.rep=t+1;S.last.dr=null;dayAdd('sym');
- if(ok){record(cur,true);S.stage[cur]=2;S.lv=S.lv||{};S.lv[cur]=Math.max(lvOf(cur),stampsOf(avg));sess.ok.push(cur);LR='<b>過關！平均 '+avg+' 分</b>，蓋到第 '+stampsOf(avg)+' 個章'}
- else{record(cur,false);failBlind(cur);sess.ng.push(cur);LR='<b>平均 '+avg+' 分</b>，60 分蓋第一個章，再寫一輪'}
- CN='';save();updateSub();archiveSess();refreshCard()}
-function mdErase(i){if(!mdOn())return;const cell=MD.cells[i];if(!cell)return;try{cell.hw.cancelQuiz()}catch(e){}
+ dr.rep=t+1;S.last.dr=null;const again=!!MD.ever,prev=MD.prevOk;if(!again)dayAdd('sym');if(again){sess.ok=sess.ok.filter(x=>x!==cur);sess.ng=sess.ng.filter(x=>x!==cur)}
+ if(ok){if(!(again&&prev===true))record(cur,true);S.stage[cur]=2;S.lv=S.lv||{};S.lv[cur]=Math.max(lvOf(cur),stampsOf(avg));sess.ok.push(cur);LR='<b>過關！平均 '+avg+' 分</b>，蓋到第 '+stampsOf(avg)+' 個章'}
+ else{if(!(again&&prev===false)){record(cur,false);failBlind(cur)}sess.ng.push(cur);LR='<b>平均 '+avg+' 分</b>，60 分蓋第一個章，再寫一輪'}
+ MD.fin=true;MD.ever=true;MD.prevOk=ok;CN='';save();updateSub();if(again&&S.rec&&S.rec[cur]&&S.rec[cur].length){S.rec[cur][0]={t:Date.now(),avg:roundAvg(CURREC,dr.g),reps:CURREC.map(x=>({sc:x.sc,u:x.u}))};save()}else archiveSess();refreshCard()}
+function mdErase(i){if(!MD||!MD.on||!dr||free)return;if(dr.rep>dr.total&&!MD.fin)return;const cell=MD.cells[i];if(!cell)return;
+ if(MD.fin){MD.fin=false;dr.rep=dr.total;S.last.dr={c:cur,rep:dr.total,total:dr.total,g:dr.g};done=false;LR=null;CN='';save()}
+try{cell.hw.cancelQuiz()}catch(e){}
  const el=cell.el;el.classList.remove('fin');const cw=el.querySelector('.cmpw');if(cw)cw.remove();const wr=el.querySelector('.wr');wr.innerHTML='';wr.style.opacity='1';const g=el.querySelector('.gd');if(g)g.innerHTML='';
  cell.done=false;cell.usr=[];cell.rc={};cell.rej=null;cell.G=null;const c=cell.c;
  cell.hw=HanziWriter.create(wr,cur,{width:c,height:c,padding:Math.round(c*.07),showCharacter:false,showOutline:false,showHintAfterMisses:3,highlightOnComplete:true,leniency:1.6,drawingWidth:Math.max(14,Math.round(c/5.3)),
