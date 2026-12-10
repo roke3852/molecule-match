@@ -150,7 +150,7 @@ body.noscroll{overflow:hidden}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.31 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.32 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>document.addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});document.addEventListener('selectstart',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
@@ -297,13 +297,13 @@ function mdMsg(){const dn=MD.cells.filter(c=>c.done),n=CH[cur].strokes.length,g=
 function mdGuide(cell,n){const g=cell.el.querySelector('.gd');if(!g)return;g.innerHTML='';const d=CH[cur];if(!d||n>=d.strokes.length)return;
  const one={strokes:[d.strokes[n]],medians:[d.medians[n]],radStrokes:[]};
  HanziWriter.create(g,cur,{width:cell.c,height:cell.c,padding:Math.round(cell.c*.07),showCharacter:false,showOutline:true,outlineColor:cssv('--accent'),charDataLoader:(c,ok)=>ok(one)})}
-function mdQuiz(cell,n){const w=cell.hw;cell.rej=null;w.quiz({quizStartStrokeNum:n,onCorrectStroke:d=>{
+function mdQuiz(cell,n){const w=cell.hw;cell.rej=null;w.quiz({quizStartStrokeNum:n,onMistake:d=>{if(d.mistakesOnStroke>=3)mdGuide(cell,d.strokeNum)},onCorrectStroke:d=>{
  const k=d.strokeNum;try{cell.usr[k]=d.drawnPath.points.map(p=>[p.x,p.y])}catch(e){}
  let ss=[];try{ss=sScores(cell.usr)}catch(e){}
- if(S.rwStrict!==false&&(ss[k]||0)<40&&!cell.peeked){cell.rej=k;cell.usr[k]=undefined;
-  setTimeout(()=>{if(!MD||MD.cells[cell.i]!==cell)return;try{w.cancelQuiz()}catch(e){}mdQuiz(cell,k);try{w.highlightStroke(k)}catch(e){}},350);
-  const m=$('#msg');if(m)m.innerHTML='<span class="bad">第 '+(cell.i+1)+' 格第 '+(k+1)+' 筆要 40 分以上，看提示再寫一次</span>';return}
- if(cell.guide)mdGuide(cell,k+1)},
+ if(S.rwStrict!==false&&(ss[k]||0)<30&&!cell.peeked){cell.rej=k;cell.usr[k]=undefined;cell.rc=cell.rc||{};cell.rc[k]=(cell.rc[k]||0)+1;if(cell.rc[k]>=3)mdGuide(cell,k);
+  setTimeout(()=>{if(!MD||MD.cells[cell.i]!==cell)return;try{w.cancelQuiz()}catch(e){}mdQuiz(cell,k);if(cell.rc[k]>=3){try{w.highlightStroke(k)}catch(e){}}},350);
+  const m=$('#msg');if(m)m.innerHTML='<span class="bad">第 '+(cell.i+1)+' 格第 '+(k+1)+' 筆再寫一次（寫錯 3 次出現虛線提示）</span>';return}
+ if(cell.guide)mdGuide(cell,k+1);else{const g=cell.el.querySelector('.gd');if(g)g.innerHTML=''}},
  onComplete:s=>{if(cell.rej!=null)return;mdCellDone(cell,s.totalMistakes)}})}
 function mdCellDone(cell,mist){const sv=USR;USR=cell.usr;let G;try{G=gradeRep(mist)}finally{USR=sv}
  cell.G=G;cell.done=true;cell.el.classList.add('fin');const g=cell.el.querySelector('.gd');if(g)g.innerHTML='';const wr=cell.el.querySelector('.wr');if(wr)wr.style.opacity='.18';
@@ -327,7 +327,7 @@ function mountMD(){const g=$('#mdg');if(!g||!CH[cur])return;
  for(let i=0;i<N;i++){const el=document.createElement('div');el.className='pad mdc';el.style.width=el.style.height=c+'px';
   el.innerHTML=gridSvg()+'<div class="gd"></div><div class="wr"></div><span class="n">'+(i+1)+'</span>';g.appendChild(el);
   const cell={i,el,c,usr:[],guide:i<G0,done:false,rej:null,peeked:false};
-  cell.hw=HanziWriter.create(el.querySelector('.wr'),cur,{width:c,height:c,padding:Math.round(c*.07),showCharacter:false,showOutline:false,showHintAfterMisses:1,highlightOnComplete:true,leniency:1.6,drawingWidth:Math.max(14,Math.round(c/5.3)),
+  cell.hw=HanziWriter.create(el.querySelector('.wr'),cur,{width:c,height:c,padding:Math.round(c*.07),showCharacter:false,showOutline:false,showHintAfterMisses:3,highlightOnComplete:true,leniency:1.6,drawingWidth:Math.max(14,Math.round(c/5.3)),
    strokeColor:cssv('--ink'),outlineColor:cssv('--outline'),highlightColor:cssv('--accent'),drawingColor:cssv('--ink'),hintColor:cssv('--accent'),strokeAnimationSpeed:1.2,delayBetweenStrokes:180,
    charDataLoader:(ch,ok,err)=>{CH[ch]?ok(CH[ch]):err()}});
   MD.cells.push(cell);mdQuiz(cell,0);if(cell.guide)mdGuide(cell,0)}
@@ -358,7 +358,7 @@ function renderPractice(){
  if(!free&&capHit('sym')&&!(dr&&dr.rep>1&&dr.rep<=dr.total||CURREC.length&&!ARCH)){P.innerHTML=doneCardHtml('sym');writer=null;syncFS();return}
  const grp=GROUPS.map(g=>'<button class="b sm'+(S.last.group===g?' on':'')+'" data-act="group" data-v="'+g+'">'+g+'</button>').join('');
  const modes=[['drill','練習本'],['auto','自動'],['guide','虛線'],['trace','描一描'],['recall','自己寫']].map(x=>'<button class="b sm'+(S.last.mode===x[0]?' on':'')+'" data-act="mode" data-v="'+x[0]+'">'+x[1]+'</button>').join('');
- let html='<div class="row">'+grp+'<button class="b sm'+(S.rwStrict!==false?' on':'')+'" data-act="strict">每筆 40 分才過：'+(S.rwStrict!==false?'開':'關')+'</button></div>';
+ let html='<div class="row">'+grp+'<button class="b sm'+(S.rwStrict!==false?' on':'')+'" data-act="strict">每筆 30 分才過：'+(S.rwStrict!==false?'開':'關')+'</button></div>';
  if(!cur){
   const ok=sess.ok.length,ng=sess.ng.length;
   html+='<div class="card" style="margin-top:14px"><h2>'+(ok+ng?'這一輪完成了':'目前沒有到期的字')+'</h2>'
@@ -384,7 +384,7 @@ function mountWriter(){
  if(writer){try{writer.cancelQuiz()}catch(e){}}
  const wr=pad.querySelector('.wr');wr.innerHTML='';$('#gd').innerHTML='';
  writer=HanziWriter.create(wr,cur,{width:w,height:w,padding:Math.round(w*.07),showCharacter:false,showOutline:stage===1,
-  showHintAfterMisses:1,highlightOnComplete:true,leniency:1.6,drawingWidth:Math.max(36,Math.round(w/5.3)),
+  showHintAfterMisses:3,highlightOnComplete:true,leniency:1.6,drawingWidth:Math.max(36,Math.round(w/5.3)),
   strokeColor:cssv('--ink'),outlineColor:cssv('--outline'),highlightColor:cssv('--accent'),drawingColor:cssv('--ink'),hintColor:cssv('--accent'),
   strokeAnimationSpeed:1.2,delayBetweenStrokes:180,
   charDataLoader:(c,ok,err)=>{CH[c]?ok(CH[c]):err()}});
@@ -393,15 +393,15 @@ function showGuide(n){
  const g=$('#gd');if(!g)return;g.innerHTML='';const d=CH[cur];if(!d||n>=d.strokes.length)return;
  const one={strokes:[d.strokes[n]],medians:[d.medians[n]],radStrokes:[]};
  HanziWriter.create(g,cur,{width:PW,height:PW,padding:Math.round(PW*.07),showCharacter:false,showOutline:true,outlineColor:cssv('--accent'),charDataLoader:(c,ok)=>ok(one)})}
-let REJ=null;
-function startQuiz(){USR=[];LIVE=[];quizFrom(0)}
-function quizFrom(n){const w=writer;REJ=null;w.quiz({quizStartStrokeNum:n,onCorrectStroke:d=>{
+let REJ=null,REJC={};
+function startQuiz(){USR=[];LIVE=[];REJC={};quizFrom(0)}
+function quizFrom(n){const w=writer;REJ=null;w.quiz({quizStartStrokeNum:n,onMistake:d=>{if(d.mistakesOnStroke>=3)showGuide(d.strokeNum)},onCorrectStroke:d=>{
  const k=d.strokeNum;try{USR[k]=d.drawnPath.points.map(p=>[p.x,p.y])}catch(e){}
  let ss=[];try{ss=sScores(USR)}catch(e){}
- if(S.rwStrict!==false&&(ss[k]||0)<40&&!done&&!peeked){REJ=k;USR[k]=undefined;LIVE[k]=undefined;
-  setTimeout(()=>{if(writer!==w)return;try{w.cancelQuiz()}catch(e){}quizFrom(k);try{w.highlightStroke(k)}catch(e){}},350);
-  const m=$('#msg');if(m)m.innerHTML='<span class="bad">第 '+(k+1)+' 筆要 40 分以上，看提示再寫一次</span>';return}
- try{LIVE[k]=Math.max(0,(ss[k]||0)-4*d.mistakesOnStroke);if(!done)refreshCard()}catch(e){}if(stage===0)showGuide(k+1)},
+ if(S.rwStrict!==false&&(ss[k]||0)<30&&!done&&!peeked){REJ=k;USR[k]=undefined;LIVE[k]=undefined;REJC[k]=(REJC[k]||0)+1;if(REJC[k]>=3)showGuide(k);
+  setTimeout(()=>{if(writer!==w)return;try{w.cancelQuiz()}catch(e){}quizFrom(k);if(REJC[k]>=3){try{w.highlightStroke(k)}catch(e){}}},350);
+  const m=$('#msg');if(m)m.innerHTML='<span class="bad">第 '+(k+1)+' 筆再寫一次（寫錯 3 次出現虛線提示）</span>';return}
+ try{LIVE[k]=Math.max(0,(ss[k]||0)-4*d.mistakesOnStroke);if(!done)refreshCard()}catch(e){}if(stage===0)showGuide(k+1);else{const g=$('#gd');if(g)g.innerHTML=''}},
  onComplete:s=>{if(REJ!=null)return;finish(s.totalMistakes)}})}
 function advance(c){const sc=S.sc[c]||(S.sc[c]=[0,0]);const cs=S.stage[c]||0;if(cs>=2)return{};sc[cs]++;if(sc[cs]>=1){S.stage[c]=cs+1;return{up:cs+1}}return{left:2-sc[cs]}}
 function failBlind(c){if((S.stage[c]||0)>=2){S.stage[c]=1;S.sc[c]=[0,0]}}
@@ -591,16 +591,18 @@ function rwApply(){
  $('#rwacts').innerHTML='<button class="b sm" data-act="rwhint">提示</button><button class="b sm" data-act="rwtone" data-v="-">一聲</button>'+BSAY}
 function rwMountCell(cell,i,c){
  const wr=cell.querySelector('.wr'),w=c-4,u=[];
- const hw=HanziWriter.create(wr,RW.syms[i],{width:w,height:w,padding:Math.round(w*.07),showCharacter:false,showOutline:false,showHintAfterMisses:1,highlightOnComplete:true,leniency:1.6,drawingWidth:Math.max(27,Math.round(w/4)),
+ const hw=HanziWriter.create(wr,RW.syms[i],{width:w,height:w,padding:Math.round(w*.07),showCharacter:false,showOutline:false,showHintAfterMisses:3,highlightOnComplete:true,leniency:1.6,drawingWidth:Math.max(27,Math.round(w/4)),
   strokeColor:cssv('--ink'),outlineColor:cssv('--outline'),highlightColor:cssv('--accent'),drawingColor:cssv('--ink'),hintColor:cssv('--accent'),strokeAnimationSpeed:1.2,delayBetweenStrokes:180,
   charDataLoader:(ch,ok,err)=>{CH[ch]?ok(CH[ch]):err()}});
  RW.hws[i]=hw;rwQuiz(hw,i,u,0)}
 function rwStroke(sym,pts,k){if(!pts||pts.length<2)return 100;const a=rs(pts,24),b=rs(CH[sym].medians[k],24);let t=0;for(let j=0;j<24;j++)t+=Math.hypot(a[j][0]-b[j][0],a[j][1]-b[j][1]);return Math.round(Math.max(0,Math.min(100,100*(100-t/24)/80)))}
-function rwQuiz(hw,i,u,n){let rej=false;hw.quiz({quizStartStrokeNum:n,onCorrectStroke:d=>{
+function rwGuide(i,k){const el=document.querySelector('.rwcell[data-i="'+i+'"]');if(!el)return;let g=el.querySelector('.gd');if(!g){g=document.createElement('div');g.className='gd';el.appendChild(g)}g.innerHTML='';const d=CH[RW.syms[i]];if(k==null||!d||k>=d.strokes.length)return;const w=el.clientWidth-4;const one={strokes:[d.strokes[k]],medians:[d.medians[k]],radStrokes:[]};
+ HanziWriter.create(g,RW.syms[i],{width:w,height:w,padding:Math.round(w*.07),showCharacter:false,showOutline:true,outlineColor:cssv('--accent'),charDataLoader:(c,ok)=>ok(one)})}
+function rwQuiz(hw,i,u,n){let rej=false;hw.quiz({quizStartStrokeNum:n,onMistake:d=>{if(d.mistakesOnStroke>=3)rwGuide(i,d.strokeNum)},onCorrectStroke:d=>{
  const k=d.strokeNum;try{u[k]=d.drawnPath.points.map(p=>[p.x,p.y])}catch(e){}
- if(S.rwStrict!==false&&rwStroke(RW.syms[i],u[k],k)<40){rej=true;u[k]=undefined;
-  setTimeout(()=>{if(RW.hws[i]!==hw||RW.step!=='write')return;try{hw.cancelQuiz()}catch(e){}rwQuiz(hw,i,u,k);try{hw.highlightStroke(k)}catch(e){}},350);
-  rwMsg('<span class="bad">'+RW.syms[i]+' 第 '+(k+1)+' 筆要 40 分以上，看提示再寫一次</span>')}},
+ if(S.rwStrict!==false&&rwStroke(RW.syms[i],u[k],k)<30){rej=true;u[k]=undefined;u.rc=u.rc||{};u.rc[k]=(u.rc[k]||0)+1;if(u.rc[k]>=3)rwGuide(i,k);
+  setTimeout(()=>{if(RW.hws[i]!==hw||RW.step!=='write')return;try{hw.cancelQuiz()}catch(e){}rwQuiz(hw,i,u,k);if(u.rc[k]>=3){try{hw.highlightStroke(k)}catch(e){}}},350);
+  rwMsg('<span class="bad">'+RW.syms[i]+' 第 '+(k+1)+' 筆再寫一次（寫錯 3 次出現虛線提示）</span>')}else rwGuide(i,null)},
  onComplete:r=>{if(rej)return;rwSymDone(i,u,r.totalMistakes)}})}
 function rwSymDone(i,u,mist){
  const s=RW.syms[i],sc=rwScore(s,u,mist);RW.sc[i]=sc;RW.us[i]=Array.from(u,q=>q?dsmp(q):null);RW.ms[i]=mist;
