@@ -56,6 +56,7 @@ h2{margin:0 0 8px;font-size:17px;text-wrap:balance}
 .stg{display:flex;justify-content:center;gap:6px;font-size:13px;color:var(--mute)}
 .stg span{padding:2px 10px;border:1.5px solid var(--line);border-radius:999px}
 .stg span.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+.cmpw{position:absolute;inset:7%;cursor:pointer}.cmpw svg{width:100%;height:100%;display:block}.hist{display:flex;gap:6px;justify-content:center;margin-top:6px;flex-wrap:wrap}.hist span{border:1px solid var(--line);border-radius:6px;background:var(--sf);line-height:0}
 .msg{min-height:50px;text-align:center;font-size:15px}
 .msg b{color:var(--accent)}
 .msg .bad{color:var(--bad);font-weight:600}
@@ -112,7 +113,7 @@ body.noscroll{overflow:hidden}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.4 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.5 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>
@@ -195,7 +196,7 @@ function gridSvg(){return '<svg class="g" viewBox="0 0 100 100" preserveAspectRa
 /* ---------- practice ---------- */
 let fsOpen=true;
 function syncFS(){document.body.classList.toggle('noscroll',S.last.tab==='practice'&&!!document.querySelector('#p-practice .fs'))}
-let Q=[],qi=0,cur=null,free=false,forceStage=1,writer=null,done=false,peeked=false,recorded=false,sess={ok:[],ng:[]},tipOn=false,stage=2,LR=null,PW=300,dr=null,autoT=null;
+let USR=[],HIST=[],CN='',Q=[],qi=0,cur=null,free=false,forceStage=1,writer=null,done=false,peeked=false,recorded=false,sess={ok:[],ng:[]},tipOn=false,stage=2,LR=null,PW=300,dr=null,autoT=null;
 const STAGES=['跟著虛線','描一描','自己寫'];
 function stageFor(c){if(free)return forceStage;const m=S.last.mode;if(m==='drill')return drStage();if(m==='guide')return 0;if(m==='trace')return 1;if(m==='recall')return 2;return Math.min(2,S.stage[c]||0)}
 function mkDrill(c){const R=cfg().reps,d=S.last.dr;
@@ -206,17 +207,28 @@ function drStage(){if(!dr)return 1;if(dr.rep>=dr.total)return 2;if(dr.rep<=dr.g)
 function repInner(){let s='<div class="rb">';for(let i=1;i<=dr.total;i++)s+='<i class="'+(i<dr.rep?'d':(i===dr.rep?'c':''))+(i===dr.total?' last':'')+'"></i>';
  return s+'</div><div>'+(dr.rep>dr.total?'全部完成':'第 '+dr.rep+' 次，共 '+dr.total+' 次'+(dr.rep===dr.total?'：最後一關，完全空白':''))+'</div>'}
 function repBoxes(){return '<div class="reps" id="reps">'+repInner()+'</div>'}
-function nextRep(){clearTimeout(autoT);if(!dr||!cur)return;done=false;peeked=false;LR=null;stage=drStage();renderPractice()}
+function nextRep(){clearTimeout(autoT);CN='';if(!dr||!cur)return;done=false;peeked=false;LR=null;stage=drStage();renderPractice()}
+function rs(p,n){const L=[0];for(let i=1;i<p.length;i++)L.push(L[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));const T=L[L.length-1]||1,o=[];let j=1;for(let k=0;k<n;k++){const t=T*k/(n-1);while(j<p.length-1&&L[j]<t)j++;const a=p[j-1],b=p[j],sg=(L[j]-L[j-1])||1,u=Math.min(1,Math.max(0,(t-L[j-1])/sg));o.push([a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u])}return o}
+function gradeRep(mist){const ds=CH[cur].medians.map((m,i)=>{const u=USR[i];if(!u||u.length<2)return null;const a=rs(u,24),b=rs(m,24);let t=0;for(let k=0;k<24;k++)t+=Math.hypot(a[k][0]-b[k][0],a[k][1]-b[k][1]);return t/24});
+ const gs=ds.map(x=>x==null?.5:(x<35?1:x<65?.65:.35));const avg=gs.reduce((a,b)=>a+b,0)/(gs.length||1);let w=0;ds.forEach((x,i)=>{if((x||0)>(ds[w]||0))w=i});
+ return{ds,avg,w,sc:Math.min(scoreOf(mist),avg>=.85?3:avg>=.6?2:1)}}
+function cmpSvg(small,w){const d=CH[cur];let s='<svg viewBox="0 0 1024 1024" '+(small?'width="46" height="46"':'class="cmp"')+'><g transform="translate(0,900) scale(1,-1)">';
+ d.strokes.forEach((p,i)=>{s+='<path d="'+p+'" fill="none" stroke="var(--accent)" stroke-width="'+(small?14:(i===w?4:2))+'"'+(small?'':' stroke-dasharray="7 5" vector-effect="non-scaling-stroke"')+'/>'});
+ USR.forEach(u=>{if(u)s+='<polyline fill="none" stroke="var(--bad)" stroke-width="'+(small?24:4)+'" stroke-linecap="round" stroke-linejoin="round"'+(small?'':' vector-effect="non-scaling-stroke"')+' points="'+u.map(p=>p[0]+','+p[1]).join(' ')+'"/>'});return s+'</g></svg>'}
+function pushCmp(G){const pad=$('#pad');if(!pad||!CH[cur])return;const wr=pad.querySelector('.wr');if(wr)wr.style.opacity='.18';const dv=document.createElement('div');dv.className='cmpw';dv.innerHTML=cmpSvg(0,G.avg<.85?G.w:-1);dv.onclick=()=>{if(autoT)nextRep()};pad.appendChild(dv);
+ HIST.push('<span>'+cmpSvg(1,-1)+'</span>');
+ CN='<div class="sub" style="margin-top:4px">紅線是你寫的，虛線是標準寫法。'+(G.avg<.85?'第 '+(G.w+1)+' 筆差最多，下次注意位置和方向。':'寫得很貼近！')+' 點一下進下一次</div>'}
+function histRow(){return HIST.length?'<div class="hist">'+HIST.join('')+'</div>':''}
 function scoreOf(mist){const n=CH[cur].strokes.length;return mist===0?3:(mist<=Math.max(1,Math.ceil(n/3))?2:1)}
 function starRow(n){let s='<span class="lv" style="vertical-align:middle">';for(let i=1;i<=3;i++)s+='<svg class="st'+(n>=i?' f':'')+'" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"/></svg>';return s+'</span>'}
 function drillFinish(mist){
- done=true;const clean=mist<=2,r=dr.rep,t=dr.total,sc=scoreOf(mist);let html='';
+ done=true;const clean=mist<=2,r=dr.rep,t=dr.total,G=gradeRep(mist),sc=G.sc;let html='';pushCmp(G);
  if(r<t){html='<b>好棒！</b>第 '+r+' 次 '+starRow(sc)+' '+(r===t-1?'下一次是最後一關：完全空白！':'還有 '+(t-r)+' 次。');
-  dr.rep=r+1;S.last.dr={c:cur,rep:dr.rep,total:t,g:dr.g};save();LR=html;refreshCard();autoT=setTimeout(nextRep,1400);return}
+  dr.rep=r+1;S.last.dr={c:cur,rep:dr.rep,total:t,g:dr.g};save();LR=html;refreshCard();autoT=setTimeout(nextRep,3800);return}
  const ok=clean&&!peeked;
  if(ok){record(cur,true);S.stage[cur]=2;S.acc=S.acc||{};S.acc[cur]=sc;sess.ok.push(cur);S.last.dr=null;dr.rep=t+1;save();updateSub();LR='<b>太棒了！</b>空白也寫對了，這個字練會了！ '+starRow(sc)}
  else{record(cur,false);failBlind(cur);dr.total=t+2;dr.rep=r+1;S.last.dr={c:cur,rep:dr.rep,total:dr.total,g:dr.g};save();updateSub();
-  LR='差一點點！再多練 2 次，我們再挑戰一次空白。';refreshCard();autoT=setTimeout(nextRep,1600);return}
+  LR='差一點點！再多練 2 次，我們再挑戰一次空白。';refreshCard();autoT=setTimeout(nextRep,3800);return}
  refreshCard()}
 function groupItems(){return META.filter(m=>S.last.group==='全部'||m.g===S.last.group)}
 function buildQueue(){
@@ -228,7 +240,7 @@ function startSession(keepLast){
  Q=buildQueue();qi=0;free=false;sess={ok:[],ng:[]};
  if(keepLast&&S.last.c){const i=Q.indexOf(S.last.c);if(i>0){Q.splice(i,1);Q.unshift(S.last.c)}}
  setCur(Q[0]||null)}
-function setCur(c){cur=c;done=false;peeked=false;recorded=false;tipOn=false;LR=null;clearTimeout(autoT);dr=(c&&S.last.mode==='drill'&&!free)?mkDrill(c):null;stage=c?stageFor(c):2;if(c){S.last.c=c;save()}}
+function setCur(c){cur=c;HIST=[];CN='';done=false;peeked=false;recorded=false;tipOn=false;LR=null;clearTimeout(autoT);dr=(c&&S.last.mode==='drill'&&!free)?mkDrill(c):null;stage=c?stageFor(c):2;if(c){S.last.c=c;save()}}
 function renderPractice(){
  const P=$('#p-practice');if(!CH)return;
  if(!cur&&!free&&!Q.length&&qi===0&&!P.dataset.init){P.dataset.init=1;startSession(true)}
@@ -266,7 +278,7 @@ function showGuide(n){
  const g=$('#gd');if(!g)return;g.innerHTML='';const d=CH[cur];if(!d||n>=d.strokes.length)return;
  const one={strokes:[d.strokes[n]],medians:[d.medians[n]],radStrokes:[]};
  HanziWriter.create(g,cur,{width:PW,height:PW,padding:Math.round(PW*.07),showCharacter:false,showOutline:true,outlineColor:cssv('--accent'),charDataLoader:(c,ok)=>ok(one)})}
-function startQuiz(){writer.quiz({onCorrectStroke:d=>{if(stage===0)showGuide(d.strokeNum+1)},onComplete:s=>finish(s.totalMistakes)})}
+function startQuiz(){USR=[];writer.quiz({onCorrectStroke:d=>{try{USR[d.strokeNum]=d.drawnPath.points.map(p=>[p.x,p.y])}catch(e){}if(stage===0)showGuide(d.strokeNum+1)},onComplete:s=>finish(s.totalMistakes)})}
 function advance(c){const sc=S.sc[c]||(S.sc[c]=[0,0]);const cs=S.stage[c]||0;if(cs>=2)return{};sc[cs]++;if(sc[cs]>=1){S.stage[c]=cs+1;return{up:cs+1}}return{left:2-sc[cs]}}
 function failBlind(c){if((S.stage[c]||0)>=2){S.stage[c]=1;S.sc[c]=[0,0]}}
 function finish(mist){
@@ -289,10 +301,10 @@ function refreshCard(){
  const parts=m.p.split('＿');const filled=done||peeked||stage<2;
  $('#phr').innerHTML=esc(parts[0])+'<span class="slot'+(filled?' fill':'')+'">'+(filled?m.c:'')+'</span>'+esc(parts[1]||'');
  const n=CH[cur].strokes.length;let msg='';
- if(done)msg=LR||'';
+ if(done)msg=(LR||'')+CN;
  else if(peeked)msg='看過了！按「重寫」再自己寫一次。';
  else msg='<span class="sub">'+(stage===0?'照著虛線，一筆一筆寫，共 '+n+' 畫':stage===1?'照著淡淡的字描，共 '+n+' 畫':'聽一聽、想一想，把缺的字寫出來，共 '+n+' 畫')+'</span>';
- $('#msg').innerHTML=msg;
+ $('#msg').innerHTML=msg+histRow();
  const tip=$('#tip');tip.classList.toggle('hidden',!tipOn);tip.textContent='共 '+n+' 畫。'+(m.t||'');
  let a='<button class="b sm" data-act="say">聽詞語</button>';
  if(!done)a+='<button class="b sm" data-act="tip">提示</button><button class="b sm" data-act="peek">'+'看怎麼寫'+'</button><button class="b sm" data-act="redo">重寫</button>';
@@ -356,7 +368,7 @@ function renderRec(){
 /* ---------- help ---------- */
 function renderHelp(){
  const c=cfg(),btn=(k,n,u)=>'<button class="b sm'+(c[k]===n?' on':'')+'" data-act="cfg" data-k="'+k+'" data-v="'+n+'">'+n+' '+u+'</button>';
- $('#p-help').innerHTML='<div class="card"><h2>練習本怎麼玩</h2><ul><li>每個字要寫好幾次：每個字寫 5 次：前 2 次有虛線帶著寫，後面不再描，自己寫上去，每寫完一次就蓋一格章。</li><li>最後一次是「完全空白」：只聽注音和詞語，自己把字寫出來。</li><li>空白寫對，這個字就練會了，拿到 3 顆星；寫不好會再多練 2 次，再挑戰一次。</li><li>練會的字隔幾天會再出現，只要暖身一次再考一次空白。</li><li>每次寫完會依筆畫準不準給 1～3 顆星，空白那一次的星數就是這個字的星星。點「聽詞語」可以聽到詞語的念法。</li></ul></div>'
+ $('#p-help').innerHTML='<div class="card"><h2>練習本怎麼玩</h2><ul><li>每個字要寫好幾次：每個字寫 5 次：前 2 次有虛線帶著寫，後面不再描，自己寫上去，每寫完一次就蓋一格章。</li><li>最後一次是「完全空白」：只聽注音和詞語，自己把字寫出來。</li><li>空白寫對，這個字就練會了，拿到 3 顆星；寫不好會再多練 2 次，再挑戰一次。</li><li>練會的字隔幾天會再出現，只要暖身一次再考一次空白。</li><li>每次寫完會比對你的筆跡和標準寫法（紅線是你寫的，虛線是標準），歪得多星星就少，並保留每次的筆跡給你比較，依準確度給 1～3 顆星，空白那一次的星數就是這個字的星星。點「聽詞語」可以聽到詞語的念法。</li></ul></div>'
  +'<div class="card" style="margin-top:14px"><h2>給家長：練習設定</h2><p class="sub">每個字練幾次（從下一個字開始生效）</p><div class="row" style="margin-bottom:12px">'+[5,10,15,20].map(n=>btn('reps',n,'次')).join('')+'</div><p class="sub">每一輪練幾個字</p><div class="row">'+[2,3,5,8].map(n=>btn('per',n,'字')).join('')+'</div></div>'
  +'<div class="card" style="margin-top:14px"><h2>關於字庫</h2><p>共 '+META.length+' 個小一常見的基本字，分數字、自然動物、家與學校、動作四類。用手指或電容筆在格內書寫，系統會逐筆檢查筆順與筆畫，小朋友只會看到鼓勵的話。上方可以改成只練單一關卡（虛線、描一描、自己寫）。</p><p class="sub">筆順資料來自開源字庫，少數字的筆順可能和教育部標準稍有差異。「聽詞語」使用裝置的語音，部分裝置可能沒有中文語音。</p></div>'
  +'<div class="card" style="margin-top:14px"><h2>資料</h2><p class="sub" id="cl2">進度先存在這台裝置。連上 Google 後會自動同步到 Google 雲端硬碟，換手機或平板登入同一帳號即可接續。</p><div class="row" style="margin-bottom:8px"><button class="b sm pri" data-act="gsync" id="gBtn">連上 Google 雲端存檔</button></div><div class="row" id="rst"><button class="b sm" data-act="reset">清除全部進度</button></div></div>'}
