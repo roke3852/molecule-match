@@ -112,7 +112,7 @@ body.noscroll{overflow:hidden}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.0 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.2 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>
@@ -126,7 +126,7 @@ const rnd=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
 let CH=null;
 function defaults(){return{v:2,ts:0,box:{},due:{},stat:{},days:{},stage:{},sc:{},last:{tab:'practice',c:'',mode:'drill',group:'大寫'},theme:'auto'}}
 let S=defaults();
-function cfg(){return Object.assign({reps:10,per:3},S.cfg||{})}
+function cfg(){return Object.assign({reps:5,per:3},S.cfg||{})}
 function mergeS(o){const d=defaults();const r=Object.assign(d,o||{});r.last=Object.assign(d.last,(o&&o.last)||{});if(!o||!o.v||o.v<2){r.last.mode='auto';r.v=2}return r}
 function loadLocal(){try{const t=localStorage.getItem('lianzi-en-v1');if(t)S=mergeS(JSON.parse(t))}catch(e){}}
 const GCLIENT='267421312122-l2ggo7t35tqpf8ej5osqttt08ke30lr1.apps.googleusercontent.com',GFILE='handwriting-en.json',GAPI='https://www.googleapis.com';
@@ -201,20 +201,22 @@ function stageFor(c){if(free)return forceStage;const m=S.last.mode;if(m==='drill
 function mkDrill(c){const R=cfg().reps,d=S.last.dr;
  if(d&&d.c===c&&d.rep<=d.total)return{rep:d.rep,total:d.total,g:d.g};
  if((S.stage[c]||0)>=2&&lvl(c)>=1)return{rep:1,total:2,g:0};
- return{rep:1,total:R,g:Math.ceil(R*.4)}}
-function drStage(){if(!dr)return 1;if(dr.rep>=dr.total)return 2;if(dr.rep<=dr.g)return 0;return 1}
+ return{rep:1,total:R,g:2}}
+function drStage(){if(!dr)return 1;if(dr.rep>=dr.total)return 2;if(dr.rep<=dr.g)return 0;return 2}
 function repInner(){let s='<div class="rb">';for(let i=1;i<=dr.total;i++)s+='<i class="'+(i<dr.rep?'d':(i===dr.rep?'c':''))+(i===dr.total?' last':'')+'"></i>';
  return s+'</div><div>'+(dr.rep>dr.total?'全部完成':'第 '+dr.rep+' 次，共 '+dr.total+' 次'+(dr.rep===dr.total?'：最後一關，完全空白':''))+'</div>'}
 function repBoxes(){return '<div class="reps" id="reps">'+repInner()+'</div>'}
 function nextRep(){clearTimeout(autoT);if(!dr||!cur)return;done=false;peeked=false;LR=null;stage=drStage();renderPractice()}
+function scoreOf(mist){const n=CH[cur].strokes.length;return mist===0?3:(mist<=Math.max(1,Math.ceil(n/3))?2:1)}
+function starRow(n){let s='<span class="lv" style="vertical-align:middle">';for(let i=1;i<=3;i++)s+='<svg class="st'+(n>=i?' f':'')+'" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"/></svg>';return s+'</span>'}
 function drillFinish(mist){
- done=true;const clean=mist<=2,r=dr.rep,t=dr.total;let html='';
- if(r<t){html='<b>好棒！</b>第 '+r+' 次寫好了。'+(r===t-1?'下一次是最後一關：完全空白！':'還有 '+(t-r)+' 次。');
+ done=true;const clean=mist<=2,r=dr.rep,t=dr.total,sc=scoreOf(mist);let html='';
+ if(r<t){html='<b>好棒！</b>第 '+r+' 次 '+starRow(sc)+' '+(r===t-1?'下一次是最後一關：完全空白！':'還有 '+(t-r)+' 次。');
   dr.rep=r+1;S.last.dr={c:cur,rep:dr.rep,total:t,g:dr.g};save();LR=html;refreshCard();autoT=setTimeout(nextRep,1400);return}
  const ok=clean&&!peeked;
- if(ok){record(cur,true);S.stage[cur]=2;sess.ok.push(cur);S.last.dr=null;dr.rep=t+1;save();updateSub();LR='<b>太棒了！</b>空白也寫對了，這個字練會了！'}
- else{record(cur,false);failBlind(cur);dr.total=t+3;dr.rep=r+1;S.last.dr={c:cur,rep:dr.rep,total:dr.total,g:dr.g};save();updateSub();
-  LR='差一點點！再多練 3 次，我們再挑戰一次空白。';refreshCard();autoT=setTimeout(nextRep,1600);return}
+ if(ok){record(cur,true);S.stage[cur]=2;S.acc=S.acc||{};S.acc[cur]=sc;sess.ok.push(cur);S.last.dr=null;dr.rep=t+1;save();updateSub();LR='<b>太棒了！</b>空白也寫對了，這個字練會了！ '+starRow(sc)}
+ else{record(cur,false);failBlind(cur);dr.total=t+2;dr.rep=r+1;S.last.dr={c:cur,rep:dr.rep,total:dr.total,g:dr.g};save();updateSub();
+  LR='差一點點！再多練 2 次，我們再挑戰一次空白。';refreshCard();autoT=setTimeout(nextRep,1600);return}
  refreshCard()}
 function groupItems(){return META.filter(m=>S.last.group==='全部'||m.g===S.last.group)}
 function buildQueue(){
@@ -304,7 +306,7 @@ function say(){try{const m=BYC[cur];if(!m||!window.speechSynthesis)return;speech
 function redo(){if(!cur)return;done=false;peeked=false;LR=null;mountWriter();refreshCard()}
 function peek(){
  if(!writer)return;writer.cancelQuiz();
- if(dr&&!free&&stage===2){peeked=true;refreshCard();writer.showOutline();writer.animateCharacter({onComplete:()=>{if(!dr)return;record(cur,false);failBlind(cur);dr.total+=3;dr.rep+=1;S.last.dr={c:cur,rep:dr.rep,total:dr.total,g:dr.g};save();updateSub();done=true;LR='看過了！再多練 3 次，我們再挑戰一次空白。';refreshCard();autoT=setTimeout(nextRep,1800)}});return}
+ if(dr&&!free&&stage===2){peeked=true;refreshCard();writer.showOutline();writer.animateCharacter({onComplete:()=>{if(!dr)return;record(cur,false);failBlind(cur);dr.total+=2;dr.rep+=1;S.last.dr={c:cur,rep:dr.rep,total:dr.total,g:dr.g};save();updateSub();done=true;LR='看過了！再多練 2 次，我們再挑戰一次空白。';refreshCard();autoT=setTimeout(nextRep,1800)}});return}
  if(stage===2){peeked=true;if(!recorded){recorded=true;record(cur,false);sess.ng.push(cur);failBlind(cur);save();updateSub()}
   refreshCard();writer.showOutline();writer.animateCharacter()}
  else{$('#gd').innerHTML='';writer.animateCharacter({onComplete:()=>{if(cur&&!done)redo()}})}}
@@ -314,7 +316,7 @@ function nextCard(){
 function openFree(c,st){fsOpen=true;free=true;forceStage=st;setCur(c);showTab('practice')}
 /* ---------- library ---------- */
 let libSel='',libW=null;
-function starsOf(c){return Math.min(3,(S.stage[c]||0)+(lvl(c)>=1?1:0))}
+function starsOf(c){if((S.stage[c]||0)>=2&&lvl(c)>=1)return (S.acc&&S.acc[c])||3;return Math.min(2,(S.stage[c]||0)+(lvl(c)>=1?1:0))}
 function lvBar(c){let s='<span class="lv">';const n=starsOf(c);for(let i=1;i<=3;i++)s+='<svg class="st'+(n>=i?' f':'')+'" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z"/></svg>';return s+'</span>'}
 function renderLib(){
  const P=$('#p-lib');if(!CH)return;
@@ -354,7 +356,7 @@ function renderRec(){
 /* ---------- help ---------- */
 function renderHelp(){
  const c=cfg(),btn=(k,n,u)=>'<button class="b sm'+(c[k]===n?' on':'')+'" data-act="cfg" data-k="'+k+'" data-v="'+n+'">'+n+' '+u+'</button>';
- $('#p-help').innerHTML='<div class="card"><h2>練習本怎麼玩</h2><ul><li>每個字要寫好幾次：前面幾次有虛線，中間幾次描一描，每寫完一次就蓋一格章。</li><li>最後一次是「完全空白」：只看圖示提示和單字，自己把字母或單字寫出來。</li><li>空白寫對，這個字就練會了，拿到 3 顆星；寫不好會再多練 3 次，再挑戰一次。</li><li>練會的字隔幾天會再出現，只要暖身一次再考一次空白。</li><li>點「聽發音」可以聽到英文怎麼念。字母寫在四條線之間：粗線是底線，大寫頂到最上面的線，小寫頂到第二條線。</li></ul></div>'
+ $('#p-help').innerHTML='<div class="card"><h2>練習本怎麼玩</h2><ul><li>每個字要寫好幾次：每個字寫 5 次：前 2 次有虛線帶著寫，後面不再描，自己寫上去，每寫完一次就蓋一格章。</li><li>最後一次是「完全空白」：只看圖示提示和單字，自己把字母或單字寫出來。</li><li>空白寫對，這個字就練會了，拿到 3 顆星；寫不好會再多練 2 次，再挑戰一次。</li><li>練會的字隔幾天會再出現，只要暖身一次再考一次空白。</li><li>每次寫完會依筆畫準不準給 1～3 顆星，空白那一次的星數就是這個字的星星。點「聽發音」可以聽到英文怎麼念。字母寫在四條線之間：粗線是底線，大寫頂到最上面的線，小寫頂到第二條線。</li></ul></div>'
  +'<div class="card" style="margin-top:14px"><h2>給家長：練習設定</h2><p class="sub">每個字練幾次（從下一個字開始生效）</p><div class="row" style="margin-bottom:12px">'+[5,10,15,20].map(n=>btn('reps',n,'次')).join('')+'</div><p class="sub">每一輪練幾個字</p><div class="row">'+[2,3,5,8].map(n=>btn('per',n,'字')).join('')+'</div></div>'
  +'<div class="card" style="margin-top:14px"><h2>關於字庫</h2><p>共 '+META.length+' 個小一常見的基本字，分數字、自然動物、家與學校、動作四類。用手指或電容筆在格內書寫，系統會逐筆檢查筆順與筆畫，小朋友只會看到鼓勵的話。上方可以改成只練單一關卡（虛線、描一描、自己寫）。</p><p class="sub">筆順資料來自開源字庫，少數字的筆順可能和教育部標準稍有差異。「聽詞語」使用裝置的語音，部分裝置可能沒有中文語音。</p></div>'
  +'<div class="card" style="margin-top:14px"><h2>資料</h2><p class="sub" id="cl2">進度先存在這台裝置。連上 Google 後會自動同步到 Google 雲端硬碟，換手機或平板登入同一帳號即可接續。</p><div class="row" style="margin-bottom:8px"><button class="b sm pri" data-act="gsync" id="gBtn">連上 Google 雲端存檔</button></div><div class="row" id="rst"><button class="b sm" data-act="reset">清除全部進度</button></div></div>'}
