@@ -95,7 +95,7 @@ body.noscroll{overflow:hidden}
 .fsbar{display:flex;justify-content:space-between;align-items:center}
 .fsc{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:10px;position:relative;overflow:hidden}.fsc .toprow{display:flex;justify-content:space-between;align-items:center;height:44px}.fsc .toprow .reps{gap:3px;font-size:12px}.fsc .toprow .rb i{width:16px;height:16px}.fsc .prompt{height:84px;justify-content:center;overflow:hidden}.fsc .zy{font-size:20px}.fsc .phrase{font-size:40px;line-height:1.2}.fsc .stamps{justify-content:flex-start;gap:6px}.fsc .stamps .sub{font-size:12px}
 .fsc .padwrap{flex:none;align-items:center}.fsc>*{flex-shrink:0}.chips{align-content:flex-start}.scp{align-self:flex-start}
-.fsc .msg{height:48px;min-height:0;overflow:hidden;font-size:14px;line-height:1.5}
+.cd{height:4px;border-radius:2px;background:var(--line);overflow:hidden}.cd i{display:block;height:100%;width:0;background:var(--accent)}.fsc .msg{height:48px;min-height:0;overflow:hidden;font-size:14px;line-height:1.5}
 .fs .tip{position:absolute;left:12px;right:12px;bottom:76px;z-index:6;border:1.5px solid var(--accent)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -115,7 +115,7 @@ body.noscroll{overflow:hidden}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.9 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.10 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>
@@ -249,7 +249,7 @@ function needOf(c){return Math.min(95,cfg().thr+5*lvOf(c))}
 function drillFinish(mist){
  done=true;const r=dr.rep,t=dr.total,G=gradeRep(mist),sc=G.sc;let html='';pushCmp(G);
  if(r<t){html='<b>第 '+r+' 次：'+sc+' 分</b>　'+(r===t-1?'下一次完全空白':'還有 '+(t-r)+' 次');
-  dr.rep=r+1;S.last.dr={c:cur,rep:dr.rep,total:t,g:dr.g};save();LR=html;refreshCard();autoT=setTimeout(nextRep,3800);return}
+  dr.rep=r+1;S.last.dr={c:cur,rep:dr.rep,total:t,g:dr.g};save();LR=html;refreshCard();autoT=setTimeout(nextRep,3800);startCD(3800);return}
  const avg=roundAvg(CURREC,dr.g),need=60,ok=avg>=need&&!peeked;
  dr.rep=t+1;S.last.dr=null;
  if(ok){record(cur,true);S.stage[cur]=2;S.lv=S.lv||{};S.lv[cur]=Math.max(lvOf(cur),stampsOf(avg));sess.ok.push(cur);LR='<b>過關！平均 '+avg+' 分</b>，蓋到第 '+stampsOf(avg)+' 個章'}
@@ -285,9 +285,10 @@ function renderPractice(){
   +'<div class="toprow"><div id="stp"></div>'+(dr&&!free?repBoxes():'<div class="stg">'+STAGES.map((s,i)=>'<span class="'+(i===stage?'on':'')+'">'+s+'</span>').join('')+'</div>')+'</div>'
   +'<div class="prompt"><div class="zy">'+esc(m.z)+'</div><div class="phrase" id="phr"></div></div>'
   +'<div class="padwrap"><div class="pad" id="pad">'+gridSvg()+'<div class="gd" id="gd"></div><div class="wr"></div></div></div>'
-  +'<div class="msg" id="msg"></div><div class="tip hidden" id="tip"></div><div class="row" id="acts" style="justify-content:center"></div></div>';
+  +'<div class="msg" id="msg"></div><div class="cd" id="cd"><i></i></div><div class="tip hidden" id="tip"></div><div class="row" id="acts" style="justify-content:center"></div></div>';
  if(fsOpen){P.innerHTML='<div class="fs"><div class="fsbar"><button class="b sm" data-act="fsclose">選單</button><button class="b sm" data-act="recs" id="recBtn">記錄</button><span class="sub">'+(free?'自由練習':pos+' / '+total)+'</span></div>'+html+'</div>';syncFS();mountWriter();refreshCard()}
  else{P.innerHTML=ctl+'<div class="card" style="margin-top:14px;text-align:center"><p class="sub">'+(free?'自由練習中':'目前進度：第 '+pos+' / '+total+' 個字')+'</p><button class="b pri" data-act="fsopen">回到寫字</button></div>';syncFS()}}
+function startCD(ms){const i=$('#cd i');if(!i)return;i.style.transition='none';i.style.width='100%';void i.offsetWidth;i.style.transition='width '+ms+'ms linear';i.style.width='0'}
 function padAvail(pw){const fc=pw.parentElement;if(!fc||!fc.classList.contains('fsc'))return 520;let h=0;[...fc.children].forEach(c=>{if(c!==pw)h+=c.offsetHeight});const cs=getComputedStyle(fc);return fc.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-h-8*(fc.children.length-1)-6}
 function mountWriter(){
  const pad=$('#pad');if(!pad)return;const pw=pad.parentElement;const w=Math.max(200,Math.min(pw.clientWidth-8,Math.max(170,padAvail(pw)),520));PW=w;
@@ -345,7 +346,7 @@ function say(){try{const m=BYC[cur];if(!m||!window.speechSynthesis)return;speech
 function redo(){if(!cur)return;if(dr&&!free&&(CURREC.length||dr.rep>dr.total)){if(CURREC.length&&!ARCH)archiveSess();startNew();return}done=false;peeked=false;LR=null;mountWriter();refreshCard()}
 function peek(){
  if(!writer)return;writer.cancelQuiz();
- if(dr&&!free&&stage===2){peeked=true;refreshCard();writer.showOutline();writer.animateCharacter({onComplete:()=>{if(!dr)return;record(cur,false);failBlind(cur);dr.total+=2;dr.rep+=1;S.last.dr={c:cur,rep:dr.rep,total:dr.total,g:dr.g};save();updateSub();done=true;LR='看過了！再多練 2 次，我們再挑戰一次空白。';refreshCard();autoT=setTimeout(nextRep,1800)}});return}
+ if(dr&&!free&&stage===2){peeked=true;refreshCard();writer.showOutline();writer.animateCharacter({onComplete:()=>{if(!dr)return;record(cur,false);failBlind(cur);dr.total+=2;dr.rep+=1;S.last.dr={c:cur,rep:dr.rep,total:dr.total,g:dr.g};save();updateSub();done=true;LR='看過了！再多練 2 次，我們再挑戰一次空白。';refreshCard();autoT=setTimeout(nextRep,1800);startCD(1800)}});return}
  if(stage===2){peeked=true;if(!recorded){recorded=true;record(cur,false);sess.ng.push(cur);failBlind(cur);save();updateSub()}
   refreshCard();writer.showOutline();writer.animateCharacter()}
  else{$('#gd').innerHTML='';writer.animateCharacter({onComplete:()=>{if(cur&&!done)redo()}})}}
