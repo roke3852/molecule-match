@@ -4819,7 +4819,7 @@ function ov(){var o=document.getElementById('rvO');if(o)return o;
   o.addEventListener('touchstart',function(e){var t=e.touches[0];x0=t.clientX;y0=t.clientY},{passive:true});
   o.addEventListener('touchend',function(e){if(x0==null)return;var t=e.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;if(!editId&&Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.8){go(dx<0?1:-1)}},{passive:true});
   o.addEventListener('click',function(e){var el=e.target.closest('[data-rv]');if(!el)return;var a=el.dataset.rv;
-    if(a==='close')close();else if(a==='next')go(1);else if(a==='prev')go(-1);else if(a==='list'){showList=!showList;draw(false)}else if(a==='jump'){ix=+el.dataset.i;showList=false;editId=null;draw(true)}else if(a==='edit'){editId=el.dataset.id;draw(false)}else if(a==='cancel'){editId=null;draw(false)}else if(a==='saveEd'){saveEd(el.dataset.id)}});
+    if(a==='close')close();else if(a==='next')go(1);else if(a==='prev')go(-1);else if(a==='list'){showList=!showList;draw(false)}else if(a==='jump'){ix=+el.dataset.i;showList=false;editId=null;draw(true)}else if(a==='edit'){editId=el.dataset.id;draw(false)}else if(a==='cancel'){editId=null;draw(false)}else if(a==='saveEd'){saveEd(el.dataset.id)}else if(a==='game'){if(window.rvGame)window.rvGame()}});
   return o}
 function save(){try{if(G[ix])localStorage.setItem(KEY,G[ix].key)}catch(e){}}
 function go(d){if(!G.length)return;var n=ix+d;if(n<0||n>=G.length)return;ix=n;showList=false;editId=null;draw(true)}
@@ -4829,7 +4829,7 @@ function draw(top){
   if(!g){o.innerHTML='<div class="rvH"><b>回顧我的筆記</b><button class="rvB" data-rv="close">關閉</button></div><div class="rvM"><div class="rvE">還沒有可以回顧的文字。<br>記一杯時寫下的整體敘述、各溫度筆記，會出現在這裡。</div></div>';return}
   save();var pm=document.getElementById('rvM'),ps=pm?pm.scrollTop:0;
   var list='<div class="rvL'+(showList?' on':'')+'">'+G.map(function(x,i){return '<button type="button" class="'+(i===ix?'cur':'')+'" data-rv="jump" data-i="'+i+'"><span>'+esc(x.name)+'</span><small>'+x.list.length+' 杯</small></button>'}).join('')+'</div>';
-  o.innerHTML='<div class="rvH"><button class="rvB" data-rv="list">'+(ix+1)+' / '+G.length+' 目錄</button><b></b><button class="rvB" data-rv="close">關閉</button></div>'
+  o.innerHTML='<div class="rvH"><button class="rvB" data-rv="list">'+(ix+1)+' / '+G.length+' 目錄</button><b></b><button class="rvB" data-rv="game">對對碰</button><button class="rvB" data-rv="close">關閉</button></div>'
    +'<div class="rvM" id="rvM"><div class="rvC">'+list+(showList?'':'<div class="rvBean"><h2>'+esc(g.name)+'</h2>'+beanSub(g)+'<span class="rvCnt">'+g.list.length+' 杯有筆記</span></div>'
    +g.list.map(function(e,i){return editId===e.b.id?editHtml(e):brewHtml(e,i===0)}).join(''))+'</div></div>'
    +'<div class="rvF"><button class="rvB" data-rv="prev"'+(ix===0?' disabled':'')+'>'+arr+'<path d="M15 6l-6 6 6 6"/></svg>上一支</button><button class="rvB pri" data-rv="next"'+(ix===G.length-1?' disabled':'')+'>下一支'+arr+'<path d="M9 6l6 6-6 6"/></svg></button></div>';
@@ -4849,6 +4849,122 @@ function entry(){
   m.insertAdjacentHTML('afterbegin','<button type="button" class="rvEntry" data-rv="open"><span>回顧我寫的筆記<small>一支豆一張卡片，按下一支換豆子 · '+n+' 支豆</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>')}
 var _r=render;render=function(){var r=_r.apply(this,arguments);try{entry()}catch(e){}return r};
 try{entry()}catch(e){}
+})();
+</script>
+<script>/*review-words*/
+(function(){
+"use strict";
+var KM='bn-rvw-my',KS='bn-rvw-st',KT='bn-rvw-tab';
+var D=[
+['明顯',['突出','鮮明','清晰可辨'],'「明顯」只說有感覺。很搶眼用「突出」，剛好聽得出來用「清晰可辨」，兩種強度分開寫，之後比較才有意義。'],
+['平衡',['協調','相襯','和諧'],'「平衡」只說沒有誰太多。寫成「甜感托住酸質」「苦味被甜蓋住」，才看得出是誰在支撐誰。'],
+['酸甜平衡',['酸甜比例','誰大誰小','酸甜對比'],'酸甜平衡很常用，但每杯其實不一樣。寫成「酸略大於甜」「甜略大於酸」，下次調整方向才清楚。'],
+['甜感',['蜂蜜甜','蔗糖甜','糖漿感'],'只寫甜感看不出是哪一種甜。說出像什麼糖（蜂蜜、蔗糖、黑糖、糖漿），比較不同杯才有線索。'],
+['澀感',['收斂感','乾澀','口腔發乾'],'澀是舌面、兩頰被拉緊、發乾的感覺。補上位置（舌面、兩側）和程度，就能和苦分開。'],
+['苦味',['可可苦','草本苦','焙苦'],'苦有很多種。寫出像可可、黑巧克力、草本還是藥味，才知道往哪個方向調。'],
+['微苦',['淡淡苦韻','些許苦','隱約苦'],'「微苦」是結果，不是位置。補上出現在哪裡：入口、後段，還是喝完才出現。'],
+['回甘',['甘甜餘韻','喉韻回甜','尾段回甜'],'回甘是喝完才出現的甜。標出在舌根或喉嚨、持續多久，就是一個可以比較的指標。'],
+['明亮',['活潑','清亮','鮮活'],'明亮是酸質乾淨、有精神。想講強度時再補一句：柔和的明亮，或尖銳的明亮。'],
+['柑橘',['橘皮','柳橙','葡萄柚'],'柑橘是一大類。點名是橘皮（偏香氣）、柳橙（甜）還是葡萄柚（帶一點苦），風味就具體了。'],
+['檸檬',['黃檸檬皮','萊姆','檸檬汁'],'檸檬皮帶香氣和一點苦，檸檬汁是純酸。分開寫，才知道酸從哪裡來。'],
+['焦糖',['黑糖','太妃糖','楓糖'],'焦糖是甜裡帶焦香。再挑一個更具體的：黑糖偏濃、太妃糖偏奶油、楓糖偏木質清甜。'],
+['口感',['質地','厚度','觸感'],'「口感」太廣。拆成厚度（輕或厚）、順不順、澀不澀三件事，每件各寫一句。'],
+['茶感',['輕盈','細緻','水潤'],'茶感是 body 輕、像茶湯一樣順口。可以補一句像哪種茶：紅茶、烏龍還是花茶。'],
+['清爽',['清新','爽口','俐落'],'清爽多半在講喝完不黏口。「俐落」是收尾乾脆，「清新」是風味輕盈，各自強調不同地方。'],
+['圓潤',['滑順','柔順','綿密'],'圓潤是稜角少。滑順講液體流動，柔順講沒有刺激，綿密講質地很細。'],
+['乾淨',['清澈','無雜味','透亮'],'乾淨是沒有雜味。「清澈」在講風味輪廓分明，兩個意思分開寫。'],
+['濃郁',['飽滿','厚實','濃縮感'],'濃郁常把風味強度和口感厚度混在一起。拆開問：是風味強，還是口感厚？'],
+['適中',['剛好','中等','不多不少'],'「適中」只回答在中間；「剛好」才表示這是你想要的。寫的時候說清楚你的意思。'],
+['香氣',['乾香','濕香','前嗅'],'你的表格已經有前嗅、後嗅分數。文字也標清楚是哪一段的香：乾香、濕香、前嗅或後嗅。'],
+['風味',['調性','味譜','風味特徵'],'「風味」是總稱。寫成調性（花果、堅果、焙烤、草本），才是有資訊的描述。'],
+['酸感',['酸質','酸度','酸的種類'],'酸度是強度（有多酸），酸質是品質（是哪一種酸、好不好）。兩個分開寫。'],
+['後段',['尾段','收尾','後半段'],'「後段」可能指沖煮後段，也可能指入口後的後段。寫成「沖煮尾段」或「入口後的收尾」，避免讀不懂。'],
+['微微',['淡淡','隱約','若有似無'],'「微微」寫多了就沒有分級。淡淡＝有但不搶，隱約＝要專心才察覺，若有似無＝快沒有。'],
+['稍微',['略','些許','一絲'],'「稍微＋形容詞」很長。「略澀」「些許苦」「一絲甜」更短，也更好掃讀。'],
+['蓋過',['壓過','掩蓋','主導'],'「掩蓋」帶負面（本該有的被遮住），「主導」是中性（主架構），「壓過」只描述強弱。'],
+['上升',['增強','攀升','變明顯'],'配上數字更好：「澀感從 0.5 升到 1」，比單寫上升更好和下一杯比較。'],
+['負面風味',['雜味','瑕疵味','不討喜的味道'],'點名是哪一種：悶味、木頭味、過萃的苦、尖酸。名字越具體，越容易知道要調什麼。']
+];
+var css='#rgO{position:fixed;inset:0;z-index:62;display:none;flex-direction:column;background:var(--bg);color:var(--ink);touch-action:manipulation}#rgO.on{display:flex}'
++'.rgTb{display:flex;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--surface)}.rgTb .rvB{flex:1}.rgTb .rvB.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}'
++'.rgG{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}'
++'.rgC{position:relative;min-height:92px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:0 3px 0 var(--line);padding:10px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--ink);text-align:center;font:inherit;transition:transform .12s,background .15s}'
++'.rgC.alt{background:color-mix(in srgb,var(--accent) 8%,var(--surface))}.rgC small{font-size:11px;color:var(--muted);letter-spacing:.05em}.rgC b{font-size:20px;line-height:1.3}.rgC .al{font-size:15px;font-weight:700;line-height:1.55}'
++'.rgC.sel{outline:2.5px solid var(--accent);transform:translateY(-2px)}.rgC.bad{animation:rgs .4s}.rgC.ok{background:var(--good);border-color:var(--good);box-shadow:none;color:#fff}.rgC.ok small{color:rgba(255,255,255,.85)}.rgC.gone{visibility:hidden}'
++'@keyframes rgs{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}'
++'.rgY{border:1px dashed var(--line);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:14.5px;line-height:1.65;color:var(--muted);background:var(--surface)}.rgY b{color:var(--ink)}.rgY.ok{border-style:solid;border-color:var(--good)}.rgY .pg{display:block;font-size:12px;margin-bottom:2px}'
++'.rgR{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:12px 14px;margin-bottom:10px}.rgR .hd{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.rgR .hd b{font-size:18px}.rgR .hd em{font-style:normal;font-size:12px;color:var(--muted)}'
++'.rgR .ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.rgR .ch span{font-size:14px;border:1px solid var(--line);border-radius:99px;padding:2px 11px;background:color-mix(in srgb,var(--accent) 8%,transparent)}.rgR p{margin:8px 0 0;font-size:14.5px;line-height:1.7;color:var(--muted)}.rgR .rm{margin-top:8px;display:flex}.rgR .rm .rvB{margin-left:auto;padding:4px 12px;min-height:32px;font-size:13px}'
++'.rgF{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:12px 14px;margin-bottom:14px}.rgF h3{margin:0 0 8px;font-size:15px}.rgF input{width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}.rgF .rvB{width:100%;min-height:44px}'
++'.rgW{text-align:center;padding:10px 0 4px}.rgW h2{margin:0 0 4px;font-size:21px}.rgW p{margin:0 0 12px;color:var(--muted);font-size:14.5px;line-height:1.6}';
+var st0=document.createElement('style');st0.textContent=css;document.head.appendChild(st0);
+function ld(k,d){try{var v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var my=ld(KM,[]),sc=ld(KS,{}),tab=ld(KT,'play'),G=null;
+function texts(){var a=[];brews().forEach(function(b){['target','dry','note','next'].forEach(function(k){if(b[k])a.push(String(b[k]))});var t=b.temps||{};Object.keys(t).forEach(function(k){if(t[k]&&t[k].n)a.push(String(t[k].n))})});return a.join('\n')}
+function cnt(s,w){if(!w)return 0;var n=0,i=0;while((i=s.indexOf(w,i))>=0){n++;i+=w.length}return n}
+function pool(){var s=texts();return D.map(function(d,i){return{id:'d'+i,w:d[0],a:d[1],why:d[2],n:cnt(s,d[0])}}).concat(my.map(function(m){return{id:'m'+m.id,w:m.w,a:m.a,why:m.why||'',n:cnt(s,m.w),mine:1,mid:m.id}}))}
+function shuf(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function pick(P,k){var L=P.slice(),out=[];while(out.length<k&&L.length){var w=L.map(function(p){return(p.n+1)/(1+(sc[p.id]||0))}),sum=w.reduce(function(x,y){return x+y},0),r=Math.random()*sum,i=0;for(;i<L.length-1;i++){r-=w[i];if(r<=0)break}out.push(L.splice(i,1)[0])}return out}
+function ov(){var o=document.getElementById('rgO');if(o)return o;
+  o=document.createElement('div');o.id='rgO';o.setAttribute('role','dialog');o.setAttribute('aria-label','詞語對對碰');document.body.appendChild(o);
+  o.addEventListener('click',function(e){var el=e.target.closest('[data-rg]');if(!el)return;var a=el.dataset.rg;
+    if(a==='back')close();else if(a==='tab'){tab=el.dataset.v;sv(KT,tab);if(tab==='play')newRound();draw()}
+    else if(a==='card')tap(+el.dataset.i);else if(a==='again'){newRound();draw()}
+    else if(a==='add')addMy();else if(a==='del'){my=my.filter(function(m){return String(m.id)!==el.dataset.id});sv(KM,my);draw()}});
+  return o}
+function close(){var o=document.getElementById('rgO');if(o)o.classList.remove('on')}
+function newRound(){
+  var P=pool(),ps=pick(P,Math.min(6,P.length));
+  var cards=[];ps.forEach(function(p){cards.push({p:p,f:'w'});cards.push({p:p,f:'a'})});
+  G={ps:ps,cards:shuf(cards),sel:null,done:0,miss:0,lock:false,over:false,bad:null,last:null,msg:null}}
+function tray(){
+  if(!G)return '';
+  var pg='<span class="pg">已配對 '+G.done+' / '+G.ps.length+(G.miss?'　配錯 '+G.miss+' 次':'')+'</span>';
+  if(G.last&&G.msg==='ok'){var p=G.last;return '<div class="rgY ok">'+pg+'<b>'+esc(p.w)+'</b> 可以換成 <b>'+esc(p.a.join('、'))+'</b><br>'+esc(p.why)+'</div>'}
+  if(G.msg==='bad')return '<div class="rgY">'+pg+'不是一對，再看一次。</div>';
+  if(G.sel!=null){var c=G.cards[G.sel];return '<div class="rgY">'+pg+(c.f==='w'?'「<b>'+esc(c.p.w)+'</b>」'+(c.p.n?'你寫過 '+c.p.n+' 次。':'')+'找出可以換成它的說法。':'這一組說法，可以換掉哪個你常用的詞？')+'</div>'}
+  return '<div class="rgY">'+pg+'點兩張能配成一對的卡片：一張是你常用的詞，另一張是可以換成的說法。</div>'}
+function cardHtml(c,i){
+  var cls='rgC '+(c.f==='a'?'alt':'')+(G.sel===i?' sel':'')+(G.bad&&G.bad.indexOf(i)>=0?' bad':'')+(c.match?' ok':'')+(c.gone?' gone':'');
+  var inner=c.f==='w'?'<small>我常用</small><b>'+esc(c.p.w)+'</b>'+(c.p.n?'<small>寫過 '+c.p.n+' 次</small>':''):'<small>可以換成</small>'+c.p.a.map(function(x){return '<span class="al">'+esc(x)+'</span>'}).join('');
+  return '<button type="button" class="'+cls+'" data-rg="card" data-i="'+i+'">'+inner+'</button>'}
+function tap(i){
+  if(!G||G.lock||G.over)return;var c=G.cards[i];if(!c||c.gone||c.match)return;
+  if(G.sel==null){G.sel=i;G.msg=null;draw(true);return}
+  if(G.sel===i){G.sel=null;G.msg=null;draw(true);return}
+  var a=G.cards[G.sel],j=G.sel;G.sel=null;
+  if(a.p===c.p&&a.f!==c.f){
+    a.match=c.match=true;G.done++;G.last=c.p;G.msg='ok';sc[c.p.id]=(sc[c.p.id]||0)+1;sv(KS,sc);draw(true);
+    setTimeout(function(){a.gone=c.gone=true;if(G&&G.done===G.ps.length){G.over=true}draw(!(G&&G.over))},650);
+  }else{
+    G.miss++;G.lock=true;G.bad=[j,i];G.msg='bad';sc[a.p.id]=Math.max(0,(sc[a.p.id]||0)-1);sc[c.p.id]=Math.max(0,(sc[c.p.id]||0)-1);sv(KS,sc);draw(true);
+    setTimeout(function(){if(G){G.bad=null;G.lock=false}draw(true)},450)}}
+function addMy(){
+  var o=document.getElementById('rgO'),w=o.querySelector('#rgW').value.trim(),a=o.querySelector('#rgA').value.split(/[、,，\/\s]+/).map(function(x){return x.trim()}).filter(Boolean),y=o.querySelector('#rgY').value.trim();
+  if(!w||!a.length){toast('請填「常用詞」和至少一個「可替換」的詞');return}
+  my.push({id:Date.now(),w:w,a:a.slice(0,4),why:y});sv(KM,my);toast('已加入詞組');draw()}
+function playHtml(){
+  if(!G)newRound();
+  if(G.over){
+    return '<div class="rgW"><h2>全部配對完成</h2><p>'+(G.miss?'配錯 '+G.miss+' 次，':'一次都沒配錯，')+'下面是這一局的 '+G.ps.length+' 組，可以再看一次。</p></div>'
+      +G.ps.map(function(p){return rowHtml(p,false)}).join('')
+      +'<button type="button" class="rvB pri" style="width:100%;min-height:46px" data-rg="again">再來一局</button>'}
+  return tray()+'<div class="rgG">'+G.cards.map(cardHtml).join('')+'</div>'}
+function rowHtml(p,del){
+  return '<div class="rgR"><div class="hd"><b>'+esc(p.w)+'</b>'+(p.n?'<em>你寫過 '+p.n+' 次</em>':'')+(p.mine?'<em>我的詞組</em>':'')+'</div><div class="ch">'+p.a.map(function(x){return '<span>'+esc(x)+'</span>'}).join('')+'</div>'+(p.why?'<p>'+esc(p.why)+'</p>':'')+(del&&p.mine?'<div class="rm"><button type="button" class="rvB" data-rg="del" data-id="'+p.mid+'">刪除</button></div>':'')+'</div>'}
+function listHtml(){
+  var P=pool().sort(function(a,b){return b.n-a.n});
+  return '<div class="rgF"><h3>新增我的詞組</h3><input id="rgW" placeholder="我常用的詞（例如：不錯）" autocomplete="off"><input id="rgA" placeholder="可以替換的詞，用「、」分開" autocomplete="off"><input id="rgY" placeholder="說明（選填）" autocomplete="off"><button type="button" class="rvB pri" data-rg="add">加入詞組</button></div>'
+   +'<div class="rgY" style="margin-bottom:10px"><span class="pg">共 '+P.length+' 組，依你寫過的次數排序</span>次數是從你自己的筆記算出來的，你越常寫的詞，越常出現在對對碰裡。</div>'+P.map(function(p){return rowHtml(p,true)}).join('')}
+function draw(keep){
+  var o=ov(),pm=document.getElementById('rgM'),ps=pm?pm.scrollTop:0;
+  o.innerHTML='<div class="rvH"><button class="rvB" data-rg="back">返回</button><b>詞語對對碰</b></div>'
+   +'<div class="rgTb">'+[['play','對對碰'],['list','詞組']].map(function(t){return '<button type="button" class="rvB'+(tab===t[0]?' on':'')+'" data-rg="tab" data-v="'+t[0]+'">'+t[1]+'</button>'}).join('')+'</div>'
+   +'<div class="rvM" id="rgM"><div class="rvC">'+(tab==='play'?playHtml():listHtml())+'</div></div>'
+   +(tab==='play'&&G&&!G.over?'<div class="rvF"><button type="button" class="rvB" data-rg="again">換一組題目</button></div>':'');
+  var m=document.getElementById('rgM');if(m)m.scrollTop=keep?ps:0}
+window.rvGame=function(){var o=ov();o.classList.add('on');if(tab==='play'&&!G)newRound();draw()};
 })();
 </script>
 <script>/*offline*/if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});</script>
