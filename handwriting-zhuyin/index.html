@@ -131,7 +131,7 @@ body.noscroll{overflow:hidden}
 .cd{height:4px;border-radius:2px;background:var(--line);overflow:hidden}.cd i{display:block;height:100%;width:0;background:var(--accent)}.fsc .msg{height:48px;min-height:0;overflow:hidden;font-size:14px;line-height:1.5}
 .fs .tip{position:absolute;left:12px;right:12px;bottom:76px;z-index:6;border:1.5px solid var(--accent)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent}input,textarea{-webkit-user-select:text!important;user-select:text!important}img,svg,canvas{-webkit-user-drag:none;-webkit-touch-callout:none}.strip{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:860px;width:100%;margin:2px auto 0}.sbx{position:relative;aspect-ratio:1;border:1.5px solid var(--line);border-radius:6px;background:var(--sf);overflow:hidden;display:flex;align-items:center;justify-content:center}.sbx svg{width:100%;height:100%}.sbx.cur{border:2.5px solid var(--accent)}.sbx.d{border-color:var(--accent)}.sbx .n{position:absolute;left:4px;top:2px;font-size:11px;color:var(--mute)}.sbx .s{position:absolute;right:4px;bottom:2px;font-size:12px;font-weight:700;color:var(--accent)}.sbx.blank{border-style:dashed}</style>
+*{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;-webkit-tap-highlight-color:transparent}input,textarea{-webkit-user-select:text!important;user-select:text!important}img,svg,canvas{-webkit-user-drag:none;-webkit-touch-callout:none}.strip{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:860px;width:100%;margin:2px auto 0}.sbx{position:relative;aspect-ratio:1;border:1.5px solid var(--line);border-radius:6px;background:var(--sf);overflow:hidden;display:flex;align-items:center;justify-content:center}.sbx svg{width:100%;height:100%}.sbx.cur{border:2.5px solid var(--accent)}.sbx.d{border-color:var(--accent)}.sbx .n{position:absolute;left:4px;top:2px;font-size:11px;color:var(--mute)}.sbx .s{position:absolute;right:4px;bottom:2px;font-size:12px;font-weight:700;color:var(--accent)}.sbx.blank{border-style:dashed}.mdg{display:grid;gap:8px;justify-content:center;width:100%;margin:2px auto 0}.mdc .n{position:absolute;left:4px;top:2px;font-size:11px;color:var(--mute);z-index:3;pointer-events:none}.mdc .cmpw{cursor:default;pointer-events:none;inset:0;padding:6%}.mdc .cmpw .s{position:absolute;right:5px;bottom:2px;font-weight:700;color:var(--accent);font-size:15px}.mdc.fin{border-color:var(--accent)}</style>
 </head>
 <body>
 <div class="app">
@@ -150,7 +150,7 @@ body.noscroll{overflow:hidden}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.27 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.28 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>document.addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});document.addEventListener('selectstart',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
@@ -241,7 +241,8 @@ function mkDrill(c){const R=cfg().reps,d=S.last.dr;
  if((S.stage[c]||0)>=2&&lvl(c)>=1)return{rep:1,total:2,g:0};
  return{rep:1,total:R,g:2}}
 function drStage(){if(!dr)return 1;if(dr.rep>=dr.total)return 2;if(dr.rep<=dr.g)return 0;return 2}
-function repInner(){let s='<div class="rb">';for(let i=1;i<=dr.total;i++)s+='<i class="'+(i<dr.rep?'d':(i===dr.rep?'c':''))+(i===dr.total?' last':'')+'"></i>';
+function repInner(){if(mdOn()){let s='<div class="rb">';MD.cells.forEach((c,i)=>{s+='<i class="'+(c.done?'d':'')+(i===MD.cells.length-1?' last':'')+'"></i>'});return s+'</div><div>已寫 '+MD.cells.filter(c=>c.done).length+' / '+MD.cells.length+' 格</div>'}
+let s='<div class="rb">';for(let i=1;i<=dr.total;i++)s+='<i class="'+(i<dr.rep?'d':(i===dr.rep?'c':''))+(i===dr.total?' last':'')+'"></i>';
  return s+'</div><div>'+(dr.rep>dr.total?'全部完成':'第 '+dr.rep+' 次，共 '+dr.total+' 次'+(dr.rep===dr.total?'：最後一次，完全空白':''))+'</div>'}
 function stripInner(){if(!dr)return '';let s='';for(let i=1;i<=dr.total;i++){const r=CURREC[i-1],dn=i<dr.rep||(i===dr.rep&&done&&r);s+='<div class="sbx'+(i===dr.rep&&!(done&&r)?' cur':'')+(dn&&r?' d':'')+(i===dr.total?' blank':'')+'"><span class="n">'+i+'</span>'+(r?cmpSvg(1,-1,r.u)+'<span class="s">'+r.sc+'</span>':'')+'</div>'}return s}
 function repBoxes(){return '<div class="reps" id="reps">'+repInner()+'</div>'}
@@ -282,6 +283,49 @@ function scoreOf(mist){const n=CH[cur].strokes.length;return mist===0?3:(mist<=M
 function starRow(n){return '<b class="scr">'+n+' 分</b>'}
 function lvOf(c){const v=S.lv&&S.lv[c];return v!=null?v:((S.stage[c]||0)>=2&&lvl(c)>=1?1:0)}
 function needOf(c){return Math.min(95,cfg().thr+5*lvOf(c))}
+let MD=null;
+function mdOn(){return !!(MD&&MD.on&&dr&&!free&&dr.rep<=dr.total)}
+function mdMsg(){const dn=MD.cells.filter(c=>c.done),n=CH[cur].strokes.length,g=dr.g;const avg=dn.length?Math.round(dn.reduce((a,c)=>a+c.G.sc,0)/dn.length):0;
+ if(peeked)return '看過了！這一輪不算過關，先把格子寫完。';
+ return (dn.length?'<b>已寫 '+dn.length+' / '+MD.cells.length+' 格</b>　目前平均 '+avg+'<br>':'')+'<span class="sub">'+(g?'前 '+g+' 格照著虛線寫，其餘憑記憶寫':'憑記憶寫')+'，每格 '+n+' 畫，全部寫完才算</span>'}
+function mdGuide(cell,n){const g=cell.el.querySelector('.gd');if(!g)return;g.innerHTML='';const d=CH[cur];if(!d||n>=d.strokes.length)return;
+ const one={strokes:[d.strokes[n]],medians:[d.medians[n]],radStrokes:[]};
+ HanziWriter.create(g,cur,{width:cell.c,height:cell.c,padding:Math.round(cell.c*.07),showCharacter:false,showOutline:true,outlineColor:cssv('--accent'),charDataLoader:(c,ok)=>ok(one)})}
+function mdQuiz(cell,n){const w=cell.hw;cell.rej=null;w.quiz({quizStartStrokeNum:n,onCorrectStroke:d=>{
+ const k=d.strokeNum;try{cell.usr[k]=d.drawnPath.points.map(p=>[p.x,p.y])}catch(e){}
+ let ss=[];try{ss=sScores(cell.usr)}catch(e){}
+ if(S.rwStrict!==false&&(ss[k]||0)<40&&!cell.peeked){cell.rej=k;cell.usr[k]=undefined;
+  setTimeout(()=>{if(!MD||MD.cells[cell.i]!==cell)return;try{w.cancelQuiz()}catch(e){}mdQuiz(cell,k);try{w.highlightStroke(k)}catch(e){}},350);
+  const m=$('#msg');if(m)m.innerHTML='<span class="bad">第 '+(cell.i+1)+' 格第 '+(k+1)+' 筆要 40 分以上，看提示再寫一次</span>';return}
+ if(cell.guide)mdGuide(cell,k+1)},
+ onComplete:s=>{if(cell.rej!=null)return;mdCellDone(cell,s.totalMistakes)}})}
+function mdCellDone(cell,mist){const sv=USR;USR=cell.usr;let G;try{G=gradeRep(mist)}finally{USR=sv}
+ cell.G=G;cell.done=true;cell.el.classList.add('fin');const g=cell.el.querySelector('.gd');if(g)g.innerHTML='';const wr=cell.el.querySelector('.wr');if(wr)wr.style.opacity='.18';
+ const dv=document.createElement('div');dv.className='cmpw';dv.innerHTML=cmpSvg(0,G.avg<.8?G.w:-1,cell.usr)+'<span class="s">'+G.sc+'</span>';cell.el.appendChild(dv);
+ if(MD.cells.every(c=>c.done))mdFinish();else refreshCard()}
+function mdFinish(){CURREC=MD.cells.map(c=>({sc:c.G.sc,u:c.usr.map(u=>u?dsmp(u):null)}));
+ done=true;const t=dr.total,avg=roundAvg(CURREC,dr.g),ok=avg>=60&&!peeked;
+ dr.rep=t+1;S.last.dr=null;dayAdd('sym');
+ if(ok){record(cur,true);S.stage[cur]=2;S.lv=S.lv||{};S.lv[cur]=Math.max(lvOf(cur),stampsOf(avg));sess.ok.push(cur);LR='<b>過關！平均 '+avg+' 分</b>，蓋到第 '+stampsOf(avg)+' 個章'}
+ else{record(cur,false);failBlind(cur);sess.ng.push(cur);LR='<b>平均 '+avg+' 分</b>，60 分蓋第一個章，再寫一輪'}
+ CN='';save();updateSub();archiveSess();refreshCard()}
+function mdPeek(){const c=MD.cells.find(x=>!x.done);if(!c)return;peeked=true;c.peeked=true;try{c.hw.cancelQuiz()}catch(e){}
+ const g=c.el.querySelector('.gd');if(g)g.innerHTML='';refreshCard();
+ try{c.hw.showOutline()}catch(e){}c.hw.animateCharacter({onComplete:()=>{if(!MD||MD.cells[c.i]!==c||c.done)return;c.usr=[];try{c.hw.hideOutline()}catch(e){}mdQuiz(c,0);if(c.guide)mdGuide(c,0)}})}
+function mountMD(){const g=$('#mdg');if(!g||!CH[cur])return;
+ if(MD)MD.cells.forEach(c=>{try{c.hw&&c.hw.cancelQuiz()}catch(e){}});
+ MD={on:true,cells:[]};g.innerHTML='';
+ const N=dr.total,G0=dr.g,W=g.clientWidth||320,gap=8,cols=W>=620?Math.min(N,5):Math.min(N,3);
+ const c=Math.max(70,Math.min(160,Math.floor((W-gap*(cols-1))/cols)));g.style.gridTemplateColumns='repeat('+cols+','+c+'px)';
+ if(dr.rep>dr.total){MD.on=false;CURREC.forEach((r,i)=>{const el=document.createElement('div');el.className='pad mdc fin';el.style.width=el.style.height=c+'px';el.innerHTML=gridSvg()+'<span class="n">'+(i+1)+'</span><div class="cmpw">'+cmpSvg(0,-1,r.u)+'<span class="s">'+r.sc+'</span></div>';g.appendChild(el)});refreshCard();return}
+ for(let i=0;i<N;i++){const el=document.createElement('div');el.className='pad mdc';el.style.width=el.style.height=c+'px';
+  el.innerHTML=gridSvg()+'<div class="gd"></div><div class="wr"></div><span class="n">'+(i+1)+'</span>';g.appendChild(el);
+  const cell={i,el,c,usr:[],guide:i<G0,done:false,rej:null,peeked:false};
+  cell.hw=HanziWriter.create(el.querySelector('.wr'),cur,{width:c,height:c,padding:Math.round(c*.07),showCharacter:false,showOutline:false,showHintAfterMisses:1,highlightOnComplete:true,leniency:1.6,drawingWidth:Math.max(14,Math.round(c/5.3)),
+   strokeColor:cssv('--ink'),outlineColor:cssv('--outline'),highlightColor:cssv('--accent'),drawingColor:cssv('--ink'),hintColor:cssv('--accent'),strokeAnimationSpeed:1.2,delayBetweenStrokes:180,
+   charDataLoader:(ch,ok,err)=>{CH[ch]?ok(CH[ch]):err()}});
+  MD.cells.push(cell);mdQuiz(cell,0);if(cell.guide)mdGuide(cell,0)}
+ refreshCard()}
 function drillFinish(mist){
  done=true;const r=dr.rep,t=dr.total,G=gradeRep(mist),sc=G.sc;let html='';pushCmp(G);
  if(r<t){html='<b>第 '+r+' 次：'+sc+' 分</b>　'+(r===t-1?'下一次完全空白':'還有 '+(t-r)+' 次');
@@ -321,13 +365,14 @@ function renderPractice(){
  const ctl=html;html='<div class="card fsc">'
   +'<div class="toprow"><div id="stp"></div>'+(dr&&!free?repBoxes():'<div class="stg">'+STAGES.map((s,i)=>'<span class="'+(i===stage?'on':'')+'">'+s+'</span>').join('')+'</div>')+'</div>'
   +'<div class="prompt zyp"><div class="zch">'+esc(m.z)+'</div><div class="zv" id="phr"></div></div>'
-  +'<div class="padwrap"><div class="pad" id="pad">'+gridSvg()+'<div class="gd" id="gd"></div><div class="wr"></div></div></div>'
-  +'<div class="strip" id="strip"></div><div class="msg" id="msg"></div><div class="cd" id="cd"><i></i></div><div class="tip hidden" id="tip"></div><div class="row" id="acts" style="justify-content:center"></div></div>';
+  +((dr&&!free)?'<div class="mdg" id="mdg"></div>':'<div class="padwrap"><div class="pad" id="pad">'+gridSvg()+'<div class="gd" id="gd"></div><div class="wr"></div></div></div>')
+  +'<div class="msg" id="msg"></div><div class="cd" id="cd"><i></i></div><div class="tip hidden" id="tip"></div><div class="row" id="acts" style="justify-content:center"></div></div>';
  if(fsOpen){P.innerHTML='<div class="fs"><div class="fsbar"><button class="b sm" data-act="fsclose">選單</button><button class="b sm" data-act="recs" id="recBtn">記錄</button><span class="sub">'+(free?'自由練習':(goalOf('sym')?'今日 '+dayN('sym')+' / '+goalTxt('sym'):pos+' / '+total))+'</span></div>'+html+'</div>';syncFS();mountWriter();refreshCard()}
  else{P.innerHTML=ctl+'<div class="card" style="margin-top:14px;text-align:center"><p class="sub">'+(free?'自由練習中':'目前進度：第 '+pos+' / '+total+' 個字')+'</p><button class="b pri" data-act="fsopen">回到寫字</button></div>';syncFS()}}
 function startCD(ms){const i=$('#cd i');if(!i)return;i.style.transition='none';i.style.width='100%';void i.offsetWidth;i.style.transition='width '+ms+'ms linear';i.style.width='0'}
 function padAvail(pw){const fc=pw.parentElement;if(!fc||!fc.classList.contains('fsc'))return 520;let h=0;[...fc.children].forEach(c=>{if(c!==pw)h+=c.offsetHeight});const cs=getComputedStyle(fc);return fc.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-h-8*(fc.children.length-1)-6}
 function mountWriter(){
+ if($('#mdg')){mountMD();return}
  const pad=$('#pad');if(!pad)return;const pw=pad.parentElement;const w=Math.max(200,Math.min(pw.clientWidth-8,Math.max(170,padAvail(pw)),190));PW=w;
  pad.style.width=pad.style.height=w+'px';
  if(writer){try{writer.cancelQuiz()}catch(e){}}
@@ -377,6 +422,7 @@ function refreshCard(){
  {const el=$('#stp');if(el){const L=recList();let best=L.reduce((a,x)=>Math.max(a,x.avg!=null?x.avg:roundAvg(x.reps.map(y=>({sc:y.sc})),2)),0);if(dr&&CURREC.length>(dr.g||2))best=Math.max(best,roundAvg(CURREC,dr.g));el.innerHTML=stampRow(best,best?'最高 '+best+' 分':'還沒蓋章')}}
  if(done)msg=(LR||'')+CN;
  else if(peeked)msg='看過了！按「重寫」再自己寫一次。';
+ else if(mdOn())msg=mdMsg();
  else{const lv=LIVE.filter(x=>x!=null),la=lv.length?Math.round(lv.reduce((a,b)=>a+b,0)/lv.length):0;msg=(lv.length?'<b>第 '+lv.length+' 筆 '+LIVE[LIVE.length-1]+' 分</b>　目前平均 '+la+'<br>':'')+'<span class="sub">'+(stage===0?'照著虛線寫，共 '+n+' 畫':stage===1?'照著淡淡的字描，共 '+n+' 畫':'聽一聽、想一想，寫出缺的字，共 '+n+' 畫')+'</span>'}
  $('#msg').innerHTML=msg;{const rb=$('#recBtn');if(rb){const n=recList().length;rb.textContent='記錄'+(n?'（'+n+'）':'')}}
  const tip=$('#tip');tip.classList.toggle('hidden',!tipOn);tip.textContent='共 '+n+' 畫。'+(m.t||'');
@@ -386,11 +432,12 @@ function refreshCard(){
  if(free)a+='<button class="b sm pri" data-act="back">回字庫</button>';
  else a+='<button class="b sm'+((done||peeked)?' pri':'')+'" data-act="next">'+(done||peeked?'下一字':'跳過')+'</button>';
  if(dr&&!free&&done&&dr.rep<=dr.total)a='<button class="b sm" data-act="say">聽發音</button><button class="b sm pri" data-act="nextrep">下一次</button>';
- const rb=$('#reps');if(rb&&dr)rb.innerHTML=repInner();const sp=$('#strip');if(sp)sp.innerHTML=(dr&&!free)?stripInner():'';
+ const rb=$('#reps');if(rb&&dr)rb.innerHTML=repInner();
  $('#acts').innerHTML=a;}
 function say(){try{const m=BYC[cur];if(!m||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(m.s||m.p.replace('＿',m.c));u.lang='zh-TW';u.rate=.7;speechSynthesis.speak(u)}catch(e){}}
 function redo(){if(!cur)return;if(dr&&!free&&(CURREC.length||dr.rep>dr.total)){if(CURREC.length&&!ARCH)archiveSess();startNew();return}done=false;peeked=false;LR=null;mountWriter();refreshCard()}
 function peek(){
+ if(mdOn()){mdPeek();return}
  if(!writer)return;writer.cancelQuiz();
  if(dr&&!free&&stage===2){peeked=true;refreshCard();writer.showOutline();writer.animateCharacter({onComplete:()=>{if(!dr)return;record(cur,false);failBlind(cur);dr.total+=2;dr.rep+=1;S.last.dr={c:cur,rep:dr.rep,total:dr.total,g:dr.g};save();updateSub();done=true;LR='看過了！再多練 2 次，我們再挑戰一次空白。';refreshCard();autoT=setTimeout(nextRep,1800);startCD(1800)}});return}
  if(stage===2){peeked=true;if(!recorded){recorded=true;record(cur,false);sess.ng.push(cur);failBlind(cur);save();updateSub()}
