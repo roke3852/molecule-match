@@ -109,6 +109,7 @@ h2{font-size:20px;margin:30px 0 6px;padding-bottom:8px;border-bottom:2px solid v
 .lz-keys{margin-top:12px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}.lz-keys small{width:100%;color:var(--mut);font-size:12.5px}.lz-keys kbd{border:1px solid var(--rule);border-bottom-width:2px;border-radius:6px;padding:2px 8px;font:600 14px ui-monospace,monospace;background:var(--bg)}.lz-r{font-weight:700;color:var(--teal);margin-left:6px}
 .lz-fs>div{font-size:15px;line-height:1.75;border-top:1px dashed var(--rule);padding:6px 0}.lz-dg{font-size:15px}
 #lazy.fs .lz-secs,#lazy.fs .lz-tools{display:none}#lazy.fs .lz-top{padding-bottom:2px;gap:8px}#lazy.fs .lz-top .btn{min-height:32px;padding:0 11px;font-size:13.5px}#lazy.fs .lz-tt b{font-size:13.5px}#lazy.fs .lz-tt small{font-size:11.5px}#lazy.fs .lz-bot{padding-top:6px;padding-bottom:max(env(safe-area-inset-bottom),6px);gap:8px}#lazy.fs .lz-bot .btn{min-height:46px}#lazy:not(.fs) #lzfs{border-color:var(--teal);color:var(--teal)}#lazy.fs .lz-sheet{max-height:55vh}
+#lazy.kb .lz-secs,#lazy.kb .lz-bot,#lazy.kb .lz-pb,#lazy.kb .lz-tools{display:none}#lazy.kb .lz-c{flex:0 0 64px;overflow:hidden;opacity:.85}#lazy.kb .lz-sheet{flex:1;max-height:none;min-height:0}
 .lz-bot{display:grid;grid-template-columns:1fr 2fr;gap:10px;padding:10px 14px max(env(safe-area-inset-bottom),12px);border-top:1px solid var(--rule)}.lz-bot .btn{min-height:54px;justify-content:center;font-size:17px}
 .lz-start{width:100%;justify-content:center;min-height:52px;font-size:16px;margin:10px 0 4px}
 .pl-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 12px}.pl-tab{min-height:42px;border:1px solid var(--rule);border-radius:12px;background:var(--card);color:var(--ink);font-weight:600;cursor:pointer}.pl-tab.on{background:var(--teal);border-color:var(--teal);color:#fff}
@@ -145,8 +146,9 @@ h2{font-size:20px;margin:30px 0 6px;padding-bottom:8px;border-bottom:2px solid v
   <div class="foot lgrow"><span>Language</span><span class="lgm"><button type="button" data-l="zh">中</button><button type="button" data-l="en">EN</button><button type="button" data-l="both">中英</button></span></div>
   <div class="foot"><!--@pub--><span>講義不包含在本站，請匯入你自己合法取得的 PDF，只存在你的瀏覽器。</span><!--@/pub--><!--@claude <span>講義會從雲端自動載入到這個瀏覽器。</span><button class="link" id="cloudb">重新從雲端載入</button> @/claude--><!--@pub--><button class="link" id="expst">匯出進度檔</button><button class="link" id="impst">匯入進度檔</button><input id="impf" type="file" accept=".json,application/json" hidden><!--@/pub--><button class="link" id="wipe">清除所有匯入檔案</button></div>
 <!--@pub--><div class="foot" style="display:block;line-height:1.6;font-size:12px;opacity:.85"><b>聲明：</b>這是個人製作的非官方學習工具，與 SOA、ASM（Actuarial Study Materials）及 Texas Instruments 沒有任何關係或背書。其中的練習題、解說、總複習與圖解皆為原創；「Exam P」、「ASM」、「TI-30XS」等名稱屬於各自的權利人，僅用於說明用途。本站不含任何講義或考題原文，使用者需自行匯入合法取得的檔案。</div><!--@/pub-->
-<div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.31 · Jim Lu</div>
+<div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.32 · Jim Lu</div>
 <details class="logd"><summary>更新紀錄 Changelog</summary><ul>
+<li>筆記欄打字或用鍵盤麥克風時，上面的卡片縮成一小條、隱藏按鈕列，筆記區放大；收起鍵盤自動還原</li>
 <li>懶人模式裡的提示（書籤、存檔、語音錯誤）原本被蓋住看不到，現在浮在畫面上；語音不能用時自動點開筆記欄改用鍵盤麥克風</li>
 <li>AI 回答加清除／收合，粗體正確顯示；存檔的筆記預設只顯示一行，點內文展開；可隱藏整個清單</li>
 <li>懶人模式預設收起段落按鈕列與下方工具列，卡片區多出約 110px；按「選單」展開書籤、英文、筆記</li>
@@ -1692,6 +1694,13 @@ async function lzGoNote(x){if(!LZ||LZ.n!==x.n){st.lzp=st.lzp||{};await lzOpen(x.
 (()=>{const L=$('#lazy'),b=$('#lzfs');const ap=()=>{const f=st.lzfs!==false;L.classList.toggle('fs',f);b.textContent=f?'選單':'收起';window.dispatchEvent(new Event('resize'))};
   b.addEventListener('click',()=>{st.lzfs=st.lzfs===false;save();ap()});ap();
   new MutationObserver(()=>{if(L.classList.contains('on'))ap()}).observe(L,{attributes:true,attributeFilter:['class']})})();
+
+(()=>{const L=$('#lazy'),vv=window.visualViewport;
+  const fit=()=>{if(!vv)return;if(L.classList.contains('kb')){L.style.height=vv.height+'px';L.style.top=vv.offsetTop+'px';L.style.bottom='auto'}else{L.style.height='';L.style.top='';L.style.bottom=''}};
+  const isIn=t=>t&&t.closest&&t.closest('#lzsheet')&&/^(TEXTAREA|INPUT)$/.test(t.tagName);
+  document.addEventListener('focusin',e=>{if(isIn(e.target)){L.classList.add('kb');fit();setTimeout(fit,250);setTimeout(()=>{try{e.target.scrollIntoView({block:'nearest'})}catch(x){}},300)}});
+  document.addEventListener('focusout',e=>{if(isIn(e.target))setTimeout(()=>{if(!isIn(document.activeElement)){L.classList.remove('kb');fit()}},150)});
+  if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}})();
 function lzFit(c,el){el.style.zoom='';let z=1;for(let k=0;k<4;k++){const over=c.scrollHeight-c.clientHeight;if(over<=4)break;z=Math.max(.4,z*(1-(over+12)/Math.max(el.offsetHeight*z,1)));el.style.zoom=z}}
 function lzGo(d){if(!LZ)return;const s=LZ.steps[st.lazy.i];
   if(d>0&&s.k==='fm'&&!lzFmDone)return lzFm(s);
