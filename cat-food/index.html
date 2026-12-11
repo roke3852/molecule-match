@@ -177,6 +177,9 @@ table.t td.n{text-align:center;font-variant-numeric:tabular-nums}
 .dbph{flex:none;width:84px;height:96px;border-radius:10px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:zoom-in;padding:4px;position:relative}
 .dbph img{max-width:100%;max-height:100%;object-fit:contain;display:block}
 .dbph .cv{width:56px;height:auto}
+.dbcam{position:absolute;right:4px;bottom:4px;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.dbcam .i{width:15px;height:15px}
+.dbph .addt{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:11px;color:var(--mute)}
 .dbph.nop{background:var(--sunken);cursor:default}
 .dbb{flex:1;min-width:0}
 .dbbar{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
@@ -264,8 +267,8 @@ const r1=n=>Math.round(n*10)/10;
 const fmtD=s=>{const d=new Date(s+"T00:00");return (d.getMonth()+1)+"/"+d.getDate()+" 週"+"日一二三四五六"[d.getDay()]};
 
 let S;
-function blank(){return{cat:{name:"毛毛",target:null,goal:null,factor:0.8,updatedAt:0},foods:{},logs:{},weights:{},meds:{},days:{},favs:{},savedAt:0}}
-function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!S||!S.foods)S=blank();["foods","logs","weights","meds","days","favs"].forEach(k=>S[k]=S[k]||{})}
+function blank(){return{cat:{name:"毛毛",target:null,goal:null,factor:0.8,updatedAt:0},foods:{},logs:{},weights:{},meds:{},days:{},favs:{},dbph:{},savedAt:0}}
+function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!S||!S.foods)S=blank();["foods","logs","weights","meds","days","favs","dbph"].forEach(k=>S[k]=S[k]||{})}
 let onSaved=()=>{};
 function save(){S.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("存檔失敗")}onSaved()}
 const live=o=>Object.values(o).filter(x=>!x.del);
@@ -960,7 +963,7 @@ CANDB.forEach(d=>{d.pk=d.pk||(d.type==="pouch"?"pouch":"can");d.mn=d.mn||"主食
 ["sc-tuna","sc-wb","sc-chk"].forEach(id=>{const d=CANDB.find(x=>x.id===id);if(d)d.mn="副食"});
 function ensureDB(){
   if(dbLoaded)return Promise.resolve();
-  if(!dbLoading)dbLoading=fetch("cans.json").then(r=>r.json()).then(j=>{j.cans.forEach(d=>CANDB.push(d));DBMETA=j.meta;dbLoaded=true}).catch(()=>{dbLoading=null});
+  if(!dbLoading)dbLoading=fetch("cans.json").then(r=>r.json()).then(j=>{const hp=j.handPh||{};CANDB.forEach(d=>{if(hp[d.id]&&!d.ph)d.ph=hp[d.id]});j.cans.forEach(d=>CANDB.push(d));DBMETA=j.meta;dbLoaded=true}).catch(()=>{dbLoading=null});
   return dbLoading;
 }
 const lc=x=>String(x||"").toLowerCase().replace(/[\s　・·]+/g,"");
@@ -985,7 +988,8 @@ function dbFind(name,brand){
   return{exact:exact.map(x=>x[0]),same};
 }
 const PHB="https://img.purrmaster.com/greytiger/cat-products/";
-const phURL=d=>d.ph?(d.ph.startsWith("http")?d.ph:PHB+d.ph):"";
+const myPh=id=>{const x=S.dbph[id];return x&&!x.del?x.img:""};
+const phURL=d=>myPh(d.id)||(d.ph?(d.ph.startsWith("http")?d.ph:PHB+d.ph):"");
 const isFav=id=>!!(S.favs[id]&&!S.favs[id].del);
 function favToggle(id){if(isFav(id))remove("favs",id);else put("favs",{id,ts:Date.now()});return isFav(id)}
 function brandColor(b){let h=0;for(const c of String(b))h=(h*31+c.charCodeAt(0))%360;return `hsl(${h} 38% 58%)`}
@@ -994,7 +998,7 @@ function shopURL(d,w){const q=encodeURIComponent((d.b+" "+d.n).replace(/\s+/g," 
 function dbCard(d,btn,opt){
   const ph=phURL(d),kind=d.pk==="pouch"?"pouch":d.pk==="stick"?"stick":d.pk==="dry"?"bag":"can";
   return `<div class="dbc"><div class="dbc2">
-   <div class="dbph ${ph?"":"nop"}" ${ph?`data-zoom="${esc(d.id)}"`:""}>${ph?`<img loading="lazy" src="${esc(ph)}" alt="${esc(d.b+" "+d.n)}" onerror="this.parentNode.classList.add('nop');this.parentNode.removeAttribute('data-zoom');this.outerHTML=canSvg(brandColor('${esc(d.b).replace(/'/g,"")}'),'${kind}',56)">`:canSvg(brandColor(d.b),kind,56)}</div>
+   <div class="dbph ${ph?"":"nop"}" ${ph?`data-zoom="${esc(d.id)}"`:`data-dbcam="${esc(d.id)}" style="cursor:pointer"`}>${ph?`<img loading="lazy" src="${esc(ph)}" alt="${esc(d.b+" "+d.n)}" onerror="this.parentNode.classList.add('nop');this.parentNode.removeAttribute('data-zoom');this.outerHTML=canSvg(brandColor('${esc(d.b).replace(/'/g,"")}'),'${kind}',56)">`:canSvg(brandColor(d.b),kind,56)+`<span class="addt">點我加照片</span>`}<button type="button" class="dbcam" data-dbcam="${esc(d.id)}" aria-label="${ph?"換照片":"加照片"}">${ic("cam",15)}</button></div>
    <div class="dbb"><div class="t">${esc(d.b)}${d.be&&d.be!==d.b?` <span class="muted" style="font-weight:400">${esc(d.be)}</span>`:""}</div>
     <div class="t" style="font-size:15px">${esc(d.n)}</div>
     <div class="s">${d.k?`<b style="font-family:var(--mono);color:var(--ink)">${d.k}</b> kcal/100g`:"熱量查不到"}${d.sh?"・"+esc(d.sh):""}${d.o?"・"+esc(d.o):""}${d.gr?"・含穀":""}${d.gum?"・含膠":""}</div>
@@ -1010,7 +1014,18 @@ function dbCard(d,btn,opt){
     <a class="srcl" href="${esc(d.src)}" target="_blank" rel="noopener">來源</a></div></div>`;
 }
 /* 卡片上的最愛、放大照片（用事件委派，任何放卡片的地方都能用） */
+const dbPhIn=document.createElement("input");dbPhIn.type="file";dbPhIn.accept="image/*";dbPhIn.style.display="none";document.body.appendChild(dbPhIn);
+let dbPhFor="";
+dbPhIn.onchange=()=>{const f=dbPhIn.files[0];dbPhIn.value="";if(!f||!dbPhFor)return;const id=dbPhFor;
+  photoFrom(f).then(u=>{put("dbph",{id,img:u});document.querySelectorAll(`[data-dbcam="${CSS.escape(id)}"],[data-zoom="${CSS.escape(id)}"]`).forEach(()=>{});
+    const box=[...document.querySelectorAll(".dbph")].find(b=>b.querySelector(`[data-dbcam="${CSS.escape(id)}"]`));
+    if(box){box.classList.remove("nop");box.setAttribute("data-zoom",id);box.removeAttribute("data-dbcam");box.style.cursor="";box.innerHTML=`<img src="${u}" alt=""><button type="button" class="dbcam" data-dbcam="${esc(id)}" aria-label="換照片">${ic("cam",15)}</button>`}
+    toast("照片已存，會跟著雲端同步")}).catch(()=>toast("這張照片讀不出來，換一張試試"))};
 document.addEventListener("click",e=>{
+  const cam=e.target.closest("[data-dbcam]");
+  if(cam){e.preventDefault();e.stopPropagation();dbPhFor=cam.dataset.dbcam;
+    if(cam.classList.contains("dbcam")&&myPh(dbPhFor)){if(confirm("要換一張照片嗎？\n按「取消」可以改成刪除自己拍的照片。")){dbPhIn.click()}else if(confirm("刪除自己拍的這張照片？")){remove("dbph",dbPhFor);toast("已刪除，重新打開資料庫就會換回原本的圖")}return}
+    dbPhIn.click();return}
   const f=e.target.closest("[data-fav]");
   if(f){e.preventDefault();const on=favToggle(f.dataset.fav);document.querySelectorAll(`[data-fav="${CSS.escape(f.dataset.fav)}"]`).forEach(b=>{b.classList.toggle("on",on);b.querySelector("span").textContent=on?"已加最愛":"最愛"});toast(on?"已加到最愛":"已從最愛移除");if(window.dbFavChanged)dbFavChanged();return}
   const z=e.target.closest("[data-zoom]");
@@ -1199,7 +1214,7 @@ function multi(sel,arr){const el=$(sel);el.onclick=e=>{const b=e.target.closest(
 
 /* ---------- 合併（匯入、雲端同步共用）：每筆取較新的 ---------- */
 function merge(d){
-  ["foods","logs","weights","meds","days","favs"].forEach(k=>{S[k]=S[k]||{};Object.values(d[k]||{}).forEach(o=>{const m=S[k][o.id];if(!m||(o.updatedAt||0)>(m.updatedAt||0))S[k][o.id]=o})});
+  ["foods","logs","weights","meds","days","favs","dbph"].forEach(k=>{S[k]=S[k]||{};Object.values(d[k]||{}).forEach(o=>{const m=S[k][o.id];if(!m||(o.updatedAt||0)>(m.updatedAt||0))S[k][o.id]=o})});
   if(d.cat&&(d.cat.updatedAt||0)>(S.cat.updatedAt||0))S.cat=d.cat;
 }
 
