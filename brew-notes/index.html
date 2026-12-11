@@ -2470,7 +2470,7 @@ function drawForm(){setTimeout(wovDraw,0);useT(F);if(spOf(F)){F.mode='full';if(!
     ${true?`<fieldset><legend>貼上筆記</legend>${F._paste?`<label class="f">把整段沖煮筆記貼在這裡<textarea id="f-_pasteText" data-f="_pasteText" data-t="str" rows="6">${esc(F._pasteText||'')}</textarea></label><div class="row"><button type="button" class="btn sm pri" data-act="parse">自動填寫</button><span class="sub" id="parseMsg">${esc(F._parseMsg||'')}</span></div>`:`<div class="row"><button type="button" class="btn sm pri" data-act="voice">語音記一杯（有提示卡）</button><button type="button" class="btn sm" data-act="pasteToggle">貼上文字筆記，自動填寫下面的欄位</button><span class="sub">${esc(F._parseMsg||'')}</span></div>`}</fieldset>`:''}
     ${projects().length?`<fieldset><legend>實驗專案</legend><label class="f">加入實驗<select data-prjsel>${['<option value="">不加入</option>'].concat(projects().map(p=>`<option value="${esc(p.id)}" ${F._prj===p.id?'selected':''}>${esc(p.name)}（變因：${XL(p.v)}）</option>`)).join('')}</select></label>${F._prj&&prjById(F._prj)?`<div class="sub">已帶入這個實驗的固定條件，只要改「${XL(prjById(F._prj).v)}」。</div>`:''}</fieldset>`:''}
     <fieldset><legend>豆子</legend>${blendFormHtml()}${F.blend||F._bl?'':`<label class="f">豆子<select id="f-beanId" data-f="beanId" data-t="str">${(()=>{const o=b=>`<option value="${esc(b.id)}" ${b.id===F.beanId?'selected':''}>${esc(b.name)}</option>`,sm=S.beans.filter(b=>isSmp(b)&&(!b.archived||b.id===F.beanId));return S.beans.filter(b=>!isSmp(b)).map(o).join('')+(sm.length?`<optgroup label="${SMP}">${sm.map(o).join('')}</optgroup>`:'')})()}</select></label>`}
-      <div class="row">${(x=>x&&x.process?`<span class="tag">${esc(x.process)}</span>`:'')(F.blend||F._bl?null:beanById(F.beanId))}${rd!=null?`<span class="tag mono">養豆第 ${rd} 天</span>`:''}${st?`<span class="pill ${st.c}">${st.t}</span>`:''}</div>
+      <div class="row">${(x=>x&&x.process?`<span class="tag">${esc(x.process)}</span>`:'')(F.blend||F._bl?null:beanById(F.beanId))}${rd!=null?`<span class="tag mono">養豆第 ${rd} 天</span>`:''}${st?`<span class="pill ${st.c}">${st.t}</span>`:''}</div>${F.blend||F._bl||!F.beanId?'':`<div class="row" style="margin:6px 0 0"><button type="button" class="btn sm" style="display:inline-flex;align-items:center;gap:6px;text-align:left" data-act="beanAnaEval" data-id="${esc(F.beanId)}">${ico('flask')} 看這支豆子的介紹與分析（評測參考）</button></div>`}
       <label class="f">沖煮時間<input id="f-ts" type="datetime-local" data-f="ts" data-t="dt" value="${isoLocal(F.ts)}"></label></fieldset>
     <fieldset><legend>參數</legend>${recFormHtml()}${base&&!F._edit?'<div class="sub">已帶入上一杯的設定，只要改這次有變動的欄位。</div>':''}
       ${paramsHtml(inp,ta)}
@@ -3630,7 +3630,7 @@ function vDesk(){
   if(!gear('grinder').length||!gear('dripper').length)return gearLib()+'<div class="card sub">至少新增一台磨豆機和一個濾杯，就能開始擺桌。</div>';
   const c=curSel(),miss=missing();
   let h=`<div class="between" style="align-items:center"><h2 style="margin:0">沖煮桌</h2>${Object.keys(SEL).length?'<button class="btn sm" data-act="clearDesk">清空桌面</button>':''}</div>`+deskHtml();
-  if(c.bean)h+=`<div class="row" style="margin:8px 0 0"><button type="button" class="btn sm" data-act="beanAna" data-id="${esc(c.bean.id)}">${ico('flask')} 看這支豆子的介紹與分析</button><span class="sub">${esc(shortBean(c.bean))}</span></div>`;
+  if(c.bean)h+=`<div class="row" style="margin:8px 0 0"><button type="button" class="btn sm" style="display:inline-flex;align-items:center;gap:6px;text-align:left" data-act="beanAna" data-id="${esc(c.bean.id)}">${ico('flask')} 看這支豆子的介紹與分析</button><span class="sub">${esc(shortBean(c.bean))}</span></div>`;
   h+=deskRecHtml(c)+`<div id="recOut"></div>`;
   if(miss.length)h+=`<div class="card sub">還差：${miss.join('、')}。把下面的器材拖到桌上對應的空格，或點一下直接放上去。</div>`;
   else{const r=suggest(c);h=h.replace('<div id="recOut"></div>','<div id="recOut">'+(c.bean?`<div class="row" style="margin-top:4px"><span class="pill ${beanStatus(c.bean).c}">${beanStatus(c.bean).t}</span><span class="tag">${esc(PL[beanTraits(c.bean).proc])}</span></div>`:'')+recipeCard(r,c)+(S.ai&&S.ai.key===comboKey(c)+c.bean.id?recipeCard(S.ai.r,c,true):'')+'</div>');
@@ -4133,9 +4133,14 @@ function roastGuide(b){const a=has(b.agtron)?+b.agtron:null,g=has(b.agtronG)?+b.
   /* 4 判斷 */
   out.push(`<details><summary>要不要在意？<span class="rgv">看杯測</span></summary><div class="rgb"><p>Agtron 是顏色，不是味道。先喝一杯，再回頭對照：</p><p><b>發展不足：</b>青草、穀物、乾澀、酸而薄、尾韻短。有的話才需要往「細、熱」調。</p><p><b>發展足夠：</b>酸質乾淨、有甜感、尾韻清楚，差值再大也不用管。</p></div></details>`);
   return `<div class="rgd"><div class="rgh">怎麼看這些數字（點開）</div>${out.join('')}</div>`}
-function beanAnaPop(id){const b=beanById(id);if(!b)return;const bs=brewsOf(id),sc=bs.filter(x=>rk(x)!=null),best=sc.slice().sort((x,y)=>rk(y)-rk(x)||y.ts-x.ts)[0],judged=bs.filter(x=>x.met),met=judged.length?Math.round(judged.filter(x=>x.met==='yes').length/judged.length*100):null,st=beanStatus(b),d=restDay(b),hasR=has(b.agtron)||has(b.agtronG)||b.roastLevel;
+function beanAnaPop(id,ev){const b=beanById(id);if(!b)return;const bs=brewsOf(id),sc=bs.filter(x=>rk(x)!=null),best=sc.slice().sort((x,y)=>rk(y)-rk(x)||y.ts-x.ts)[0],judged=bs.filter(x=>x.met),met=judged.length?Math.round(judged.filter(x=>x.met==='yes').length/judged.length*100):null,st=beanStatus(b),d=restDay(b),hasR=has(b.agtron)||has(b.agtronG)||b.roastLevel;
   const sp=bs.filter(x=>has(x.tds)&&has(x.ey)),rc=sc.filter(x=>has(x.restDay));
-  const h=`<div class="sheet-head"><b>${esc(b.name)}</b><button class="btn sm" data-act="close">關閉</button></div><div class="sheet-body">
+  const last=ev?bs.slice().sort((x,y)=>y.ts-x.ts)[0]:null,evH=ev?`<fieldset class="evref"><legend>評測參考</legend>${last?`<div class="sub">上一杯 ${esc(when(last.ts))}${rk(last)!=null?'・總評 '+rk(last):''}</div><div class="mono" style="font-size:13px">${esc(paramLine(last))}</div>${flavHtml(allFlavors(last)).length?`<div class="row">${flavHtml(allFlavors(last))}</div>`:''}${last.next?`<div class="bc-next" style="white-space:pre-line;overflow:visible;margin-top:6px">上次寫的下次調整 → ${esc(last.next)}</div>`:''}`:'<div class="sub">這支豆子還沒有沖過，這杯就是第一杯。</div>'}
+    ${best&&best!==last?`<div class="sub" style="margin-top:8px">最高總評 ${rk(best)}・${esc(paramLine(best))}</div>`:''}
+    ${b.notes?`<div class="sub" style="margin-top:8px">標示風味：${esc(b.notes)}</div>`:''}
+    <div class="sub" style="margin-top:8px">香氣打分尺度：0 沒有・1 隱約・2 明顯但弱・3 清楚・4 強・5 主角。</div></fieldset>`:'',
+  head=ev?`<div class="ihp rpop" role="dialog" style="max-height:90vh;display:flex;flex-direction:column;padding:0;overflow:hidden"><div class="sheet-head"><b>${esc(b.name)}</b><button type="button" class="btn sm" data-x="1">關閉</button></div><div class="sheet-body" style="overflow:auto;flex:1;padding:12px 16px 18px">`:`<div class="sheet-head"><b>${esc(b.name)}</b><button class="btn sm" data-act="close">關閉</button></div><div class="sheet-body">`;
+  const h=head+evH+`
     <div class="row"><span class="pill ${st.c}">${st.t}</span><span class="tag">${esc(PL[beanTraits(b).proc])}</span>${d!=null?`<span class="tag mono">養豆第 ${d} 天</span>`:''}</div>
     ${hasR?`<div class="row" style="margin:6px 0"><button type="button" class="tag rtag" data-act="roastPop" data-id="${esc(b.id)}">${roastChip(b)}<i class="rgo">›</i></button></div>`:''}
     <fieldset><legend>這支豆子</legend><dl class="kv">${[['產區',[b.origin,b.region].filter(Boolean).join(' ')],['處理廠',b.station],['品種',b.variety],['處理法',b.process],['海拔',b.altitude],['烘焙商',b.roaster],['烘焙日',b.roast],['標示風味',b.notes]].filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></fieldset>
@@ -4147,8 +4152,8 @@ function beanAnaPop(id){const b=beanById(id);if(!b)return;const bs=brewsOf(id),s
     <h2>甜蜜點圖</h2><div class="card">${sp.length?scatter({pts:sp.map(x=>({x:x.ey,y:x.tds,score:x.score,id:x.id,tip:`${when(x.ts)} ${x.score??''}分`})),xd:dom(sp.map(x=>x.ey),0.8),yd:dom(sp.map(x=>x.tds),0.06),xl:'萃取率 %',yl:'TDS %'}):'<div class="sub">填了 TDS 與萃取率的紀錄會畫在這裡。</div>'}</div>
     ${d!=null?`<h2>養豆曲線</h2><div class="card">${rc.length?scatter({pts:rc.map(x=>({x:x.restDay,y:x.score,score:x.score,id:x.id,tip:`第 ${x.restDay} 天 ${x.score}分`})),xd:dom(rc.map(x=>x.restDay).concat([b.winStart??7]),2),yd:[0,5.5],xl:'養豆天數',yl:'總分',band:[b.winStart??7,b.winEnd??30]}):`<div class="sub">有總分的紀錄會依養豆天數畫在這裡。</div>`}</div>`:''}`
     :`<div class="card sub">這支豆子還沒有沖煮紀錄。沖一杯、記下分數之後，這裡會出現甜蜜點、排行與養豆曲線。</div>`}
-  </div><div class="sheet-foot"><button class="btn" data-act="beanAnaFull" data-id="${esc(b.id)}">完整分析頁</button><button class="btn" data-act="beanDetail" data-id="${esc(b.id)}">豆子資料</button><button class="btn pri" data-act="new" data-bean="${esc(b.id)}">記一杯</button></div>`;
-  openSheet(h)}
+  </div>${ev?'</div>':`<div class="sheet-foot"><button class="btn" data-act="beanAnaFull" data-id="${esc(b.id)}">完整分析頁</button><button class="btn" data-act="beanDetail" data-id="${esc(b.id)}">豆子資料</button><button class="btn pri" data-act="new" data-bean="${esc(b.id)}">記一杯</button></div>`}`;
+  if(ev)popShow(h);else openSheet(h)}
 function roastPop(id){const b=beanById(id);if(!b)return;const om=omniHtml(b);
   popShow(`<div class="ihp rpop" role="dialog"><div class="ihh"><b>烘焙度<small class="sub" style="font-weight:400;margin-left:8px">${esc(bnShort(b))}</small></b><button type="button" data-x="1" aria-label="關閉">✕</button></div>
   <div class="rpsc">${roastScale(b.agtron,b.agtronG)}<div class="sub">${b.roastLevel?`標示：${esc(b.roastLevel)}・`:''}${roastNote(b.agtron,b.agtronG)||'還沒量 Agtron。'}</div></div>
@@ -4527,6 +4532,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='fwT__'){const fs=el.closest('fieldset')||document;fs.querySelectorAll('[data-fwp]').forEach(d=>d.hidden=d.dataset.fwp!==el.dataset.v);fs.querySelectorAll('[data-act="fwT"]').forEach(x=>x.classList.toggle('on',x===el))}
   else if(a==='roastPop'){roastPop(el.dataset.id)}
   else if(a==='beanAna'){beanAnaPop(el.dataset.id)}
+  else if(a==='beanAnaEval'){beanAnaPop(el.dataset.id,true)}
   else if(a==='beanAnaFull'){S.aMode='one';S.aBean=el.dataset.id;closeSheet();location.hash='#analysis'}
   else if(a==='useAdd'){useAddSheet(id,v,el.dataset.from)}
   else if(a==='useK'){const b=S.beans.find(x=>x.id===id),last=b&&(b.uses||[]).filter(u=>u.k===v).slice(-1)[0];$('#uK').value=v;document.querySelectorAll('.uk').forEach(x=>x.classList.toggle('on',x===el));if(last){if(!$('#uG').value)$('#uG').value=last.g;if(!$('#uN').value)$('#uN').value=last.note||''}}
