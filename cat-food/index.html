@@ -1001,7 +1001,7 @@ function dbCard(d,btn,opt){
     <div class="s"><span class="pill tagp" style="margin-right:4px">${PKN[d.pk||"can"]||"罐頭"}</span><span class="pill ${d.mn==="副食"?"st-watch":"tagp"}" style="margin-right:6px">${esc(d.mn||"主食")}</span>${(d.sz||[]).map(z=>`${z[0]}g${z[1]?" NT$"+z[1]:""}`).join("／")||(d.g?d.g+"g":"")}${p100(d)?`<span class="muted">・每 100g NT$${Math.round(p100(d))}</span>`:""}</div>
     <div class="meta" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px">${ingReport(d.ing,"",1)}</div></div></div>
    ${d.note?`<div class="s" style="color:var(--warnink);margin-top:6px">${esc(d.note)}</div>`:""}
-   <details class="dbing"><summary>看完整成分</summary>${esc(d.ing)}</details>
+   ${d.ing?`<details class="dbing"><summary>看完整成分</summary>${esc(d.ing)}</details>`:`<div class="dbing">成分查不到${d.note?"":"，請對照罐子上的成分表"}。</div>`}
    <div class="dbbar">${btn||""}
     <button class="ibtn fav ${isFav(d.id)?"on":""}" type="button" data-fav="${esc(d.id)}">${ic("heart",15)}<span>${isFav(d.id)?"已加最愛":"最愛"}</span></button>
     <a class="ibtn" href="${shopURL(d,"shopee")}" target="_blank" rel="noopener">${ic("bag",15)}蝦皮</a>
@@ -1029,7 +1029,7 @@ function dbPanel(f){
     <button class="btn sm" type="button" id="dbAsk">請 Claude 補進資料庫</button></div>
    <div class="hint">上網查到的成分文字，複製貼到上面的成分欄，會自動辨識過敏原。</div>`;
   let h="";
-  if(!name&&!brand)h=`<div class="hint" style="margin-top:8px">填好名稱或品牌（或拍照），會自動到成分資料庫（${CANDB.length.toLocaleString()} 款主食罐）找。</div>`;
+  if(!name&&!brand)h=`<div class="hint" style="margin-top:8px">填好名稱或品牌（或拍照），會自動到成分資料庫（${CANDB.length.toLocaleString()} 款貓罐、餐包）找。</div>`;
   else if(r.exact.length)h=`<div class="hint" style="margin-top:8px;color:var(--ink)"><b>成分資料庫找到相符的罐頭</b></div>`+r.exact.slice(0,3).map(d=>dbCard(d,`<button class="btn pri sm" type="button" data-dbuse="${d.id}">${f.dbId===d.id?"已帶入，再帶一次":"帶入成分和熱量"}</button>`)).join("")+`<details style="margin-top:6px"><summary class="muted" style="font-size:13px">不是這款？</summary>${ask}</details>`;
   else if(r.same.length)h=`<div class="hint" style="margin-top:8px;color:var(--ink)"><b>資料庫有這個牌子，選一個口味：</b></div><div class="opt" style="margin-top:4px">${r.same.slice(0,60).map(d=>`<button type="button" data-dbshow="${d.id}">${esc(d.n)}</button>`).join("")}${r.same.length>60?`<span class="muted">還有 ${r.same.length-60} 款，請把口味打進名稱欄縮小範圍</span>`:""}</div><div id="dbOne"></div>`+ask;
   else h=`<div class="hint" style="margin-top:8px">成分資料庫裡沒有這款。</div>`+ask;
@@ -1082,7 +1082,7 @@ function dbSheet(){
   if(!dbLoaded){open(`<h3>罐頭成分資料庫<button data-x>×</button></h3><div class="empty">正在載入資料庫…</div>`);ensureDB().then(()=>{if(dbLoaded)dbSheet();else $("#sheetIn").innerHTML=`<h3>罐頭成分資料庫<button data-x>×</button></h3><div class="empty">載入失敗，請確認網路後再試。</div>`});return}
   const sus=suspectTags(),brands=[...new Set(CANDB.map(d=>d.b))].sort((a,b)=>a.localeCompare(b,"zh-Hant"));
   open(`<h3>罐頭成分資料庫<button data-x>×</button></h3>
-  <div class="hint" style="margin-top:0">台灣買得到的主食罐 ${CANDB.length.toLocaleString()} 款、${brands.length} 個品牌。紅色標籤是毛毛目前可疑的過敏原${sus.length?"（"+sus.map(esc).join("、")+"）":"（還沒有，分析頁累積紀錄後才會出現）"}。</div>
+  <div class="hint" style="margin-top:0">台灣買得到的貓罐、餐包 ${CANDB.length.toLocaleString()} 款（主食 ${CANDB.filter(d=>d.mn!=="副食").length.toLocaleString()}、副食 ${CANDB.filter(d=>d.mn==="副食").length.toLocaleString()}），${brands.length} 個品牌。紅色標籤是毛毛目前可疑的過敏原${sus.length?"（"+sus.map(esc).join("、")+"）":"（還沒有，分析頁累積紀錄後才會出現）"}。</div>
   <div class="dbtabs" id="dbTab"><button type="button" data-v="all" class="${dbTab==="all"?"on":""}">全部</button><button type="button" data-v="fav" class="${dbTab==="fav"?"on":""}">我的最愛 <span id="dbFavN">${Object.values(S.favs).filter(x=>!x.del).length}</span></button></div>
   <input class="search" id="dbQ" placeholder="搜尋品牌、口味或成分，例如：鴨、兔、雞肝" value="${esc(dbQ)}" style="margin-top:2px">
   <div class="sortrow"><span class="muted">品牌</span><select id="dbBr" style="flex:1;min-width:0"><option value="">全部品牌</option>${brands.map(b=>`<option ${b===dbBr?"selected":""}>${esc(b)}</option>`).join("")}</select>
@@ -1091,10 +1091,10 @@ function dbSheet(){
   ${ixBar()}
   <div class="ixn" id="dbN"></div>
   <div id="dbL"></div>
-  <div class="hint" style="margin-top:10px">資料來源：${DBMETA?esc(DBMETA.src)+"（"+DBMETA.date+" 整理）":"Purrmaster"}，另加 Claude 補查的 ${HANDN} 款。價格是該網站的參考售價，各通路會不同。「罐頭／餐包」是依品名判斷的，品名沒寫「餐包」的都算罐頭。這份資料以主食罐為主，副食罐目前只有少數幾款。廠商可能改配方，買的時候還是對照一下罐子上的成分。</div>`);
+  <div class="hint" style="margin-top:10px">資料來源：${DBMETA?esc(DBMETA.src)+"（"+DBMETA.date+" 整理）":"Purrmaster"}，另加 Claude 補查的 ${HANDN} 款。價格是該網站的參考售價，各通路會不同。「罐頭／餐包」是依品名判斷的，品名沒寫「餐包」的都算罐頭。副食罐與餐包來自寵物公園網路商店的商品頁，大約一半沒寫熱量；少數商品頁把整個系列的成分列在一起、對不出是哪個口味，這些就標「成分查不到」，設了成分篩選時會先藏起來。廠商可能改配方，買的時候還是對照一下罐子上的成分。</div>`);
   let sort=dbSortK;$("#dbSort").value=sort;
-  const draw=(more)=>{const q=lc(dbQ);if(!more)dbN=40;
-    let L=CANDB.filter(d=>(dbTab!=="fav"||isFav(d.id))&&(!dbBr||d.b===dbBr)&&(!q||lc(d.b+d.be+d.n+d.ing).includes(q))&&dbfPass(d)&&ixPass(dbTags(d)));
+  const draw=(more)=>{const qs=String(dbQ||"").toLowerCase().split(/\s+/).filter(Boolean).map(lc);if(!more)dbN=40;
+    let L=CANDB.filter(d=>(dbTab!=="fav"||isFav(d.id))&&(!dbBr||d.b===dbBr)&&(!qs.length||(t=>qs.every(q=>t.includes(q)))(lc(d.b+" "+d.be+" "+d.n+" "+d.ing)))&&dbfPass(d)&&(!ixOn()||d.ing)&&ixPass(dbTags(d)));
     if(sort==="k")L=L.slice().sort((a,b)=>(+a.k||1e9)-(+b.k||1e9));
     if(sort==="p")L=L.slice().sort((a,b)=>(price1(a)||1e9)-(price1(b)||1e9));
     if(sort==="p100")L=L.slice().sort((a,b)=>(p100(a)||1e9)-(p100(b)||1e9));
