@@ -87,8 +87,9 @@ h2{font-size:20px;margin:30px 0 6px;padding-bottom:8px;border-bottom:2px solid v
   <div class="foot lgrow"><span>Language</span><span class="lgm"><button type="button" data-l="zh">中</button><button type="button" data-l="en">EN</button><button type="button" data-l="both">中英</button></span></div>
   <div class="foot"><span>講義不包含在本站，請匯入你自己合法取得的 PDF，只存在你的瀏覽器。</span><button class="link" id="expst">匯出進度檔</button><button class="link" id="impst">匯入進度檔</button><input id="impf" type="file" accept=".json,application/json" hidden><button class="link" id="wipe">清除所有匯入檔案</button></div>
 <div class="foot" style="display:block;line-height:1.6;font-size:12px;opacity:.85"><b>聲明：</b>這是個人製作的非官方學習工具，與 SOA、ASM（Actuarial Study Materials）及 Texas Instruments 沒有任何關係或背書。其中的練習題、解說、總複習與圖解皆為原創；「Exam P」、「ASM」、「TI-30XS」等名稱屬於各自的權利人，僅用於說明用途。本站不含任何講義或考題原文，使用者需自行匯入合法取得的檔案。</div>
-<div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.3 · Jim Lu</div>
+<div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.4 · Jim Lu</div>
 <details class="logd"><summary>更新紀錄 Changelog</summary><ul>
+<li>全站次方改成上標；補集統一寫 A′；公式統一用 ÷ ×；平板公式卡改單欄。Superscripts everywhere, A′ for complements, ÷ × in formulas, single-column formula cards on tablets.</li>
 <li>整本講義切章失敗時，自動改用整本模式（不切檔，直接按頁碼開各章）。If splitting fails, chapters open directly from the whole-book PDF.</li>
 <li>可以直接匯入整本講義 PDF，會自動切成各章。Import the whole manual as one PDF; it is split into chapters automatically.</li>
 <li>連連看：中文、英文、中英對照三種顯示。Purpose Match: Chinese, English, or both.</li>
@@ -540,7 +541,7 @@ function render(){
   if(st.tab==='fc'){renderDecks();return}
   if(st.tab==='mg'){renderGames();return}
   if(st.tab==='calc'){$('#body').innerHTML='<p class="msg" style="margin-top:14px">TI-30XS / XB MultiView 的按鍵教學，加上兩種計時挑戰。</p><button class="btn pri" style="width:100%;justify-content:center;min-height:52px;margin-top:8px" id="calcgo">打開計算機教室</button>'+NZ_HTML;nzInit();return}
-  if(st.tab==='prac'){$('#body').innerHTML='<p class="msg" style="margin-top:14px">邊解題邊用計算機和草稿區，並有逐步的解題導覽。目前是試作版（4 題）。</p><button class="btn pri" style="width:100%;justify-content:center;min-height:52px;margin-top:8px" id="pracgo">打開解題練習</button>';return}
+  if(st.tab==='prac'){$('#body').innerHTML='<p class="msg" style="margin-top:14px">邊解題邊用計算機和草稿區，並有逐步的解題導覽。共 40 題，涵蓋 14 課。</p><button class="btn pri" style="width:100%;justify-content:center;min-height:52px;margin-top:8px" id="pracgo">打開解題練習</button>';return}
   if(st.tab==='rv'){renderRV();return}
   if(st.tab==='hard'){renderHard();return}
   if(total&&st.tab==='quiz'){renderQuiz();return}
@@ -1454,5 +1455,15 @@ document.querySelectorAll('.lgm button').forEach(b=>b.onclick=()=>{__st().cgLang
 const s=document.createElement('script');s.src='steps/ui.js';s.onload=sync;document.body.appendChild(s);setTimeout(sync,1500)})();
 </script>
 <script>/*offline*/if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});</script>
+<script>
+/* 全站上標：把 x^2、e^(−x/θ)、∫₀^∞ 這類寫法統一顯示成上標（解題練習頁另有自己的處理） */
+(function(){const RX=/\^(\{[^{}]*\}|\((?:[^()]|\([^()]*\))*\)|\([^()]+$|[−-]?(?:∞|[A-Za-zθλμσα-ω0-9]+(?:\.[0-9]+)?))/g;
+const SKIP='#pracb,textarea,input,script,style,[contenteditable],[data-nosup],code';
+function run(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.data.indexOf('^')<0?2:(n.parentElement&&n.parentElement.closest(SKIP))?2:1}),L=[];while(w.nextNode())L.push(w.currentNode);
+ for(const n of L){const s=n.data;RX.lastIndex=0;if(!RX.test(s))continue;RX.lastIndex=0;const f=document.createDocumentFragment();let i=0,m;
+  while((m=RX.exec(s))){if(m.index>i)f.appendChild(document.createTextNode(s.slice(i,m.index)));let a=m[1];if(/^[({]/.test(a)&&/[)}]$/.test(a))a=a.slice(1,-1);else if(a[0]==='(')a=a.slice(1);const sv=n.parentElement&&n.parentElement.closest('svg');let u;if(sv){u=document.createElementNS('http://www.w3.org/2000/svg','tspan');u.setAttribute('baseline-shift','super');u.setAttribute('font-size','72%')}else u=document.createElement('sup');u.textContent=a;f.appendChild(u);i=m.index+m[0].length}
+  if(i<s.length)f.appendChild(document.createTextNode(s.slice(i)));n.parentNode.replaceChild(f,n)}}
+let t=0;new MutationObserver(()=>{if(t)return;t=setTimeout(()=>{t=0;run(document.body);run(document.body)},60)}).observe(document.body,{childList:true,subtree:true,characterData:true});run(document.body)})();
+</script>
 </body>
 </html>

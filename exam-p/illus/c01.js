@@ -108,11 +108,11 @@ const CSS=`
 const OPS=[
  {n:'A ∪ B',r:['a','ab','b'],f:'P(A) + P(B) − P(A∩B)',note:'聯集：至少發生一個。'},
  {n:'A ∩ B',r:['ab'],f:'P(A∩B)',note:'交集：兩個同時發生。'},
- {n:'Aᶜ',r:['b','o'],f:'1 − P(A)',note:'補集：A 沒發生。'},
- {n:'A ∩ Bᶜ',r:['a'],f:'P(A) − P(A∩B)',note:'只有 A，也常寫成 A − B。'},
- {n:'B ∩ Aᶜ',r:['b'],f:'P(B) − P(A∩B)',note:'只有 B。'},
- {n:'(A ∪ B)ᶜ',r:['o'],f:'1 − P(A∪B)',note:'兩個都沒發生。笛摩根：(A∪B)ᶜ = Aᶜ ∩ Bᶜ。'},
- {n:'(A ∩ B)ᶜ',r:['a','b','o'],f:'1 − P(A∩B)',note:'不是兩個同時發生。笛摩根：(A∩B)ᶜ = Aᶜ ∪ Bᶜ。'},
+ {n:'A′',r:['b','o'],f:'1 − P(A)',note:'補集：A 沒發生。'},
+ {n:'A ∩ B′',r:['a'],f:'P(A) − P(A∩B)',note:'只有 A，也常寫成 A − B。'},
+ {n:'B ∩ A′',r:['b'],f:'P(B) − P(A∩B)',note:'只有 B。'},
+ {n:'(A ∪ B)′',r:['o'],f:'1 − P(A∪B)',note:'兩個都沒發生。笛摩根：(A∪B)′ = A′ ∩ B′。'},
+ {n:'(A ∩ B)′',r:['a','b','o'],f:'1 − P(A∩B)',note:'不是兩個同時發生。笛摩根：(A∩B)′ = A′ ∪ B′。'},
  {n:'恰好一個',r:['a','b'],f:'P(A) + P(B) − 2P(A∩B)',note:'對稱差 A △ B：交集要扣兩次。'},
 ];
 const R2=[['a',['A'],['B']],['ab',['A','B'],[]],['b',['B'],['A']],['o',[],['A','B']]];
@@ -143,8 +143,8 @@ laws:{title:'集合性質：兩邊塗色一樣就相等',html:`<h3>集合性質�
     {n:'結合律 ∩',eq:'(A ∩ B) ∩ C = A ∩ (B ∩ C)',three:1,L:[['A ∩ B',I(A,B)],['(A ∩ B) ∩ C',I(I(A,B),C)]],R:[['B ∩ C',I(B,C)],['A ∩ (B ∩ C)',I(A,I(B,C))]],why:'先交哪兩個都可以，最後都只剩三個圓共同的正中間。'},
     {n:'分配律 ∪ 對 ∩',eq:'A ∪ (B ∩ C) = (A ∪ B) ∩ (A ∪ C)',three:1,L:[['B ∩ C',I(B,C)],['A ∪ (B ∩ C)',U(A,I(B,C))]],R:[['A ∪ B',U(A,B)],['A ∪ C',U(A,C)],['(A ∪ B) ∩ (A ∪ C)',I(U(A,B),U(A,C))]],why:'右邊兩塊的共同部分是「整個 A」加上「B、C 重疊的地方」，正好是左邊。跟代數的 a(b+c)=ab+ac 很像，只是 ∪ 和 ∩ 兩個方向都能分配。'},
     {n:'分配律 ∩ 對 ∪',eq:'A ∩ (B ∪ C) = (A ∩ B) ∪ (A ∩ C)',three:1,L:[['B ∪ C',U(B,C)],['A ∩ (B ∪ C)',I(A,U(B,C))]],R:[['A ∩ B',I(A,B)],['A ∩ C',I(A,C)],['(A ∩ B) ∪ (A ∩ C)',U(I(A,B),I(A,C))]],why:'「A 裡面，同時有 B 或 C」= 「A 和 B 的重疊」加上「A 和 C 的重疊」。解題時常用來把一個事件拆成幾塊。'},
-    {n:'笛摩根 ∪',eq:'(A ∪ B)ᶜ = Aᶜ ∩ Bᶜ',three:0,L:[['A ∪ B',U(A,B)],['(A ∪ B)ᶜ',N(U(A,B))]],R:[['Aᶜ',N(A)],['Bᶜ',N(B)],['Aᶜ ∩ Bᶜ',I(N(A),N(B))]],why:'「不是（A 或 B）」=「不是 A，而且不是 B」。補集會把 ∪ 換成 ∩。題目的「都沒有」通常就是用這條轉成 1 − P(A∪B)。'},
-    {n:'笛摩根 ∩',eq:'(A ∩ B)ᶜ = Aᶜ ∪ Bᶜ',three:0,L:[['A ∩ B',I(A,B)],['(A ∩ B)ᶜ',N(I(A,B))]],R:[['Aᶜ',N(A)],['Bᶜ',N(B)],['Aᶜ ∪ Bᶜ',U(N(A),N(B))]],why:'「不是兩個都有」=「至少少一個」。補集會把 ∩ 換成 ∪。'},
+    {n:'笛摩根 ∪',eq:'(A ∪ B)′ = A′ ∩ B′',three:0,L:[['A ∪ B',U(A,B)],['(A ∪ B)′',N(U(A,B))]],R:[['A′',N(A)],['B′',N(B)],['A′ ∩ B′',I(N(A),N(B))]],why:'「不是（A 或 B）」=「不是 A，而且不是 B」。補集會把 ∪ 換成 ∩。題目的「都沒有」通常就是用這條轉成 1 − P(A∪B)。'},
+    {n:'笛摩根 ∩',eq:'(A ∩ B)′ = A′ ∪ B′',three:0,L:[['A ∩ B',I(A,B)],['(A ∩ B)′',N(I(A,B))]],R:[['A′',N(A)],['B′',N(B)],['A′ ∪ B′',U(N(A),N(B))]],why:'「不是兩個都有」=「至少少一個」。補集會把 ∩ 換成 ∪。'},
   ];
   let li=0,step=0;
   const G3={A:[145,120,72],B:[215,120,72],C:[180,182,72]},G2={A:[140,110,78],B:[220,110,78]};
@@ -344,7 +344,7 @@ tips:{title:'考前速記',html:`<h3>考前速記</h3>
   <div class="card"><ul class="tips">
     <li><b>P(A∪B) = P(A) + P(B) − P(A∩B)</b>：交集被算了兩次，所以扣一次。</li>
     <li>三個集合：<b>加單個、減兩兩、加三個</b>。</li>
-    <li>「至少一個」常用 <b>1 − 全都沒有</b>；全都沒有 = (A∪B)ᶜ = Aᶜ∩Bᶜ。</li>
+    <li>「至少一個」常用 <b>1 − 全都沒有</b>；全都沒有 = (A∪B)′ = A′∩B′。</li>
     <li>「只有 A」= <b>P(A) − P(A∩B)</b>，不是 P(A) − P(B)。</li>
     <li>互斥（mutually exclusive）是 <b>P(A∩B) = 0</b>，跟獨立不是同一件事。</li>
     <li>題目問「一定成立」的不等式：交集落在 <b>[max(0, a+b−1), min(a, b)]</b>。</li>
@@ -360,7 +360,7 @@ quiz:{title:'小測驗：塗色的是哪一個？',html:`<h3>小測驗：塗色�
   </div>`,init(root){const $=s=>root.querySelector(s);const sv=root.querySelector('svg.venn');
 /* ---- 小測驗 ---- */
   const svgq=sv;
-  const QS=OPS.concat([{n:'Aᶜ ∩ Bᶜ',r:['o']},{n:'Aᶜ ∪ Bᶜ',r:['a','b','o']},{n:'Bᶜ',r:['a','o']},{n:'A',r:['a','ab']},{n:'B',r:['ab','b']}]);
+  const QS=OPS.concat([{n:'A′ ∩ B′',r:['o']},{n:'A′ ∪ B′',r:['a','b','o']},{n:'B′',r:['a','o']},{n:'A',r:['a','ab']},{n:'B',r:['ab','b']}]);
   let score=0,tries=0,cur=null,done=false;
   const same=(x,y)=>x.length===y.length&&x.every(k=>y.includes(k));
   const newQ=()=>{

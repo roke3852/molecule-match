@@ -4,7 +4,7 @@ sym:{
 '∪':{n:'聯集',en:'union',say:'A union B',r:'A union B',sim:'尤尼恩',d:'A∪B：在 A 或在 B 的所有結果（兩個都在也算）。聯集只會比原本的集合大或一樣大。',ex:'P(A∪B) = P(A) + P(B) − P(A∩B)'},
 '∩':{n:'交集',en:'intersection',say:'A intersect B',r:'A intersect B',sim:'因特塞克特',d:'A∩B：同時在 A 也在 B 的結果。交集只會比原本的集合小或一樣大。',ex:'A、B 互斥 ⇔ A∩B = ∅'},
 '′':{n:'補集（也用於導數）',en:'complement / prime',say:'A prime',r:'A prime（或 A complement）',sim:'普萊姆',d:'在集合後面：A′ 是不在 A 的所有結果，P(A′) = 1 − P(A)。在函數後面：f′(x) 是導數，唸作 f prime of x。',ex:'(A∪B)′ = A′∩B′'},
-'ᶜ':{n:'補集',en:'complement',say:'A complement',r:'A complement',sim:'康普勒門特',d:'Aᶜ 跟 A′ 一樣，都是「不在 A」的部分。',ex:'P(Aᶜ) = 1 − P(A)'},
+'′':{n:'補集',en:'complement',say:'A complement',r:'A complement',sim:'康普勒門特',d:'A′ 跟 A′ 一樣，都是「不在 A」的部分。',ex:'P(A′) = 1 − P(A)'},
 '∅':{n:'空集合',en:'empty set',say:'empty set',r:'the empty set（也叫 null set）',sim:'安普替 塞特',d:'沒有任何結果的集合，機率是 0。',ex:'A∩A′ = ∅'},
 '∈':{n:'屬於',en:'is an element of',say:'x is an element of A',r:'x is an element of A（x is in A）',sim:'伊茲 安 艾勒門特 歐夫',d:'x ∈ A：x 是 A 裡面的一個結果。',ex:'3 ∈ {1, 2, 3}'},
 '⊂':{n:'子集合',en:'subset',say:'A is a subset of B',r:'A is a subset of B',sim:'薩布塞特',d:'A ⊂ B：A 的每個結果都在 B 裡面，所以 P(A) ≤ P(B)。',ex:'A∩B ⊂ A'},
