@@ -932,6 +932,8 @@ function ingReport(ing,nameText,compact){
 /* 主食罐大資料庫（cans.json，第一次用到時才下載） */
 let dbLoaded=false,dbLoading=null,DBMETA=null;
 const HANDN=CANDB.length;
+CANDB.forEach(d=>{d.pk=d.pk||(d.type==="pouch"?"pouch":"can");d.mn=d.mn||"主食";if(d.g&&!d.sz)d.sz=[[d.g,0]]});
+["sc-tuna","sc-wb","sc-chk"].forEach(id=>{const d=CANDB.find(x=>x.id===id);if(d)d.mn="副食"});
 function ensureDB(){
   if(dbLoaded)return Promise.resolve();
   if(!dbLoading)dbLoading=fetch("cans.json").then(r=>r.json()).then(j=>{j.cans.forEach(d=>CANDB.push(d));DBMETA=j.meta;dbLoaded=true}).catch(()=>{dbLoading=null});
@@ -960,7 +962,8 @@ function dbFind(name,brand){
 }
 function dbCard(d,btn){
   return `<div class="dbc"><div class="t">${esc(d.b)}${d.be&&d.be!==d.b?` <span class="muted" style="font-weight:400">${esc(d.be)}</span>`:""}　${esc(d.n)}</div>
-   <div class="s">${d.g?d.g+" g・":""}${d.k?d.k+" kcal/100g":"熱量查不到"}${d.sh?"・"+esc(d.sh):""}${d.o?"・"+esc(d.o):""}${d.gr?"・含穀":""}${d.gum?"・含膠":""}</div>
+   <div class="s">${d.k?d.k+" kcal/100g":"熱量查不到"}${d.sh?"・"+esc(d.sh):""}${d.o?"・"+esc(d.o):""}${d.gr?"・含穀":""}${d.gum?"・含膠":""}</div>
+   <div class="s"><span class="pill tagp" style="margin-right:4px">${PKN[d.pk||"can"]||"罐頭"}</span><span class="pill ${d.mn==="副食"?"st-watch":"tagp"}" style="margin-right:6px">${esc(d.mn||"主食")}</span>${(d.sz||[]).map(z=>`${z[0]}g${z[1]?" NT$"+z[1]:""}`).join("／")||(d.g?d.g+"g":"")}${p100(d)?`<span class="muted">・每 100g NT$${Math.round(p100(d))}</span>`:""}</div>
    <div class="meta" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">${ingReport(d.ing,"",1)}</div>
    ${d.note?`<div class="s" style="color:var(--warnink)">${esc(d.note)}</div>`:""}
    <div class="s">${esc(d.ing)}</div>
@@ -1002,7 +1005,32 @@ function dbUse(f,d){
   $("#fIngR").scrollIntoView({behavior:"smooth",block:"center"});
 }
 /* 成分資料庫（從食物庫打開） */
-let dbQ="",dbAvoid=false,dbBr="",dbN=40;
+let dbQ="",dbAvoid=false,dbBr="",dbN=40,dbSortK="",dbFOpen=false;
+const PKN={can:"罐頭",pouch:"餐包",stick:"條狀",dry:"乾糧"};
+const WR=[["60g 以下",0,60],["61–90g",61,90],["91–150g",91,150],["150g 以上",151,1e9]];
+const PR=[["NT$40 以下",0,40],["NT$41–60",41,60],["NT$61–100",61,100],["NT$100 以上",101,1e9]];
+let DBF={pk:[],mn:[],w:[],pr:[]};
+try{DBF=Object.assign(DBF,JSON.parse(localStorage.getItem("catfood-dbf"))||{})}catch(e){}
+const price1=d=>{const x=(d.sz||[]).find(z=>z[1]);return x?x[1]:0};
+const p100=d=>{const x=(d.sz||[]).find(z=>z[1]&&z[0]);return x?x[1]/x[0]*100:0};
+function dbfPass(d){
+  if(DBF.pk.length&&!DBF.pk.includes(d.pk||"can"))return false;
+  if(DBF.mn.length&&!DBF.mn.includes(d.mn||"主食"))return false;
+  if(DBF.w.length&&!(d.sz||[]).some(z=>DBF.w.some(i=>z[0]>=WR[i][1]&&z[0]<=WR[i][2])))return false;
+  if(DBF.pr.length){const p=price1(d);if(!p||!DBF.pr.some(i=>p>=PR[i][1]&&p<=PR[i][2]))return false}
+  return true;
+}
+function dbfSum(){const a=[];DBF.pk.forEach(k=>a.push(PKN[k]));DBF.mn.forEach(k=>a.push(k));DBF.w.forEach(i=>a.push(WR[i][0]));DBF.pr.forEach(i=>a.push(PR[i][0]));return a.length?a.map(esc).join("、"):"未設定"}
+function dbfBar(){
+  const g=(key,list)=>`<div class="ixc">${list.map(([v,n])=>`<button type="button" data-k="${key}" data-v="${v}" class="${DBF[key].includes(v)?"inc":""}">${esc(n)}</button>`).join("")}</div>`;
+  return `<details class="ix" id="dbF" ${dbFOpen?"open":""}><summary><span class="ixt">種類・重量・價格</span><span class="ixs">${dbfSum()}</span></summary>
+   <div class="hint">同一組可以複選（例如 60g 以下＋61–90g）。</div>
+   <div class="hint" style="margin-top:8px;color:var(--ink)">種類</div>${g("pk",[["can","罐頭"],["pouch","餐包"],["stick","條狀"],["dry","乾糧"]])}
+   <div class="hint" style="margin-top:8px;color:var(--ink)">主食／副食</div>${g("mn",[["主食","主食"],["副食","副食"]])}
+   <div class="hint" style="margin-top:8px;color:var(--ink)">重量</div>${g("w",WR.map((x,i)=>[i,x[0]]))}
+   <div class="hint" style="margin-top:8px;color:var(--ink)">價格（一罐／一包的參考售價）</div>${g("pr",PR.map((x,i)=>[i,x[0]]))}
+   <div class="ixa"><button class="btn sm" type="button" id="dbFClr">清除</button></div></details>`;
+}
 function dbSheet(){
   if(!dbLoaded){open(`<h3>罐頭成分資料庫<button data-x>×</button></h3><div class="empty">正在載入資料庫…</div>`);ensureDB().then(()=>{if(dbLoaded)dbSheet();else $("#sheetIn").innerHTML=`<h3>罐頭成分資料庫<button data-x>×</button></h3><div class="empty">載入失敗，請確認網路後再試。</div>`});return}
   const sus=suspectTags(),brands=[...new Set(CANDB.map(d=>d.b))].sort((a,b)=>a.localeCompare(b,"zh-Hant"));
@@ -1010,21 +1038,28 @@ function dbSheet(){
   <div class="hint" style="margin-top:0">台灣買得到的主食罐 ${CANDB.length.toLocaleString()} 款、${brands.length} 個品牌。紅色標籤是毛毛目前可疑的過敏原${sus.length?"（"+sus.map(esc).join("、")+"）":"（還沒有，分析頁累積紀錄後才會出現）"}。</div>
   <input class="search" id="dbQ" placeholder="搜尋品牌、口味或成分，例如：鴨、兔、雞肝" value="${esc(dbQ)}" style="margin-top:8px">
   <div class="sortrow"><span class="muted">品牌</span><select id="dbBr" style="flex:1;min-width:0"><option value="">全部品牌</option>${brands.map(b=>`<option ${b===dbBr?"selected":""}>${esc(b)}</option>`).join("")}</select>
-   <select id="dbSort"><option value="">預設</option><option value="k">熱量低→高</option></select></div>
+   <select id="dbSort"><option value="">預設排序</option><option value="k">熱量低→高</option><option value="p">價格低→高</option><option value="p100">每 100g 價格低→高</option></select></div>
+  <div id="dbFBox">${dbfBar()}</div>
   ${ixBar()}
   <div class="ixn" id="dbN"></div>
   <div id="dbL"></div>
-  <div class="hint" style="margin-top:10px">資料來源：${DBMETA?esc(DBMETA.src)+"（"+DBMETA.date+" 整理）":"Purrmaster"}，另加 Claude 補查的 ${HANDN} 款。這份資料只收主食罐，副食罐、肉泥零食還沒有。廠商可能改配方，買的時候還是對照一下罐子上的成分。</div>`);
-  let sort="";
+  <div class="hint" style="margin-top:10px">資料來源：${DBMETA?esc(DBMETA.src)+"（"+DBMETA.date+" 整理）":"Purrmaster"}，另加 Claude 補查的 ${HANDN} 款。價格是該網站的參考售價，各通路會不同。「罐頭／餐包」是依品名判斷的，品名沒寫「餐包」的都算罐頭。這份資料以主食罐為主，副食罐目前只有少數幾款。廠商可能改配方，買的時候還是對照一下罐子上的成分。</div>`);
+  let sort=dbSortK;$("#dbSort").value=sort;
   const draw=(more)=>{const q=lc(dbQ);if(!more)dbN=40;
-    let L=CANDB.filter(d=>(!dbBr||d.b===dbBr)&&(!q||lc(d.b+d.be+d.n+d.ing).includes(q))&&ixPass(dbTags(d)));
+    let L=CANDB.filter(d=>(!dbBr||d.b===dbBr)&&(!q||lc(d.b+d.be+d.n+d.ing).includes(q))&&dbfPass(d)&&ixPass(dbTags(d)));
     if(sort==="k")L=L.slice().sort((a,b)=>(+a.k||1e9)-(+b.k||1e9));
+    if(sort==="p")L=L.slice().sort((a,b)=>(price1(a)||1e9)-(price1(b)||1e9));
+    if(sort==="p100")L=L.slice().sort((a,b)=>(p100(a)||1e9)-(p100(b)||1e9));
     $("#dbN").textContent=`符合 ${L.length.toLocaleString()} 款${L.length>dbN?`，先列出前 ${dbN} 款`:""}`;
     $("#dbL").innerHTML=L.length?L.slice(0,dbN).map(d=>dbCard(d,`<button class="btn sm" type="button" data-add="${d.id}">加到食物庫</button>`)).join("")+(L.length>dbN?`<button class="btn big" type="button" id="dbMore" style="margin-top:8px">再列 40 款</button>`:""):`<div class="empty">沒有符合的罐頭</div>`;
     $("#dbL").querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{const d=CANDB.find(x=>x.id===b.dataset.add);foodSheet(null,null,dbPre(d))});
     const m=$("#dbMore");if(m)m.onclick=()=>{dbN+=40;draw(1)}};
   let qt=null;$("#dbQ").oninput=e=>{dbQ=e.target.value.trim();clearTimeout(qt);qt=setTimeout(()=>draw(),250)};
-  $("#dbBr").onchange=e=>{dbBr=e.target.value;draw()};$("#dbSort").onchange=e=>{sort=e.target.value;draw()};
+  $("#dbBr").onchange=e=>{dbBr=e.target.value;draw()};$("#dbSort").onchange=e=>{sort=dbSortK=e.target.value;draw()};
+  const bindF=()=>{const d=$("#dbF");d.ontoggle=()=>{dbFOpen=d.open};
+    d.querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{const k=b.dataset.k,v=k==="w"||k==="pr"?+b.dataset.v:b.dataset.v,a=DBF[k],i=a.indexOf(v);if(i<0)a.push(v);else a.splice(i,1);fchg()});
+    $("#dbFClr").onclick=()=>{DBF={pk:[],mn:[],w:[],pr:[]};fchg()}};
+  const fchg=()=>{try{localStorage.setItem("catfood-dbf",JSON.stringify(DBF))}catch(e){}dbFOpen=true;$("#dbFBox").innerHTML=dbfBar();bindF();draw()};bindF();
   ixBind($("#sheetIn"),()=>draw());draw();
 }
 const dbPre=d=>({name:d.n,brand:d.b,type:d.type||"can",ing:d.ing,kcal100:d.k||"",serving:d.g||"",type:d.type||"can",prot:Object.keys(protHits(d.ing)),dbId:d.id,src:d.src});
