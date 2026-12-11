@@ -51,6 +51,11 @@
 - 燈號不計入底部訊號儀表板的 8 個訊號（BOT_S、回測不動）；伊朗戰爭與荷莫茲海峽列在 BOT_PEND（"伊朗戰爭與荷莫茲海峽"），停火並重開海峽才改 "done"。油價影響照原規則反映在 BOT_NOW「通膨／油價」那項。
 - 英文版同步 WARS 與卡片。
 
+## us-market：分批進場檢查表（2026-12-11 起，Roke 的要求）
+
+- 空頭史「佈局」子分頁的卡片 id "entryCard"（小知識 KN id "entry"），資料在 `const ENTRY=[...]`（在 `const CH=` 前）：[批次, 條件名稱, 一句說明, [[條件, 狀態 "g" 已到／"y" 部分／"r" 未到, 現況說明（含最新數字）]...]]，圖表 CH.entryPlan 直接讀 ENTRY。
+- 每次排程依最新事實更新各條件的狀態與現況說明（VIX、台股跌停與量、融資、Fed／FedWatch、CPI／PCE、信用利差、前低、20／60 日線）；狀態有變時 TODAY 加一筆（分頁 "bear"），整批條件到齊時在每日導覽用 nk "entry" 講一段。英文版同步。只是判斷框架，不寫成買賣建議。
+
 ## us-market：導覽常帶出的大事卡要跟著更新（2026-12-04 起，Roke 的要求）
 
 - 導覽段落沒寫 go 時會依 NKGO 帶出固定的大事卡（usd→usd-strong、ant→ant-d2、jensen→jensen-back、fed→fed-hike 等），這些卡的標題、short、stats、圖表必須是最新數字，不能只改 short 或時間軸。
