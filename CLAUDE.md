@@ -87,3 +87,8 @@
 - 健康資料，repo 是公開的：藥名、紀錄一律只寫進 Artifact 的 db，不要寫進 repo 任何檔案。GitHub 版沒有 db，自動改用手機 localStorage。
 - Roke 說「同步用藥到 GTD」時：依 db 的 meds 時間，在 GTD Artifact（見 gtd 段）寫 `items/medYYYYMMDDam|pm`（list calendar、due、time、ctx @隨時，一天早晚各一筆，note 寫該時段各藥與時間），再更新本 app 的 `meta/gtd`。已存在的文件先 db_list 取得版本再帶 ifVersion。
 - 每次改 med-log/index.html 推上 GitHub 後，也用 publish_files（mode patch）發布到上面的 Artifact，不要改掉已宣告的 db／user 能力。
+
+## brew-notes 風味輪說明 ← suspiros 風味收集冊（2026-12-11 起，Roke 的要求）
+
+- 沖煮筆記的風味輪點任一個詞，下方會顯示「風味說明」：一般說明＋嘆息之谷風味收集冊裡對應卡片的說明與出處章節。資料是 brew-notes/index.html 裡 `/*FLAVX-BEGIN*/…/*FLAVX-END*/` 那段，由 `node build/gen-flavx.js` 產生，不要手改。
+- 嘆息之谷新增或修改風味卡（ITEMS）、或風味輪（WHEEL）加了新詞時，要重跑 `node build/gen-flavx.js`（新詞要先在腳本的 D 補一般說明、需要時在 MAP 對應卡片），再更新根目錄 index.html 的 brew-notes 版本與 sw.js。
