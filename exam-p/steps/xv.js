@@ -69,7 +69,43 @@ function mosaic(v){// cols:[[名, 佔比, 裡面比例, 標示]], hl: 要強調�
   if(c[3]&&on)d+=T(x+cw/2,Math.min(top+h-fh-10,top+h-26),c[3],{fs:12,w:700,c:C.teal});x+=cw});
  return svg(W,H,d)+(v.cap?`<p class="xv-cap">${E(v.cap)}</p>`:'')}
 function eq(v){return `<div class="xv-eq">${v.p.map(x=>Array.isArray(x)?`<span class="on">${E(x[0])}</span>`:/^[=→+−×÷]$/.test(x)?`<i>${E(x)}</i>`:`<span>${E(x)}</span>`).join('')}</div>`+(v.cap?`<p class="xv-cap">${E(v.cap)}</p>`:'')}
-const R={venn2,venn3,flip,slots,frac,tiles,list,dots,tree,bars,mosaic,eq};
+
+function plotBox(v,W,H,pad){const X=v.x||[0,1],Y=v.y||[0,1],L=pad[0],R=W-pad[1],Tp=pad[2],B=H-pad[3];const sx=x=>L+(x-X[0])/(X[1]-X[0])*(R-L),sy=y=>B-(y-Y[0])/(Y[1]-Y[0])*(B-Tp);return {sx,sy,L,R,Tp,B,X,Y}}
+function curve(v){const W=320,H=v.h||170,P=plotBox(v,W,H,[22,10,14,24]),{sx,sy,L,R,Tp,B}=P;let d='';
+ const f=v.f?new Function('x','return '+v.f):null;
+ d+=`<line x1="${L}" y1="${B}" x2="${R}" y2="${B}" stroke="${C.mut}" stroke-width="1.2"/><line x1="${L}" y1="${B}" x2="${L}" y2="${Tp}" stroke="${C.mut}" stroke-width="1.2"/>`;
+ if(f&&v.sh){const [a,b]=v.sh;let pts=[];for(let k=0;k<=60;k++){const x=a+(b-a)*k/60;pts.push(sx(x)+','+sy(Math.min(P.Y[1],Math.max(P.Y[0],f(x)))))}d+=`<polygon class="xh" points="${sx(a)},${B} ${pts.join(' ')} ${sx(b)},${B}" fill="${C.teal}" fill-opacity=".45"/>`}
+ if(f){let pts=[];const [a,b]=v.dom||P.X;for(let k=0;k<=100;k++){const x=a+(b-a)*k/100,y=f(x);if(isFinite(y))pts.push(sx(x)+','+sy(Math.min(P.Y[1],Math.max(P.Y[0],y))))}d+=`<polyline points="${pts.join(' ')}" fill="none" stroke="${C.ink}" stroke-width="2"/>`}
+ (v.step||[]).forEach(([a,b,y],k)=>{d+=`<line x1="${sx(a)}" y1="${sy(y)}" x2="${sx(b)}" y2="${sy(y)}" stroke="${C.ink}" stroke-width="2.2"/><circle cx="${sx(a)}" cy="${sy(y)}" r="3.2" fill="${C.ink}"/>`;if(v.stepsh)d+=`<rect class="xh" x="${sx(a)}" y="${sy(1)}" width="${sx(b)-sx(a)}" height="${sy(y)-sy(1)}" fill="${C.teal}" fill-opacity=".35"/>`});
+ (v.pts||[]).forEach(([x,y,t])=>{d+=`<line x1="${sx(x)}" y1="${B}" x2="${sx(x)}" y2="${sy(y)}" stroke="${C.amb}" stroke-width="4"/><circle cx="${sx(x)}" cy="${sy(y)}" r="4" fill="${C.amb}"/>`+(t?T(sx(x),sy(y)-10,t,{fs:11.5,w:700}):'')});
+ (v.mk||[]).forEach(([x,t])=>{d+=`<line x1="${sx(x)}" y1="${B}" x2="${sx(x)}" y2="${B+4}" stroke="${C.mut}"/>`+T(sx(x),B+13,t,{fs:11,c:C.mut})});
+ (v.vl||[]).forEach(([x,t])=>{d+=`<line x1="${sx(x)}" y1="${Tp}" x2="${sx(x)}" y2="${B}" stroke="${C.teal}" stroke-dasharray="4 3" stroke-width="1.5"/>`+(t?T(sx(x),Tp+2,t,{fs:11.5,w:700,c:C.teal}):'')});
+ (v.tx||[]).forEach(([x,y,t])=>{d+=T(sx(x),sy(y),t,{fs:12.5,w:700,c:C.teal})});
+ if(v.lab)d+=T(R,Tp+4,v.lab,{a:'end',fs:12,c:C.mut});
+ return svg(W,H,d)+(v.cap?`<p class="xv-cap">${E(v.cap)}</p>`:'')}
+function grid(v){const nr=v.r.length,nc=v.c.length,cw=Math.min(62,250/(nc+(v.sr?1:0))),rh=34,x0=48,y0=30,W=x0+cw*(nc+(v.sr?1:0))+10,H=y0+rh*(nr+(v.sc?1:0))+8;let d='';const hl=v.hl||[],isH=(i,j)=>hl.some(h=>h[0]===i&&h[1]===j);
+ d+=T(18,14,(v.rl||'X')+'＼'+(v.cl||'Y'),{fs:11,c:C.mut});
+ v.c.forEach((c,j)=>d+=T(x0+cw*j+cw/2,16,c,{fs:12.5,w:700}));if(v.sr)d+=T(x0+cw*nc+cw/2,16,'合計',{fs:11.5,c:C.teal,w:700});
+ v.r.forEach((r,i)=>{d+=T(26,y0+rh*i+rh/2,r,{fs:12.5,w:700});v.c.forEach((_,j)=>{const on=isH(i,j);d+=`<rect class="${on?'xh':''}" x="${x0+cw*j+1}" y="${y0+rh*i+1}" width="${cw-2}" height="${rh-2}" rx="5" fill="${on?C.teal:C.rule}" fill-opacity="${on?'.55':'.25'}"/>`+T(x0+cw*j+cw/2,y0+rh*i+rh/2,v.v[i][j],{fs:13,w:on?700:400})});if(v.sr)d+=T(x0+cw*nc+cw/2,y0+rh*i+rh/2,v.sr[i],{fs:13,w:700,c:C.teal})});
+ if(v.sc){d+=T(26,y0+rh*nr+rh/2,'合計',{fs:11.5,c:C.teal,w:700});v.sc.forEach((x,j)=>d+=T(x0+cw*j+cw/2,y0+rh*nr+rh/2,x,{fs:13,w:700,c:C.teal}))}
+ return svg(W,H,d)+(v.cap?`<p class="xv-cap">${E(v.cap)}</p>`:'')}
+function region(v){const W=300,H=v.h||230,P=plotBox(v,W,H,[30,14,18,26]),{sx,sy,L,R,Tp,B,X,Y}=P;let d='';
+ if(v.circle){const cx=sx(0),cy=sy(0),r=sx(1)-sx(0);d+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${C.rule}" fill-opacity=".25" stroke="${C.ink}" stroke-width="1.5"/>`}
+ else d+=`<rect x="${sx(v.box?v.box[0]:X[0])}" y="${sy(v.box?v.box[3]:Y[1])}" width="${sx(v.box?v.box[1]:X[1])-sx(v.box?v.box[0]:X[0])}" height="${sy(v.box?v.box[2]:Y[0])-sy(v.box?v.box[3]:Y[1])}" fill="${C.rule}" fill-opacity=".25" stroke="${C.ink}" stroke-width="1.5"/>`;
+ (v.polys||(v.poly?[v.poly]:[])).forEach((pl,k)=>{d+=`<polygon class="xh" points="${pl.map(([x,y])=>sx(x)+','+sy(y)).join(' ')}" fill="${k?C.amb:C.teal}" fill-opacity=".55"/>`});
+ (v.lines||[]).forEach(([a,b,c,e,t])=>{d+=`<line x1="${sx(a)}" y1="${sy(b)}" x2="${sx(c)}" y2="${sy(e)}" stroke="${C.teal}" stroke-width="2" stroke-dasharray="5 3"/>`+(t?T(sx(c)-4,sy(e)-9,t,{a:'end',fs:11.5,w:700,c:C.teal}):'')});
+ (v.ticks||[]).forEach(([ax,val,t])=>{d+=ax==='x'?T(sx(val),B+13,t,{fs:11,c:C.mut}):T(L-6,sy(val),t,{a:'end',fs:11,c:C.mut})});
+ d+=T(R,B+13,v.lx||'x',{a:'end',fs:12,w:700})+T(L+4,Tp+2,v.ly||'y',{a:'start',fs:12,w:700});
+ (v.tx||[]).forEach(([x,y,t])=>{d+=T(sx(x),sy(y),t,{fs:12.5,w:700})});
+ return svg(W,H,d)+(v.cap?`<p class="xv-cap">${E(v.cap)}</p>`:'')}
+function norm(v){const W=320,H=150,L=14,R=306,B=120,Tp=14,sx=z=>L+(z+3.4)/6.8*(R-L),phi=z=>Math.exp(-z*z/2),sy=y=>B-y*(B-Tp);let d='';
+ const z=v.z,side=v.side||'r',a=side==='r'?z:-3.4,b=side==='r'?3.4:z;let pts=[];for(let k=0;k<=60;k++){const x=a+(b-a)*k/60;pts.push(sx(x)+','+sy(phi(x)))}
+ d+=`<polygon class="xh" points="${sx(a)},${B} ${pts.join(' ')} ${sx(b)},${B}" fill="${C.teal}" fill-opacity=".5"/>`;
+ let cp=[];for(let k=0;k<=120;k++){const x=-3.4+6.8*k/120;cp.push(sx(x)+','+sy(phi(x)))}d+=`<polyline points="${cp.join(' ')}" fill="none" stroke="${C.ink}" stroke-width="2"/><line x1="${L}" y1="${B}" x2="${R}" y2="${B}" stroke="${C.mut}"/>`;
+ d+=`<line x1="${sx(0)}" y1="${B}" x2="${sx(0)}" y2="${B+4}" stroke="${C.mut}"/>`+T(sx(0),B+14,v.mu||'0',{fs:11.5,c:C.mut})+`<line x1="${sx(z)}" y1="${Tp+10}" x2="${sx(z)}" y2="${B}" stroke="${C.teal}" stroke-width="1.5" stroke-dasharray="4 3"/>`+T(sx(z),B+14,v.zl||String(z),{fs:11.5,w:700,c:C.teal});
+ if(v.lab)d+=T(side==='r'?sx(Math.min(z+1,2.6)):sx(Math.max(z-1,-2.6)),sy(.28),v.lab,{fs:12.5,w:700,c:C.teal});
+ return svg(W,H,d)+(v.cap?`<p class="xv-cap">${E(v.cap)}</p>`:'')}
+const R={curve,grid,region,norm,venn2,venn3,flip,slots,frac,tiles,list,dots,tree,bars,mosaic,eq};
 const CSS=`@keyframes xvp{50%{opacity:.3}}.xh{animation:xvp 1.1s ease-in-out 3}.xv-eq span.on,.xv-list span.on{animation:xvp 1.1s ease-in-out 3}.xv{margin:4px 0 12px}.xv-cap{font-size:13px;color:var(--mut);text-align:center;margin:6px 0 0}.xv-res{text-align:center;font-size:20px;font-weight:700;color:var(--teal);margin:4px 0 0}.xv-frac{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px 0}.xv-ft,.xv-fb{font-size:18px;font-weight:700;text-align:center}.xv-ft small,.xv-fb small{display:block;font-size:12.5px;font-weight:400;color:var(--mut)}.xv-fl{width:70%;height:2px;background:var(--ink)}.xv-list{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.xv-list span{border:1px solid var(--rule);border-radius:8px;padding:4px 9px;font-size:14px}.xv-list span.on{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 20%,transparent);font-weight:700}.xv-dots div{margin:4px 0}.xv-dots small{font-size:12.5px;color:var(--mut)}.xv-dots p{margin:3px 0;display:flex;flex-wrap:wrap;gap:3px}.xv-dots i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--teal);display:inline-block}.xv-dots i.g1{border-color:var(--red)}.xv-dots i.on{background:var(--teal)}.xv-dots i.g1.on{background:var(--red)}.xv-dots i.g2{border-color:var(--amb)}.xv-dots i.g2.on{background:var(--amb)}.xv-eq{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;font-size:16px}.xv-eq span{border:1px solid var(--rule);border-radius:8px;padding:5px 10px}.xv-eq span.on{border:2px solid var(--teal);color:var(--teal);font-weight:700}.xv-eq i{font-style:normal;color:var(--mut)}`;
 return v=>{if(!v)return'';const vs=Array.isArray(v)?v:[v];return `<style>${CSS}</style>`+vs.map(x=>`<div class="xv">${(R[x.t]||(()=>''))(x)}</div>`).join('')};
 })();
