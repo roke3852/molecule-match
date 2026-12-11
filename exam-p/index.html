@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Exam P 讀書架</title>
-<meta name="robots" content="noindex, nofollow, noarchive">
+<!--@pub--><meta name="robots" content="noindex, nofollow, noarchive"><!--@/pub--><!--@claude <meta name="claude:search" content="A private study shelf for an exam prep manual split into chapter PDFs. You import your own PDFs or a zip once; they stay in your browser. Read chapters with progress and jump-to-page, or practice one exercise at a time with the solution hidden until you reveal it, marking each as known, unknown or starred. Looks like a ruled binder index with a flashcard-style practice view."> @/claude-->
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -85,10 +85,11 @@ h2{font-size:20px;margin:30px 0 6px;padding-bottom:8px;border-bottom:2px solid v
   <p class="msg" id="msg" role="status"></p>
   <div id="body"></div>
   <div class="foot lgrow"><span>Language</span><span class="lgm"><button type="button" data-l="zh">中</button><button type="button" data-l="en">EN</button><button type="button" data-l="both">中英</button></span></div>
-  <div class="foot"><span>講義不包含在本站，請匯入你自己合法取得的 PDF，只存在你的瀏覽器。</span><button class="link" id="expst">匯出進度檔</button><button class="link" id="impst">匯入進度檔</button><input id="impf" type="file" accept=".json,application/json" hidden><button class="link" id="wipe">清除所有匯入檔案</button></div>
-<div class="foot" style="display:block;line-height:1.6;font-size:12px;opacity:.85"><b>聲明：</b>這是個人製作的非官方學習工具，與 SOA、ASM（Actuarial Study Materials）及 Texas Instruments 沒有任何關係或背書。其中的練習題、解說、總複習與圖解皆為原創；「Exam P」、「ASM」、「TI-30XS」等名稱屬於各自的權利人，僅用於說明用途。本站不含任何講義或考題原文，使用者需自行匯入合法取得的檔案。</div>
-<div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.6 · Jim Lu</div>
+  <div class="foot"><!--@pub--><span>講義不包含在本站，請匯入你自己合法取得的 PDF，只存在你的瀏覽器。</span><!--@/pub--><!--@claude <span>講義會從雲端自動載入到這個瀏覽器。</span><button class="link" id="cloudb">重新從雲端載入</button> @/claude--><button class="link" id="expst">匯出進度檔</button><button class="link" id="impst">匯入進度檔</button><input id="impf" type="file" accept=".json,application/json" hidden><button class="link" id="wipe">清除所有匯入檔案</button></div>
+<!--@pub--><div class="foot" style="display:block;line-height:1.6;font-size:12px;opacity:.85"><b>聲明：</b>這是個人製作的非官方學習工具，與 SOA、ASM（Actuarial Study Materials）及 Texas Instruments 沒有任何關係或背書。其中的練習題、解說、總複習與圖解皆為原創；「Exam P」、「ASM」、「TI-30XS」等名稱屬於各自的權利人，僅用於說明用途。本站不含任何講義或考題原文，使用者需自行匯入合法取得的檔案。</div><!--@/pub-->
+<div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.7 · Jim Lu</div>
 <details class="logd"><summary>更新紀錄 Changelog</summary><ul>
+<li>三個版本（Claude 版、GitHub 版、單一 HTML 檔）改成同一份原始碼自動產生；Claude 版也有匯出／匯入進度檔。All three versions now built from one source.</li>
 <li>解題練習補到全部 30 課（共 72 題），新增 16 張概念卡（眾數、聯合／邊際／條件分配、共變異數、雙重期望、二元常態、中央極限定理、順序統計量、MGF、PGF、變數變換）。Practice now covers all 30 lessons (72 problems) with 16 new concept cards.</li>
 <li>名詞說明統一成同一個浮動視窗：總複習、逐步解說、課文、記憶卡、解題練習都能點，可一層層點進去，有返回與關閉；概念卡附本課互動圖解。One floating glossary popup everywhere, stackable, with chapter interactive diagrams.</li>
 <li>全站次方改成上標；補集統一寫 A′；公式統一用 ÷ ×；平板公式卡改單欄。Superscripts everywhere, A′ for complements, ÷ × in formulas, single-column formula cards on tablets.</li>
@@ -528,6 +529,15 @@ async function importFiles(list){
   await loadMeta();render();msg(added?`已匯入 ${added} 個檔案。`:'沒有找到 PDF。');
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 }
+/*@claude async function cloudImport(){
+  try{const l=await (await fetch('pdf/index.json',{cache:'no-cache'})).json();let n=0;
+    for(const [i,f] of l.entries()){msg(`從雲端載入講義 ${i+1} / ${l.length}`);const r=await fetch('pdf/'+encodeURIComponent(f));if(!r.ok)throw new Error(f);await put(f,await r.arrayBuffer());n++}
+    await loadMeta();render();msg(`已從雲端載入 ${n} 個檔案。`);
+    try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  }catch(e){msg('雲端載入失敗，請檢查網路，或改用右上角「匯入」。')}
+}
+ @/claude*/
+const IS_CLAUDE=/*@claude true|| @/claude*/false;
 async function put(name,buf){const m=parse(name);const id='c'+String(m.num).padStart(2,'0')+'-'+m.start;await tx('readwrite',s=>s.put({id,...m,buf}))}
 
 const prog=f=>st.prog[f.id]||{};
@@ -547,7 +557,7 @@ function render(){
   if(st.tab==='rv'){renderRV();return}
   if(st.tab==='hard'){renderHard();return}
   if(total&&st.tab==='quiz'){renderQuiz();return}
-  if(!total){$('#body').innerHTML=`<div class="empty"><h2 style="border:0;margin:0;font-size:22px">還沒有匯入檔案</h2><p>本站不提供講義。請按右上角「匯入」，選擇你自己合法取得的 ASM P 講義 PDF：整本一個檔、各章分開的檔、或包含它們的 zip 都可以，整本的會自動切成各章。檔案只會存在你這個瀏覽器裡，不會上傳。只需要匯入一次。</p><label class="btn pri" for="file">選擇檔案</label></div>`;return}
+  if(!total){$('#body').innerHTML=`<div class="empty"><h2 style="border:0;margin:0;font-size:22px">還沒有匯入檔案</h2>${IS_CLAUDE?'<p>講義會從雲端自動載入；如果沒有出現，請按頁面最下方「重新從雲端載入」，或按右上角「匯入」。</p>':`<p>本站不提供講義。請按右上角「匯入」，選擇你自己合法取得的 ASM P 講義 PDF：整本一個檔、各章分開的檔、或包含它們的 zip 都可以，整本的會自動切成各章。檔案只會存在你這個瀏覽器裡，不會上傳。只需要匯入一次。</p>`}<label class="btn pri" for="file">選擇檔案</label></div>`;return}
   const last=files.find(f=>f.id===st.last);
   let h='';
   if(last){const p=prog(last);h+=`<button class="cont" data-id="${esc(last.id)}"><span class="n">${String(last.num).padStart(2,'0')}</span><span style="flex:1"><small>繼續閱讀</small><b>${esc(last.title)}</b><small>上次讀到原書 p.${esc((last.start||1)+((p.page||1)-1))}</small></span><svg class="i" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>`}
@@ -1418,6 +1428,7 @@ $('#pages').addEventListener('scroll',track,{passive:true});
 $('#zi').addEventListener('click',()=>rezoom(1.2));$('#zo').addEventListener('click',()=>rezoom(1/1.2));
 $('#done').addEventListener('click',()=>{const pr=st.prog[cur.id]||{};pr.done=!pr.done;st.prog[cur.id]=pr;save();$('#done').classList.toggle('on',pr.done)});
 let armed=false;
+/*@claude $('#cloudb').addEventListener('click',()=>cloudImport()); @/claude*/
 $('#expst').addEventListener('click',()=>{try{const b=new Blob([JSON.stringify({app:'examp',v:1,t:Date.now(),st})],{type:'application/json'}),a=document.createElement('a'),d=new Date(),z=n=>String(n).padStart(2,'0');a.href=URL.createObjectURL(b);a.download='examp-progress-'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);msg('已匯出進度檔。換裝置時用「匯入進度檔」讀回來。')}catch(e){msg('匯出失敗：'+e.message)}});
 $('#impst').addEventListener('click',()=>$('#impf').click());
 $('#impf').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!o||o.app!=='examp'||!o.st)throw new Error('這不是進度檔');Object.assign(st,o.st);save();msg('已匯入進度，重新載入中…');setTimeout(()=>location.reload(),600)}catch(er){msg('匯入失敗：'+er.message)}});
@@ -1444,7 +1455,7 @@ async function qRestore(r){
  $('#qscroll').addEventListener('scroll',()=>{clearTimeout(tq);tq=setTimeout(()=>qSave({qy:Math.round($('#qscroll').scrollTop)||null}),300)},{passive:true});
  $('#shb').addEventListener('scroll',()=>{clearTimeout(ts);ts=setTimeout(()=>{if(st.res&&st.res.sh&&$('#sheet').classList.contains('on')){st.res.sh.y=Math.round($('#shb').scrollTop);save()}},300)},{passive:true});}
 let resDone=false;function restoreRes(){const r=st.res;if(!r||resDone)return;try{if(r.k==='les'&&typeof LES!=='undefined'&&LES&&LES.some(c=>c.id===r.cid)){resDone=true;openLesson(r.cid);if(r.sh)setTimeout(()=>{try{const y=r.sh.y;openSheet(r.cid,r.sh.keys,r.sh.title).then(()=>{if(y)setTimeout(()=>{$('#shb').scrollTop=y;if(st.res&&st.res.sh)st.res.sh.y=y;save()},250)})}catch(e){}},300)}else if(r.k==='quiz'&&QIX&&QIX.some(c=>c.id===r.cid)){resDone=true;const r0=JSON.parse(JSON.stringify(r));Promise.resolve(openQuiz(r.cid,r0.q)).then(()=>qRestore(r0)).catch(()=>{})}else if(r.k==='chap'&&files.some(f=>f.id===r.id)){resDone=true;openChap(r.id).catch(()=>{})}else if(r.k==='ov'&&QIX){resDone=true;openOverview(r.n)}else if(r.k==='calc'){resDone=true;openCalcView()}else if(r.k==='prac'){resDone=true;openPracView()}}catch(e){}}
-openDB().then(d=>{db=d;return loadMeta()}).then(render).then(restoreRes).catch(()=>{msg('這個瀏覽器無法使用本機儲存，請改用 Safari 或 Chrome 開啟完整頁面。');render()});
+openDB().then(d=>{db=d;return loadMeta()}).then(render)/*@claude .then(()=>{if(!files.length)return cloudImport()}) @/claude*/.then(restoreRes).catch(()=>{msg('這個瀏覽器無法使用本機儲存，請改用 Safari 或 Chrome 開啟完整頁面。');render()});
 window.__les={get LES(){return LES},fillRe,withQ,openLesson,openCalcView};
 document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.rc.hasd');if(c&&(e.target.closest('.rdt'))&&!e.target.closest('a,.term,.lkb')){c.classList.toggle('open');try{if(window.__lk&&c.closest('#lre')){const k=window.__lk;st.open=st.open||{};const arr=[...document.querySelectorAll('#lre .rc.hasd.open')].map(x=>x.dataset.rc);if(arr.length)st.open[k]=arr;else delete st.open[k];save()}}catch(_){}}});
 }
@@ -1457,7 +1468,7 @@ new MutationObserver(ms=>{for(const m of ms){const r=m.target.nodeType===3?m.tar
 document.querySelectorAll('.lgm button').forEach(b=>b.onclick=()=>{__st().cgLang=b.dataset.l;__save();sync()});sync();
 const s=document.createElement('script');s.src='steps/ui.js';s.onload=sync;document.body.appendChild(s);setTimeout(sync,1500)})();
 </script>
-<script>/*offline*/if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});</script>
+<!--@pub--><script>/*offline*/if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});</script><!--@/pub-->
 <script>
 /* 全站上標：把 x^2、e^(−x/θ)、∫₀^∞ 這類寫法統一顯示成上標（解題練習頁另有自己的處理） */
 (function(){const RX=/\^(\{[^{}]*\}|\((?:[^()]|\([^()]*\))*\)|\([^()]+$|[−-]?(?:∞|[A-Za-zθλμσα-ω0-9]+(?:\.[0-9]+)?))/g;

@@ -97,3 +97,13 @@
 
 - 沖煮筆記的風味輪點任一個詞，下方會顯示「風味說明」：一般說明＋嘆息之谷風味收集冊裡對應卡片的說明與出處章節。資料是 brew-notes/index.html 裡 `/*FLAVX-BEGIN*/…/*FLAVX-END*/` 那段，由 `node build/gen-flavx.js` 產生，不要手改。
 - 嘆息之谷新增或修改風味卡（ITEMS）、或風味輪（WHEEL）加了新詞時，要重跑 `node build/gen-flavx.js`（新詞要先在腳本的 D 補一般說明、需要時在 MAP 對應卡片），再更新根目錄 index.html 的 brew-notes 版本與 sw.js。
+
+## exam-p（Exam P 讀書架）：一份原始碼、三個版本（2026-12-11 起）
+
+- 唯一要改的是 `exam-p/`（就是 GitHub 版，可直接執行）。不要另外手改 Claude 版或單一 HTML 檔。
+- 改完跑 `python3 build/exam-p.py --claude <輸出資料夾> --single <輸出檔.html>`：
+  - `--claude`：Claude App 版（https://claude.ai/artifact/7AkSz9p5djuszbaESQKqgQ ，slug 31f34d3b-4a21-4890-9954-44b37a641f4d）。用 publish_files（mode patch）只發布有改的檔案；`pdf/` 講義只在 Artifact 上，repo 裡沒有也不要放（版權）。
+  - `--single`：給 Roke 的單一 HTML 檔 `ExamP-reader.html`，用 SendUserFile 傳給他。需要 npm（自動下載 jszip、pdf.js；可用環境變數 EXAMP_LIBS 指定快取資料夾）。
+- 標記：`<!--@pub-->…<!--@/pub-->` 只留在公開版與單一檔；`<!--@claude …@/claude-->`、`/*@claude …@/claude*/` 只在 Claude 版啟用（雲端自動載入講義）；程式裡用 `IS_CLAUDE` 判斷。
+- 每次更新：exam-p/index.html 頁尾版本號與更新紀錄、根目錄 index.html 的 exam-p 那筆 ver/updated/note、重建 sw.js。
+- 解題練習題目原始資料不在 repo（在 Claude 工作環境的 gen/data.py、data2.py），題目已寫進 exam-p/practice.js 的 `/*XJ*/ … /*XJ-END*/` 區塊；之後新增題目可直接改那個 JSON 區塊（Q、CM、CON），並用計算機驗算答案。
