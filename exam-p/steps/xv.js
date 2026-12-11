@@ -24,6 +24,10 @@ function venn3(v){const id='w'+(++uid),W=320,H=232,r=62,P=[[130,88],[190,88],[16
  let d=`<defs><clipPath id="${id}0"><circle cx="${P[0][0]}" cy="${P[0][1]}" r="${r}"/></clipPath><clipPath id="${id}1"><circle cx="${P[1][0]}" cy="${P[1][1]}" r="${r}"/></clipPath><mask id="${id}o"><rect width="${W}" height="${H}" fill="#fff"/>${P.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="#000"/>`).join('')}</mask></defs>`;
  if(hl.includes('o'))d+=`<rect x="6" y="6" width="${W-12}" height="${H-12}" rx="10" fill="${C.amb}" fill-opacity=".38" mask="url(#${id}o)"/>`;
  if(hl.includes('U'))d+=P.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${C.teal}" fill-opacity=".22"/>`).join('');
+ if(hl.includes('p')){[[0,1,2],[0,2,1],[1,2,0]].forEach(q=>{d+=`<g clip-path="url(#${id}${q[0]})"><g clip-path="url(#${id}${q[1]})"><circle cx="${P[0][0]}" cy="${P[0][1]}" r="${r}" fill="none"/></g></g>`});
+  d+=`<defs><clipPath id="${id}2"><circle cx="${P[2][0]}" cy="${P[2][1]}" r="${r}"/></clipPath></defs>`;
+  [[0,1,2],[0,2,1],[1,2,0]].forEach(q=>{d+=`<g clip-path="url(#${id}${q[0]})"><g clip-path="url(#${id}${q[1]})"><rect x="0" y="0" width="${W}" height="${H}" fill="${C.amb}" fill-opacity=".5"/></g></g>`});
+  [[160,70],[128,128],[192,128]].forEach(t=>{d+=T(t[0],t[1],'−',{fs:20,w:700,c:C.ink})})}
  if(hl.includes('c'))d+=`<g clip-path="url(#${id}0)"><g clip-path="url(#${id}1)"><circle cx="${P[2][0]}" cy="${P[2][1]}" r="${r}" fill="${C.teal}" fill-opacity=".9" class="xh"/></g></g>`;
  d+=`<rect x="6" y="6" width="${W-12}" height="${H-12}" rx="10" fill="none" stroke="${C.rule}" stroke-width="1.5"/>`+P.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="none" stroke="${C.ink}" stroke-width="1.5"/>`).join('');
  const L=v.L||['A','B','C'];d+=T(70,26,L[0],{w:700,a:'middle'})+T(250,26,L[1],{w:700})+T(160,220,L[2],{w:700});
