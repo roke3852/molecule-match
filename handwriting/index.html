@@ -99,7 +99,7 @@ body.noscroll{overflow:hidden}
 .pc .wr{position:absolute;inset:0}.pc .wr svg{touch-action:none}
 .pc.done{border-color:var(--accent)}
 .pc .pe{position:absolute;right:2px;top:2px;z-index:3;border:1px solid var(--line);background:var(--sf);color:var(--mute);border-radius:6px;font:inherit;font-size:11px;padding:2px 6px;cursor:pointer}
-.pc .pnone{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--kai);font-size:70%;color:var(--mute);font-size:min(60px,60%)}
+.pc .pnone{opacity:.45;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--kai);font-size:70%;color:var(--mute);font-size:min(60px,60%)}
 </style>
 </head>
 <body>
@@ -119,7 +119,7 @@ body.noscroll{overflow:hidden}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.4 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.41 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>
@@ -358,7 +358,7 @@ document.addEventListener('click',e=>{
  else if(a==='free')openFree(b.dataset.c||libSel,+v);
  else if(a==='reset'){$('#rst').innerHTML='<span class="sub">確定要清除？</span><button class="b sm pri" data-act="reset2">確定清除</button><button class="b sm" data-act="cancel">取消</button>'}
  else if(a==='cancel')renderHelp();
- else if(a[0]==='p'&&/^p(open|back|go|next|again|mode|strip|erase)$/.test(a))pAct(a,b)
+ else if(a[0]==='p'&&/^p(open|back|go|next|again|mode|strip|erase|free)$/.test(a))pAct(a,b)
  else if(a==='gsync'){if(gOn&&gTok&&Date.now()<gTokExp)push();else login()}
  else if(a==='reset2'){S=defaults();save();cur=null;Q=[];qi=0;$('#p-practice').dataset.init='';libSel='';renderAll()}
 });
@@ -410,7 +410,13 @@ function renderPoem(){
 function pMount(w,c,i,cw){
  const wr=w.querySelector('.wr');wr.innerHTML='';w.classList.remove('done');
  if(w._w){try{w._w.cancelQuiz()}catch(e){}}
- if(!PCH[c]){wr.innerHTML='<div class="pnone">'+esc(c)+'</div>';w.classList.add('done','skip');w.dataset.sk='1';return}
+ if(!PCH[c]){const s=w.clientWidth||cw-4;wr.innerHTML=(PS.mode==='trace'?'<div class="pnone" style="font-size:'+Math.round(s*.82)+'px">'+esc(c)+'</div>':'')+'<canvas width="'+s*2+'" height="'+s*2+'" style="position:absolute;inset:0;width:100%;height:100%;touch-action:none"></canvas><button class="pe pok" data-act="pfree" style="top:auto;bottom:2px">寫好了</button>';
+  const cv=wr.querySelector('canvas'),g=cv.getContext('2d');g.lineCap=g.lineJoin='round';g.lineWidth=Math.max(7,s/9);g.strokeStyle=cssv('--ink');let dn=false;
+  const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*2,(e.clientY-r.top)*2]};
+  cv.onpointerdown=e=>{dn=true;cv.setPointerCapture(e.pointerId);const p=pt(e);g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(p[0]+.1,p[1]);g.stroke();e.preventDefault()};
+  cv.onpointermove=e=>{if(!dn)return;const p=pt(e);g.lineTo(p[0],p[1]);g.stroke()};
+  cv.onpointerup=cv.onpointercancel=()=>{dn=false};
+  return}
  cw=w.clientWidth||cw-4;const wt=HanziWriter.create(wr,c,{width:cw,height:cw,padding:Math.round(cw*.07),showCharacter:false,showOutline:PS.mode==='trace',showHintAfterMisses:3,highlightOnComplete:true,leniency:1.2,drawingWidth:Math.max(7,Math.round(cw/15)),strokeColor:cssv('--ink'),outlineColor:cssv('--outline'),highlightColor:cssv('--accent'),drawingColor:cssv('--ink'),hintColor:cssv('--accent'),strokeAnimationSpeed:1.2,delayBetweenStrokes:180,charDataLoader:(x,ok,err)=>{PCH[x]?ok(PCH[x]):err()}});
  w._w=wt;PWR.push(wt);
  wt.quiz({onComplete:s=>{w.classList.add('done');w.dataset.m=s.totalMistakes;pMsg()}});
@@ -440,6 +446,7 @@ function pAct(a,b){
  else if(a==='pagain'){PS.fin=0;renderPoem()}
  else if(a==='pmode'){PS.mode=v;S.poemMode=v;save();PS.fin=0;renderPoem()}
  else if(a==='pstrip')pStrip();
+ else if(a==='pfree'){b.closest('.pc').classList.add('done');b.remove();pMsg()}
  else if(a==='perase'){const w=b.closest('.pc'),c=[...POEMS.find(x=>x.id===PS.pid).L[PS.li].t][+v];pMount(w,c,+v,w.clientWidth);pMsg()}
 }
 
