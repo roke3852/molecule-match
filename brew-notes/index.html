@@ -3630,6 +3630,7 @@ function vDesk(){
   if(!gear('grinder').length||!gear('dripper').length)return gearLib()+'<div class="card sub">至少新增一台磨豆機和一個濾杯，就能開始擺桌。</div>';
   const c=curSel(),miss=missing();
   let h=`<div class="between" style="align-items:center"><h2 style="margin:0">沖煮桌</h2>${Object.keys(SEL).length?'<button class="btn sm" data-act="clearDesk">清空桌面</button>':''}</div>`+deskHtml();
+  if(c.bean)h+=`<div class="row" style="margin:8px 0 0"><button type="button" class="btn sm" data-act="beanAna" data-id="${esc(c.bean.id)}">${ico('flask')} 看這支豆子的介紹與分析</button><span class="sub">${esc(shortBean(c.bean))}</span></div>`;
   h+=deskRecHtml(c)+`<div id="recOut"></div>`;
   if(miss.length)h+=`<div class="card sub">還差：${miss.join('、')}。把下面的器材拖到桌上對應的空格，或點一下直接放上去。</div>`;
   else{const r=suggest(c);h=h.replace('<div id="recOut"></div>','<div id="recOut">'+(c.bean?`<div class="row" style="margin-top:4px"><span class="pill ${beanStatus(c.bean).c}">${beanStatus(c.bean).t}</span><span class="tag">${esc(PL[beanTraits(c.bean).proc])}</span></div>`:'')+recipeCard(r,c)+(S.ai&&S.ai.key===comboKey(c)+c.bean.id?recipeCard(S.ai.r,c,true):'')+'</div>');
@@ -4132,6 +4133,22 @@ function roastGuide(b){const a=has(b.agtron)?+b.agtron:null,g=has(b.agtronG)?+b.
   /* 4 判斷 */
   out.push(`<details><summary>要不要在意？<span class="rgv">看杯測</span></summary><div class="rgb"><p>Agtron 是顏色，不是味道。先喝一杯，再回頭對照：</p><p><b>發展不足：</b>青草、穀物、乾澀、酸而薄、尾韻短。有的話才需要往「細、熱」調。</p><p><b>發展足夠：</b>酸質乾淨、有甜感、尾韻清楚，差值再大也不用管。</p></div></details>`);
   return `<div class="rgd"><div class="rgh">怎麼看這些數字（點開）</div>${out.join('')}</div>`}
+function beanAnaPop(id){const b=beanById(id);if(!b)return;const bs=brewsOf(id),sc=bs.filter(x=>rk(x)!=null),best=sc.slice().sort((x,y)=>rk(y)-rk(x)||y.ts-x.ts)[0],judged=bs.filter(x=>x.met),met=judged.length?Math.round(judged.filter(x=>x.met==='yes').length/judged.length*100):null,st=beanStatus(b),d=restDay(b),hasR=has(b.agtron)||has(b.agtronG)||b.roastLevel;
+  const sp=bs.filter(x=>has(x.tds)&&has(x.ey)),rc=sc.filter(x=>has(x.restDay));
+  const h=`<div class="sheet-head"><b>${esc(b.name)}</b><button class="btn sm" data-act="close">關閉</button></div><div class="sheet-body">
+    <div class="row"><span class="pill ${st.c}">${st.t}</span><span class="tag">${esc(PL[beanTraits(b).proc])}</span>${d!=null?`<span class="tag mono">養豆第 ${d} 天</span>`:''}</div>
+    ${hasR?`<div class="row" style="margin:6px 0"><button type="button" class="tag rtag" data-act="roastPop" data-id="${esc(b.id)}">${roastChip(b)}<i class="rgo">›</i></button></div>`:''}
+    <fieldset><legend>這支豆子</legend><dl class="kv">${[['產區',[b.origin,b.region].filter(Boolean).join(' ')],['處理廠',b.station],['品種',b.variety],['處理法',b.process],['海拔',b.altitude],['烘焙商',b.roaster],['烘焙日',b.roast],['標示風味',b.notes]].filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl></fieldset>
+    <fieldset><legend>豆子介紹</legend>${introViz(b)}</fieldset>
+    <h2>沖煮分析</h2>
+    ${bs.length?`<div class="tiles"><div class="tile"><b>${bs.length}</b><span>杯數</span></div><div class="tile"><b>${best?rk(best):'—'}</b><span>最高總評</span></div><div class="tile"><b>${met==null?'—':met+'%'}</b><span>目標達成率</span></div></div>
+    ${best?`<div class="card"><div class="between"><div><div class="sub">目前的甜蜜點</div><div class="title mono">${esc(paramLine(best))}</div><div class="sub">${esc([best.grinder,best.dripper,best.method].filter(Boolean).join(' · '))}</div></div><div class="score">${rk(best)}<small>總評</small></div></div><div class="row">${flavHtml(allFlavors(best))}</div></div>`:''}
+    <h2>沖煮回顧</h2>${revCard(b,bs)}<h2>排行榜</h2>${rankHtml(bs)}
+    <h2>甜蜜點圖</h2><div class="card">${sp.length?scatter({pts:sp.map(x=>({x:x.ey,y:x.tds,score:x.score,id:x.id,tip:`${when(x.ts)} ${x.score??''}分`})),xd:dom(sp.map(x=>x.ey),0.8),yd:dom(sp.map(x=>x.tds),0.06),xl:'萃取率 %',yl:'TDS %'}):'<div class="sub">填了 TDS 與萃取率的紀錄會畫在這裡。</div>'}</div>
+    ${d!=null?`<h2>養豆曲線</h2><div class="card">${rc.length?scatter({pts:rc.map(x=>({x:x.restDay,y:x.score,score:x.score,id:x.id,tip:`第 ${x.restDay} 天 ${x.score}分`})),xd:dom(rc.map(x=>x.restDay).concat([b.winStart??7]),2),yd:[0,5.5],xl:'養豆天數',yl:'總分',band:[b.winStart??7,b.winEnd??30]}):`<div class="sub">有總分的紀錄會依養豆天數畫在這裡。</div>`}</div>`:''}`
+    :`<div class="card sub">這支豆子還沒有沖煮紀錄。沖一杯、記下分數之後，這裡會出現甜蜜點、排行與養豆曲線。</div>`}
+  </div><div class="sheet-foot"><button class="btn" data-act="beanAnaFull" data-id="${esc(b.id)}">完整分析頁</button><button class="btn" data-act="beanDetail" data-id="${esc(b.id)}">豆子資料</button><button class="btn pri" data-act="new" data-bean="${esc(b.id)}">記一杯</button></div>`;
+  openSheet(h)}
 function roastPop(id){const b=beanById(id);if(!b)return;const om=omniHtml(b);
   popShow(`<div class="ihp rpop" role="dialog"><div class="ihh"><b>烘焙度<small class="sub" style="font-weight:400;margin-left:8px">${esc(bnShort(b))}</small></b><button type="button" data-x="1" aria-label="關閉">✕</button></div>
   <div class="rpsc">${roastScale(b.agtron,b.agtronG)}<div class="sub">${b.roastLevel?`標示：${esc(b.roastLevel)}・`:''}${roastNote(b.agtron,b.agtronG)||'還沒量 Agtron。'}</div></div>
@@ -4509,6 +4526,8 @@ document.addEventListener('click',async ev=>{
   else if(a==='cmpTP'){cmpTempPop(el.dataset.v)}
   else if(a==='fwT__'){const fs=el.closest('fieldset')||document;fs.querySelectorAll('[data-fwp]').forEach(d=>d.hidden=d.dataset.fwp!==el.dataset.v);fs.querySelectorAll('[data-act="fwT"]').forEach(x=>x.classList.toggle('on',x===el))}
   else if(a==='roastPop'){roastPop(el.dataset.id)}
+  else if(a==='beanAna'){beanAnaPop(el.dataset.id)}
+  else if(a==='beanAnaFull'){S.aMode='one';S.aBean=el.dataset.id;closeSheet();location.hash='#analysis'}
   else if(a==='useAdd'){useAddSheet(id,v,el.dataset.from)}
   else if(a==='useK'){const b=S.beans.find(x=>x.id===id),last=b&&(b.uses||[]).filter(u=>u.k===v).slice(-1)[0];$('#uK').value=v;document.querySelectorAll('.uk').forEach(x=>x.classList.toggle('on',x===el));if(last){if(!$('#uG').value)$('#uG').value=last.g;if(!$('#uN').value)$('#uN').value=last.note||''}}
   else if(a==='useLog'){beanDetail(id);setTimeout(()=>{const f=[...document.querySelectorAll('#sheetIn legend')].find(l=>l.textContent.startsWith('耗用'));if(f)f.parentElement.scrollIntoView({block:'start'})},80)}
