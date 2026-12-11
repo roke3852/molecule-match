@@ -85,11 +85,11 @@ h2{font-size:20px;margin:30px 0 6px;padding-bottom:8px;border-bottom:2px solid v
   <p class="msg" id="msg" role="status"></p>
   <div id="body"></div>
   <div class="foot lgrow"><span>Language</span><span class="lgm"><button type="button" data-l="zh">中</button><button type="button" data-l="en">EN</button><button type="button" data-l="both">中英</button></span></div>
-  <div class="foot"><!--@pub--><span>講義不包含在本站，請匯入你自己合法取得的 PDF，只存在你的瀏覽器。</span><!--@/pub--><!--@claude <span>講義會從雲端自動載入到這個瀏覽器。</span><button class="link" id="cloudb">重新從雲端載入</button> @/claude--><button class="link" id="expst">匯出進度檔</button><button class="link" id="impst">匯入進度檔</button><input id="impf" type="file" accept=".json,application/json" hidden><button class="link" id="wipe">清除所有匯入檔案</button></div>
+  <div class="foot"><!--@pub--><span>講義不包含在本站，請匯入你自己合法取得的 PDF，只存在你的瀏覽器。</span><!--@/pub--><!--@claude <span>講義會從雲端自動載入到這個瀏覽器。</span><button class="link" id="cloudb">重新從雲端載入</button> @/claude--><!--@pub--><button class="link" id="expst">匯出進度檔</button><button class="link" id="impst">匯入進度檔</button><input id="impf" type="file" accept=".json,application/json" hidden><!--@/pub--><button class="link" id="wipe">清除所有匯入檔案</button></div>
 <!--@pub--><div class="foot" style="display:block;line-height:1.6;font-size:12px;opacity:.85"><b>聲明：</b>這是個人製作的非官方學習工具，與 SOA、ASM（Actuarial Study Materials）及 Texas Instruments 沒有任何關係或背書。其中的練習題、解說、總複習與圖解皆為原創；「Exam P」、「ASM」、「TI-30XS」等名稱屬於各自的權利人，僅用於說明用途。本站不含任何講義或考題原文，使用者需自行匯入合法取得的檔案。</div><!--@/pub-->
 <div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.7 · Jim Lu</div>
 <details class="logd"><summary>更新紀錄 Changelog</summary><ul>
-<li>三個版本（Claude 版、GitHub 版、單一 HTML 檔）改成同一份原始碼自動產生；Claude 版也有匯出／匯入進度檔。All three versions now built from one source.</li>
+<li>三個版本（Claude 版、GitHub 版、單一 HTML 檔）改成同一份原始碼自動產生；Claude 版用雲端存進度，不需要匯出。All three versions now built from one source.</li>
 <li>解題練習補到全部 30 課（共 72 題），新增 16 張概念卡（眾數、聯合／邊際／條件分配、共變異數、雙重期望、二元常態、中央極限定理、順序統計量、MGF、PGF、變數變換）。Practice now covers all 30 lessons (72 problems) with 16 new concept cards.</li>
 <li>名詞說明統一成同一個浮動視窗：總複習、逐步解說、課文、記憶卡、解題練習都能點，可一層層點進去，有返回與關閉；概念卡附本課互動圖解。One floating glossary popup everywhere, stackable, with chapter interactive diagrams.</li>
 <li>全站次方改成上標；補集統一寫 A′；公式統一用 ÷ ×；平板公式卡改單欄。Superscripts everywhere, A′ for complements, ÷ × in formulas, single-column formula cards on tablets.</li>
@@ -1429,9 +1429,9 @@ $('#zi').addEventListener('click',()=>rezoom(1.2));$('#zo').addEventListener('cl
 $('#done').addEventListener('click',()=>{const pr=st.prog[cur.id]||{};pr.done=!pr.done;st.prog[cur.id]=pr;save();$('#done').classList.toggle('on',pr.done)});
 let armed=false;
 /*@claude $('#cloudb').addEventListener('click',()=>cloudImport()); @/claude*/
-$('#expst').addEventListener('click',()=>{try{const b=new Blob([JSON.stringify({app:'examp',v:1,t:Date.now(),st})],{type:'application/json'}),a=document.createElement('a'),d=new Date(),z=n=>String(n).padStart(2,'0');a.href=URL.createObjectURL(b);a.download='examp-progress-'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);msg('已匯出進度檔。換裝置時用「匯入進度檔」讀回來。')}catch(e){msg('匯出失敗：'+e.message)}});
-$('#impst').addEventListener('click',()=>$('#impf').click());
-$('#impf').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!o||o.app!=='examp'||!o.st)throw new Error('這不是進度檔');Object.assign(st,o.st);save();msg('已匯入進度，重新載入中…');setTimeout(()=>location.reload(),600)}catch(er){msg('匯入失敗：'+er.message)}});
+if($('#expst'))$('#expst').addEventListener('click',()=>{try{const b=new Blob([JSON.stringify({app:'examp',v:1,t:Date.now(),st})],{type:'application/json'}),a=document.createElement('a'),d=new Date(),z=n=>String(n).padStart(2,'0');a.href=URL.createObjectURL(b);a.download='examp-progress-'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);msg('已匯出進度檔。換裝置時用「匯入進度檔」讀回來。')}catch(e){msg('匯出失敗：'+e.message)}});
+if($('#impst')){$('#impst').addEventListener('click',()=>$('#impf').click());
+$('#impf').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!o||o.app!=='examp'||!o.st)throw new Error('這不是進度檔');Object.assign(st,o.st);save();msg('已匯入進度，重新載入中…');setTimeout(()=>location.reload(),600)}catch(er){msg('匯入失敗：'+er.message)}});}
 $('#wipe').addEventListener('click',async()=>{if(!armed){armed=true;$('#wipe').textContent='再按一次確認清除';setTimeout(()=>{armed=false;$('#wipe').textContent='清除所有匯入檔案'},4000);return}
   await tx('readwrite',s=>s.clear());st.last=null;st.prog={};st.zoom=1;save();armed=false;$('#wipe').textContent='清除所有匯入檔案';await loadMeta();render();msg('已清除。')});
 window.addEventListener('resize',()=>{if(pageEls.length){size()}});
