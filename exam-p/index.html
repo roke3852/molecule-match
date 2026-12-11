@@ -145,8 +145,9 @@ h2{font-size:20px;margin:30px 0 6px;padding-bottom:8px;border-bottom:2px solid v
   <div class="foot lgrow"><span>Language</span><span class="lgm"><button type="button" data-l="zh">中</button><button type="button" data-l="en">EN</button><button type="button" data-l="both">中英</button></span></div>
   <div class="foot"><!--@pub--><span>講義不包含在本站，請匯入你自己合法取得的 PDF，只存在你的瀏覽器。</span><!--@/pub--><!--@claude <span>講義會從雲端自動載入到這個瀏覽器。</span><button class="link" id="cloudb">重新從雲端載入</button> @/claude--><!--@pub--><button class="link" id="expst">匯出進度檔</button><button class="link" id="impst">匯入進度檔</button><input id="impf" type="file" accept=".json,application/json" hidden><!--@/pub--><button class="link" id="wipe">清除所有匯入檔案</button></div>
 <!--@pub--><div class="foot" style="display:block;line-height:1.6;font-size:12px;opacity:.85"><b>聲明：</b>這是個人製作的非官方學習工具，與 SOA、ASM（Actuarial Study Materials）及 Texas Instruments 沒有任何關係或背書。其中的練習題、解說、總複習與圖解皆為原創；「Exam P」、「ASM」、「TI-30XS」等名稱屬於各自的權利人，僅用於說明用途。本站不含任何講義或考題原文，使用者需自行匯入合法取得的檔案。</div><!--@/pub-->
-<div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.30 · Jim Lu</div>
+<div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.31 · Jim Lu</div>
 <details class="logd"><summary>更新紀錄 Changelog</summary><ul>
+<li>懶人模式裡的提示（書籤、存檔、語音錯誤）原本被蓋住看不到，現在浮在畫面上；語音不能用時自動點開筆記欄改用鍵盤麥克風</li>
 <li>AI 回答加清除／收合，粗體正確顯示；存檔的筆記預設只顯示一行，點內文展開；可隱藏整個清單</li>
 <li>懶人模式預設收起段落按鈕列與下方工具列，卡片區多出約 110px；按「選單」展開書籤、英文、筆記</li>
 <li>筆記欄新增「請 Claude 改卡」：寫下想改什麼就送出，回到對話請 Claude 處理；「改卡」清單看處理狀態</li>
@@ -564,7 +565,9 @@ addEventListener('pagehide',()=>{if(_tm&&_ok&&_cd)cloudNow()});document.addEvent
     else{_ok=true;if((c.t||0)<(st._t||0))cloudPush()}}
   else{_ok=true;if(st._t)cloudPush()}
 }catch(e){}})();
-const msg=t=>$('#msg').textContent=t;
+let _tt;const msg=t=>{$('#msg').textContent=t;if(!t)return;let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.setAttribute('role','status');e.style.cssText='position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:86vw;z-index:80;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14.5px;line-height:1.5;box-shadow:0 4px 16px rgba(0,0,0,.35);text-align:center;pointer-events:none;display:none';document.body.appendChild(e)}
+  if(!document.getElementById('lazy').classList.contains('on')){e.style.display='none';return}
+  e.textContent=t;e.style.display='block';clearTimeout(_tt);_tt=setTimeout(()=>e.style.display='none',3800)};
 
 function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('examp-reader',1);r.onupgradeneeded=()=>r.result.createObjectStore('files',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 const tx=(m,f)=>new Promise((ok,no)=>{const t=db.transaction('files',m);const s=t.objectStore('files');const r=f(s);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)});
@@ -1676,13 +1679,13 @@ async function lzGoNote(x){if(!LZ||LZ.n!==x.n){st.lzp=st.lzp||{};await lzOpen(x.
   $('#lzmic').addEventListener('click',async()=>{
     if(recOn){try{if(DC)await DC.stop();else if(rec)rec.stop()}catch(e){}return micState(false)}
     const ta=note();base=ta.value?ta.value.replace(/\s+$/,'')+' ':'';
-    if(DC){try{DC.onPartial(({text})=>{ta.value=base+text});DC.onFinal(({text})=>{base+=text+' ';ta.value=base});DC.onState(({state})=>{if(state==='idle')micState(false)});await DC.start();micState(true)}catch(e){msg(e&&e.code==='not_granted'?'你沒有允許麥克風':'語音沒有開起來，請用鍵盤上的麥克風')}return}
+    if(DC){try{DC.onPartial(({text})=>{ta.value=base+text});DC.onFinal(({text})=>{base+=text+' ';ta.value=base});DC.onState(({state})=>{if(state==='idle')micState(false)});await DC.start();micState(true)}catch(e){ta.focus();msg(e&&e.code==='not_granted'?'你沒有允許麥克風，請改按鍵盤右下角的麥克風':'語音沒有開起來，請改按鍵盤右下角的麥克風')}return}
     const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(!SR)return msg('這裡不能直接錄音：請按手機鍵盤上的麥克風來講');
+    if(!SR){ta.focus();return msg('這裡不能直接錄音。已幫你點開筆記欄，請按鍵盤右下角的麥克風來講')}
     rec=new SR();rec.lang='zh-TW';rec.interimResults=true;rec.continuous=true;
     rec.onresult=ev=>{let f='',m='';for(let k=ev.resultIndex;k<ev.results.length;k++){const r=ev.results[k];if(r.isFinal)f+=r[0].transcript;else m+=r[0].transcript}if(f)base+=f+' ';ta.value=base+m};
-    rec.onend=()=>micState(false);rec.onerror=()=>{micState(false);msg('收不到聲音，請用鍵盤上的麥克風')};
-    try{rec.start();micState(true)}catch(e){msg('語音沒有開起來')}});
+    rec.onend=()=>micState(false);rec.onerror=ev=>{micState(false);ta.focus();msg(ev&&ev.error==='not-allowed'?'沒有麥克風權限。請改按鍵盤右下角的麥克風來講':'收不到聲音。請改按鍵盤右下角的麥克風來講')};
+    try{rec.start();micState(true);msg('請開始說話…')}catch(e){ta.focus();msg('語音沒有開起來，請改按鍵盤右下角的麥克風')}});
   $('#lznx').addEventListener('click',()=>{if(recOn)$('#lzmic').click()});
   caps();hint()})();
 
