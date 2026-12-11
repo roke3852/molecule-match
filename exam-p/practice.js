@@ -234,9 +234,10 @@ function fmMode(m){if(!fmS)return;const el=$('#pfm'),ta=el.querySelector('.pta')
  setTimeout(padFix,0)}
 function fmCheck(){if(!fmS)return;const el=$('#pfm'),ta=el.querySelector('.pta'),a=ta.value.replace(/\s+/g,''),b=fmS.tgt.replace(/\s+/g,''),r=el.querySelector('[data-fmres]');
  if(!a){r.innerHTML='<span class="fr0">還沒有輸入</span>';return}
- if(a===b){st.fmc=st.fmc||{};st.fmc[fmS.raw]=(st.fmc[fmS.raw]||0)+1;save();el.querySelector('.pft').classList.remove('hid');r.innerHTML='<b class="fok">答對了</b>　整條公式都對。累計默寫成功 '+st.fmc[fmS.raw]+' 次。隔幾天再默寫一次，記得更牢。'}
+ if(window.SRS)SRS.rec('f:'+fmS.raw,a===b,{t:fmS.title,ch:fmCh(fmS.raw)});if(a===b){st.fmc=st.fmc||{};st.fmc[fmS.raw]=(st.fmc[fmS.raw]||0)+1;save();el.querySelector('.pft').classList.remove('hid');r.innerHTML='<b class="fok">答對了</b>　整條公式都對。累計默寫成功 '+st.fmc[fmS.raw]+' 次。隔幾天再默寫一次，記得更牢。'}
  else{let i=0;while(i<a.length&&i<b.length&&a[i]===b[i])i++;el.querySelector('.pft').classList.remove('hid');r.innerHTML='<b class="fbad">還不對</b>　你打的：<span class="fgood">'+esc(a.slice(0,i))+'</span><span class="fwr">'+esc(a.slice(i)||'（到這裡就結束了）')+'</span><br>正確的：<span class="fgood">'+esc(b.slice(0,i))+'</span><b>'+esc(b.slice(i))+'</b><br>綠色是對的部分，從紅色開始不一樣。按「重來」或「憑記憶默寫」再打一次。'}}
 window.__fm={open:(r,t)=>fmOpen(r,t),target:fmTarget,close:()=>fmClose()};
+function fmCh(raw){for(const [k,c] of Object.entries(CON))if((c.f||[]).includes(raw)){const l=(c.l||[]).find(x=>x[0]==='les');if(l)return l[1]}const F=window.STEPKIT&&STEPKIT.F;if(F)for(const v of Object.values(F))if(v.f===raw&&v.ill)return v.ill[0];return ''}
 function fmClose(){const el=$('#pfm');if(!el||el.hidden)return;const ta=el.querySelector('.pta');gStop();try{ta.blur()}catch(e){}el.hidden=true;openKb(false);const bk=fmS&&fmS.back,ext=fmS&&fmS.ext;fmS=null;padFix();if(ext)ext();if(bk){if(bk.con)conOpen(bk.con);if(bk.pop.length){popSt=bk.pop;popRender()}}}
 function conBody(c,k){return `<h3>${esc(c.t)}</h3>${c.p.map(x=>`<p>${esc(x)}</p>`).join('')}${c.f.length?`<div class="pcf">${c.f.map(x=>fmTarget(x)?`<div class="fmk" data-fm="${esc(x)}" data-fmt="${esc(c.t)}" role="button">${fr(x)}${PEN}</div>`:`<div>${fr(x)}</div>`).join('')}${c.f.some(x=>fmTarget(x))?'<div class="fmh">點有筆圖示的公式，自己打一遍來記住它</div>':''}</div>`:''}${[...(k==='nr'?[['圖解：放回 vs 不放回',NRDG]]:[]),...(k==='hyper'?[['圖解：為什麼叫超幾何',HYPDG]]:[]),...((c.f||[]).some(x=>/C\(n,k\) p\^k/.test(x))?[['圖解這個公式',BINDG]]:[])].map(d=>`<button type="button" class="btn gbtn" data-dgm="${d[0]}">${GIC}${d[0]} ▾</button><div hidden>${d[1]}</div>`).join('')}${c.l.length?`<div class="pcl"><span>相關課文</span>${c.l.map(l=>`<button type="button" data-cl="${l[0]}:${l[1]}">${esc(l[2])}</button>`).join('')}</div>`:''}`}
 const fmOn=()=>{const e=root&&root.querySelector('#pfm');return !!e&&!e.hidden};
@@ -360,7 +361,7 @@ box.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('.p
   if(b=t.closest('[data-pi]'))return prob(+b.dataset.pi);
   if(t.closest('[data-pgo]'))return list();
   if(b=t.closest('[data-pn]')){gStop();prob(P().i+ +b.dataset.pn);const up=()=>{const s2=$('.psc');if(s2)s2.scrollTop=0;window.scrollTo(0,0)};up();requestAnimationFrame(up);setTimeout(up,120);return}
-  if(b=t.closest('[data-po]')){const q=Q[P().i];P().ans[q.id]=+b.dataset.po;save();return prob(P().i)}
+  if(b=t.closest('[data-po]')){const q=Q[P().i];P().ans[q.id]=+b.dataset.po;if(window.SRS)SRS.rec('q:'+q.id,+b.dataset.po===q.ans,{ch:q.ch});save();return prob(P().i)}
   if(b=t.closest('[data-pm]')){P().mode=b.dataset.pm;save();return prob(P().i)}
   if(t.closest('[data-nx]')||t.closest('[data-pv]')){const q=Q[P().i],pp=P(),d=t.closest('[data-nx]')?1:-1,cur=pp.step[q.id]||0,nx=Math.max(0,Math.min(q.steps.length-1,cur+d));if(nx===cur)return;pp.reach=pp.reach||{};if(d>0)pp.reach[q.id]=Math.max(pp.reach[q.id]||0,cur+1);pp.step[q.id]=nx;save();gcStop();gStop();const y=root.querySelector('.psc').scrollTop;prob(P().i);root.querySelector('.psc').scrollTop=y;return}
   if(b=t.closest('[data-rev]')){const q=Q[P().i];P().rev[q.id+'.'+b.dataset.rev]=1;save();return prob(P().i)}
