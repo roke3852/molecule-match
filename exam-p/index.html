@@ -150,8 +150,9 @@ h2{font-size:20px;margin:30px 0 6px;padding-bottom:8px;border-bottom:2px solid v
   <div class="foot lgrow"><span>Language</span><span class="lgm"><button type="button" data-l="zh">中</button><button type="button" data-l="en">EN</button><button type="button" data-l="both">中英</button></span></div>
   <div class="foot"><!--@pub--><span>講義不包含在本站，請匯入你自己合法取得的 PDF，只存在你的瀏覽器。</span><!--@/pub--><!--@claude <span>講義會從雲端自動載入到這個瀏覽器。</span><button class="link" id="cloudb">重新從雲端載入</button> @/claude--><!--@pub--><button class="link" id="expst">匯出進度檔</button><button class="link" id="impst">匯入進度檔</button><input id="impf" type="file" accept=".json,application/json" hidden><!--@/pub--><button class="link" id="wipe">清除所有匯入檔案</button></div>
 <!--@pub--><div class="foot" style="display:block;line-height:1.6;font-size:12px;opacity:.85"><b>聲明：</b>這是個人製作的非官方學習工具，與 SOA、ASM（Actuarial Study Materials）及 Texas Instruments 沒有任何關係或背書。其中的練習題、解說、總複習與圖解皆為原創；「Exam P」、「ASM」、「TI-30XS」等名稱屬於各自的權利人，僅用於說明用途。本站不含任何講義或考題原文，使用者需自行匯入合法取得的檔案。</div><!--@/pub-->
-<div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.45 · Jim Lu</div>
+<div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.46 · Jim Lu</div>
 <details class="logd"><summary>更新紀錄 Changelog</summary><ul>
+<li>筆記打字時按 AI 修飾／問／還原，版面維持在上方不跳回；點課文區或存檔才恢復</li>
 <li>筆記打字時輸入框右邊有「AI 修飾」鈕（在存檔上面），不用收鍵盤就能修飾</li>
 <li>筆記打字時存檔鈕移到輸入框右邊同一列，輸入框變大</li>
 <li>鍵盤跳出時課文卡片下方多留鍵盤高度的空白，能把下半部滑到鍵盤上方</li>
@@ -1704,7 +1705,11 @@ async function lzGoNote(x){if(!LZ||LZ.n!==x.n){st.lzp=st.lzp||{};await lzOpen(x.
   const fit=()=>{window.scrollTo(0,0);if(!vv)return;if(L.classList.contains('kb')){L.style.height=vv.height+'px';L.style.top=vv.offsetTop+'px';L.style.bottom='auto'}else{L.style.height='';L.style.top='';L.style.bottom=''}};
   const isIn=t=>t&&t.closest&&t.closest('#lzsheet')&&/^(TEXTAREA|INPUT)$/.test(t.tagName);
   document.addEventListener('focusin',e=>{if(isIn(e.target)){L.classList.add('kb');document.documentElement.classList.add('kbl');L.classList.toggle('kbn',e.target.id==='lznta');L.classList.toggle('kbq',e.target.id==='lzq');fit();const c=$('#lzc');if(c)c.scrollTop=0;setTimeout(fit,250);setTimeout(()=>{try{e.target.scrollIntoView({block:'nearest'})}catch(x){}},300)}});
-  document.addEventListener('focusout',e=>{const rt=e.relatedTarget,btn=rt&&rt.closest&&rt.closest('#lzsheet');if(isIn(e.target))setTimeout(()=>{if(!isIn(document.activeElement)){L.classList.remove('kb','kbn','kbq');document.documentElement.classList.remove('kbl');fit()}},btn?1800:150)});
+  let lock=false;const kbOff=()=>{L.classList.remove('kb','kbn','kbq');document.documentElement.classList.remove('kbl');fit()};
+  document.addEventListener('focusout',e=>{if(isIn(e.target))setTimeout(()=>{if(!lock&&!isIn(document.activeElement))kbOff()},150)});
+  document.addEventListener('pointerdown',e=>{const t=e.target;if(t.closest&&t.closest('#lzfix,#lzqgo,#lzundo,#lzfreq'))lock=true;else if(lock&&t.closest&&t.closest('#lzc')){lock=false;kbOff()}},true);
+  document.addEventListener('focusin',e=>{if(isIn(e.target))lock=false},true);
+  $('#lznsave').addEventListener('click',()=>{lock=false;setTimeout(()=>{if(!isIn(document.activeElement))kbOff()},50)});
   let y0=0;document.addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});
   document.addEventListener('touchmove',e=>{if(!L.classList.contains('kb'))return;const t=e.target,c=$('#lzc');if(t.closest&&t.closest('textarea,input'))return;
     if(!c||!c.contains(t)){e.preventDefault();return}
