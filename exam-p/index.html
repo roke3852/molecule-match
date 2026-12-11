@@ -87,8 +87,9 @@ h2{font-size:20px;margin:30px 0 6px;padding-bottom:8px;border-bottom:2px solid v
   <div class="foot lgrow"><span>Language</span><span class="lgm"><button type="button" data-l="zh">中</button><button type="button" data-l="en">EN</button><button type="button" data-l="both">中英</button></span></div>
   <div class="foot"><span>講義不包含在本站，請匯入你自己合法取得的 PDF，只存在你的瀏覽器。</span><button class="link" id="expst">匯出進度檔</button><button class="link" id="impst">匯入進度檔</button><input id="impf" type="file" accept=".json,application/json" hidden><button class="link" id="wipe">清除所有匯入檔案</button></div>
 <div class="foot" style="display:block;line-height:1.6;font-size:12px;opacity:.85"><b>聲明：</b>這是個人製作的非官方學習工具，與 SOA、ASM（Actuarial Study Materials）及 Texas Instruments 沒有任何關係或背書。其中的練習題、解說、總複習與圖解皆為原創；「Exam P」、「ASM」、「TI-30XS」等名稱屬於各自的權利人，僅用於說明用途。本站不含任何講義或考題原文，使用者需自行匯入合法取得的檔案。</div>
-<div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.2 · Jim Lu</div>
+<div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.3 · Jim Lu</div>
 <details class="logd"><summary>更新紀錄 Changelog</summary><ul>
+<li>整本講義切章失敗時，自動改用整本模式（不切檔，直接按頁碼開各章）。If splitting fails, chapters open directly from the whole-book PDF.</li>
 <li>可以直接匯入整本講義 PDF，會自動切成各章。Import the whole manual as one PDF; it is split into chapters automatically.</li>
 <li>連連看：中文、英文、中英對照三種顯示。Purpose Match: Chinese, English, or both.</li>
 <li>連連看：章節關 30、進階關 10、挑戰關 5。30 chapter, 10 advanced and 5 challenge levels.</li>
@@ -480,7 +481,14 @@ const msg=t=>$('#msg').textContent=t;
 
 function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open('examp-reader',1);r.onupgradeneeded=()=>r.result.createObjectStore('files',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 const tx=(m,f)=>new Promise((ok,no)=>{const t=db.transaction('files',m);const s=t.objectStore('files');const r=f(s);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)});
-async function loadMeta(){const all=await tx('readonly',s=>s.getAll());files=(all||[]).map(({blob,buf,...m})=>m).sort((a,b)=>a.num-b.num||a.start-b.start)}
+async function openPdf(rec){
+  if(rec.ref){const bk=await tx('readonly',s=>s.get(rec.ref));if(!bk)throw new Error('找不到整本講義，請重新匯入');
+    const b=bk.buf?bk.buf.slice(0):await withTimeout(bk.blob.arrayBuffer(),8000,'讀取本機檔案逾時');
+    const real=await withTimeout(pdfjsLib.getDocument({data:new Uint8Array(b),isEvalSupported:false,useSystemFonts:true}).promise,30000,'解析 PDF 逾時');
+    const off=rec.start-1;return{numPages:rec.end-rec.start+1,getPage:n=>real.getPage(n+off),destroy:()=>real.destroy()}}
+  const buf=rec.buf?rec.buf.slice(0):await withTimeout(rec.blob.arrayBuffer(),8000,'讀取本機檔案逾時');
+  return withTimeout(pdfjsLib.getDocument({data:new Uint8Array(buf),isEvalSupported:false,useSystemFonts:true}).promise,30000,'解析 PDF 逾時')}
+async function loadMeta(){const all=await tx('readonly',s=>s.getAll());files=(all||[]).filter(r=>!r.book).map(({blob,buf,...m})=>m).sort((a,b)=>a.num-b.num||a.start-b.start)}
 
 function parse(name){
   const b=name.split('/').pop();
@@ -491,18 +499,20 @@ function parse(name){
 const BOOK=["ASM P 00 Front Matter p1-14.pdf", "ASM P 01 Sets p15-32.pdf", "ASM P 02 Combinatorics p33-44.pdf", "ASM P 03 Conditional Probability p45-58.pdf", "ASM P 04 Bayes Theorem p59-70.pdf", "ASM P 05 Random Variables p71-84.pdf", "ASM P 06 Conditional Probability for Random Variables p85-92.pdf", "ASM P 07 Mean p93-108.pdf", "ASM P 08 Variance and other Moments p109-122.pdf", "ASM P 09 Percentiles p123-130.pdf", "ASM P 10 Mode p131-138.pdf", "ASM P 11 Joint Distribution p139-154.pdf", "ASM P 12 Uniform Distribution p155-168.pdf", "ASM P 13 Marginal Distribution p169-174.pdf", "ASM P 14 Joint Moments p175-192.pdf", "ASM P 15 Covariance p193-206.pdf", "ASM P 16 Conditional Distribution p207-220.pdf", "ASM P 17 Conditional Moments p221-232.pdf", "ASM P 18 Double Expectation Formulas p233-246.pdf", "ASM P 19 Binomial Distribution p247-262.pdf", "ASM P 20 Negative Binomial Distribution p263-272.pdf", "ASM P 21 Poisson Distribution p273-286.pdf", "ASM P 22 Exponential Distribution p287-306.pdf", "ASM P 23 Normal Distribution p307-320.pdf", "ASM P 24 Bivariate Normal Distribution p321-328.pdf", "ASM P 25 Central Limit Theorem p329-338.pdf", "ASM P 26 Order Statistics p339-348.pdf", "ASM P 27 Moment Generating Function p349-362.pdf", "ASM P 28 Probability Generating Function p363-368.pdf", "ASM P 29 Transformations p369-378.pdf", "ASM P 30 Transformations of Two or More Variables p379-390.pdf", "ASM P 31 Practice Exams p391-428.pdf", "ASM P 32 Appendices - Practice Exam Solutions and Tables p429-490.pdf"];
 async function bookSplit(name,buf){
   if(/(\d{1,2})\s+(.+?)\s+p(\d+)-(\d+)\.pdf$/i.test(name.split('/').pop()))return 0;
-  try{await loadJS('lib/pdf-lib.min.js',()=>window.PDFLib)}catch(e){return 0}
-  let src;try{src=await PDFLib.PDFDocument.load(buf,{ignoreEncryption:true})}catch(e){return 0}
-  const N=src.getPageCount();if(N<400)return 0;
+  let N=0;try{const d=await pdfjsLib.getDocument({data:new Uint8Array(buf.slice(0)),isEvalSupported:false}).promise;N=d.numPages;d.destroy()}catch(e){return 0}
+  if(N<400)return 0;
+  const o0=parse(name),delOrig=async()=>{try{await tx('readwrite',s=>s.delete('c'+String(o0.num).padStart(2,'0')+'-'+o0.start))}catch(e){}};
+  const chk=()=>{if(N!==490)setTimeout(()=>msg('注意：這本有 '+N+' 頁，和預期的 490 頁不同，章節頁碼可能有偏移。'),1500)};
+  const virt=async()=>{msg('改用整本模式匯入…');await tx('readwrite',s=>s.put({id:'book',book:1,num:999,title:name,start:1,end:N,buf}));let n=0;
+    for(const file of BOOK){const m=parse(file);if(m.end>N)continue;await tx('readwrite',s=>s.put({id:'c'+String(m.num).padStart(2,'0')+'-'+m.start,...m,ref:'book'}));n++}return n};
+  let src;try{await loadJS('lib/pdf-lib.min.js',()=>window.PDFLib);src=await PDFLib.PDFDocument.load(buf,{ignoreEncryption:true})}catch(e){const n=await virt();await delOrig();chk();return n}
   msg('偵測到整本講義（'+N+' 頁），正在切成各章…');let n=0;
-  for(const [i,file] of BOOK.entries()){const m=parse(file);if(m.end>N)continue;
+  try{for(const [i,file] of BOOK.entries()){const m=parse(file);if(m.end>N)continue;
     msg('切章中 '+(i+1)+' / '+BOOK.length+'：'+m.title);
     const d=await PDFLib.PDFDocument.create();const idx=[];for(let k=m.start;k<=m.end;k++)idx.push(k-1);
     (await d.copyPages(src,idx)).forEach(pg=>d.addPage(pg));const u=await d.save();
-    await put(file,u.buffer.slice(u.byteOffset,u.byteOffset+u.byteLength));n++;await new Promise(r=>setTimeout(r,0))}
-  const o=parse(name);try{await tx('readwrite',s=>s.delete('c'+String(o.num).padStart(2,'0')+'-'+o.start))}catch(e){}
-  if(N!==490)setTimeout(()=>msg('注意：這本有 '+N+' 頁，和預期的 490 頁不同，章節頁碼可能有偏移。'),1500);
-  return n}
+    await put(file,u.buffer.slice(u.byteOffset,u.byteOffset+u.byteLength));n++;await new Promise(r=>setTimeout(r,0))}}catch(e){n=await virt()}
+  await delOrig();chk();return n}
 async function importFiles(list){
   let added=0;
   for(const f of list){
@@ -559,8 +569,7 @@ async function openChap(id,page){
   const box=$('#pages');box.innerHTML='<div class="load">載入中…</div>';
   if(doc){doc.destroy();doc=null}
   try{
-    const buf=rec.buf?rec.buf.slice(0):await withTimeout(rec.blob.arrayBuffer(),8000,'讀取本機檔案逾時');
-    doc=await withTimeout(pdfjsLib.getDocument({data:new Uint8Array(buf),isEvalSupported:false,useSystemFonts:true}).promise,30000,'解析 PDF 逾時');
+    doc=await openPdf(rec);
   }catch(err){box.innerHTML=`<div class="load">開不起來：${esc(err.message||err)}<br><br>請回書架，按下方「清除所有匯入檔案」後重新匯入 zip。</div>`;return}
   const p1=await doc.getPage(1);const v=p1.getViewport({scale:1});ratio=v.height/v.width;
   box.innerHTML='';pageEls=[];
@@ -1306,8 +1315,7 @@ function renderQuiz(){
 async function getDoc(fid){
   if(docs.has(fid))return docs.get(fid);
   const p=(async()=>{const rec=await tx('readonly',s=>s.get(fid));if(!rec)throw new Error('找不到檔案');
-    const buf=rec.buf?rec.buf.slice(0):await withTimeout(rec.blob.arrayBuffer(),8000,'讀取本機檔案逾時');
-    return withTimeout(pdfjsLib.getDocument({data:new Uint8Array(buf),isEvalSupported:false,useSystemFonts:true}).promise,30000,'解析 PDF 逾時')})();
+    return openPdf(rec)})();
   docs.set(fid,p);p.catch(()=>docs.delete(fid));
   while(docs.size>3){const [k,v]=docs.entries().next().value;docs.delete(k);v.then(d=>d.destroy()).catch(()=>{})}
   return p;
