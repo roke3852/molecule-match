@@ -87,8 +87,9 @@ h2{font-size:20px;margin:30px 0 6px;padding-bottom:8px;border-bottom:2px solid v
   <div class="foot lgrow"><span>Language</span><span class="lgm"><button type="button" data-l="zh">中</button><button type="button" data-l="en">EN</button><button type="button" data-l="both">中英</button></span></div>
   <div class="foot"><span>講義不包含在本站，請匯入你自己合法取得的 PDF，只存在你的瀏覽器。</span><button class="link" id="expst">匯出進度檔</button><button class="link" id="impst">匯入進度檔</button><input id="impf" type="file" accept=".json,application/json" hidden><button class="link" id="wipe">清除所有匯入檔案</button></div>
 <div class="foot" style="display:block;line-height:1.6;font-size:12px;opacity:.85"><b>聲明：</b>這是個人製作的非官方學習工具，與 SOA、ASM（Actuarial Study Materials）及 Texas Instruments 沒有任何關係或背書。其中的練習題、解說、總複習與圖解皆為原創；「Exam P」、「ASM」、「TI-30XS」等名稱屬於各自的權利人，僅用於說明用途。本站不含任何講義或考題原文，使用者需自行匯入合法取得的檔案。</div>
-<div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.4 · Jim Lu</div>
+<div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.5 · Jim Lu</div>
 <details class="logd"><summary>更新紀錄 Changelog</summary><ul>
+<li>名詞說明統一成同一個浮動視窗：總複習、逐步解說、課文、記憶卡、解題練習都能點，可一層層點進去，有返回與關閉；概念卡附本課互動圖解。One floating glossary popup everywhere, stackable, with chapter interactive diagrams.</li>
 <li>全站次方改成上標；補集統一寫 A′；公式統一用 ÷ ×；平板公式卡改單欄。Superscripts everywhere, A′ for complements, ÷ × in formulas, single-column formula cards on tablets.</li>
 <li>整本講義切章失敗時，自動改用整本模式（不切檔，直接按頁碼開各章）。If splitting fails, chapters open directly from the whole-book PDF.</li>
 <li>可以直接匯入整本講義 PDF，會自動切成各章。Import the whole manual as one PDF; it is split into chapters automatically.</li>
@@ -923,13 +924,14 @@ async function startLessonTeach(){
 }
 $('#lteach').addEventListener('click',startLessonTeach);
 const FMPEN=`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
-async function fmGo(raw,title){
+async function fmGo(raw,title,after){
   try{await loadJS('calc.js',()=>window.CALC);await loadJS('practice.js',()=>window.PRAC)}catch(e){return msg(e.message)}
   if(!PRAC.fmOk(raw))return msg('這條公式不適合默寫');
   const pv=$('#pracv'),was=pv.classList.contains('on'),ov=document.body.style.overflow;
   const rb=pv.querySelector('.rbar');if(!was){rb.style.display='none';pv.classList.add('on','nobar');pv.style.zIndex=30;document.body.style.overflow='hidden';PRAC.render($('#pracb'),st,save)}
-  const done=was?null:()=>{rb.style.display='';pv.classList.remove('on','nobar');pv.style.zIndex='';document.body.style.overflow=ov};
-  if(!PRAC.fmExt(raw,title,done)&&done)done()}
+  const done=()=>{if(!was){rb.style.display='';pv.classList.remove('on','nobar');pv.style.zIndex='';document.body.style.overflow=ov}if(after)after()};
+  if(!PRAC.fmExt(raw,title,done))done()}
+window.fmGo=fmGo;
 function fmGoKey(k){const x=window.STEPKIT&&STEPKIT.F[k];if(x)fmGo(x.f,x.t)}
 function openFormula(id){
   qSave({sh:{f:id}});
@@ -1208,7 +1210,7 @@ $('#body').addEventListener('click',e=>{const b=e.target.closest('[data-mgs]');i
 new MutationObserver(()=>{const b=document.getElementById('calcb');document.getElementById('calcv').classList.toggle('nobar',!!b.querySelector('.lmode'))}).observe(document.getElementById('calcb'),{childList:true,subtree:true});
 async function openPracView(){st.res={k:'prac'};save();$('#pracv').classList.add('on');document.body.style.overflow='hidden';$('#pracb').innerHTML='<p class="load">載入中…</p>';
   try{await loadJS('calc.js',()=>window.CALC);await loadJS('practice.js',()=>window.PRAC);PRAC.render($('#pracb'),st,save)}catch(er){$('#pracb').innerHTML=`<p class="load">${esc(er.message)}</p>`}}
-$('#body').addEventListener('click',e=>{if(e.target.closest('#pracgo'))openPracView()});
+$('#body').addEventListener('click',e=>{if(e.target.closest('#pracgo'))openPracView()});window.openPracView=openPracView;
 $('#pracback').addEventListener('click',()=>{if(st.res&&st.res.k==='prac'){st.res=null;save()}$('#pracv').classList.remove('on');document.body.style.overflow='';render()});
 async function openCalcView(){st.res={k:'calc'};save();$('#calcv').classList.add('on');document.body.style.overflow='hidden';$('#calcb').innerHTML='<p class="load">載入中…</p>';
   try{await loadJS('calc.js',()=>window.CALC);CALC.render($('#calcb'),st,save)}catch(er){$('#calcb').innerHTML=`<p class="load">${esc(er.message)}</p>`}}
@@ -1464,6 +1466,62 @@ function run(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{
   while((m=RX.exec(s))){if(m.index>i)f.appendChild(document.createTextNode(s.slice(i,m.index)));let a=m[1];if(/^[({]/.test(a)&&/[)}]$/.test(a))a=a.slice(1,-1);else if(a[0]==='(')a=a.slice(1);const sv=n.parentElement&&n.parentElement.closest('svg');let u;if(sv){u=document.createElementNS('http://www.w3.org/2000/svg','tspan');u.setAttribute('baseline-shift','super');u.setAttribute('font-size','72%')}else u=document.createElement('sup');u.textContent=a;f.appendChild(u);i=m.index+m[0].length}
   if(i<s.length)f.appendChild(document.createTextNode(s.slice(i)));n.parentNode.replaceChild(f,n)}}
 let t=0;new MutationObserver(()=>{if(t)return;t=setTimeout(()=>{t=0;run(document.body);run(document.body)},60)}).observe(document.body,{childList:true,subtree:true,characterData:true});run(document.body)})();
+</script>
+<div id="gpop" hidden><div class="gpo" role="dialog" aria-label="名詞說明"><div class="gph"><button type="button" class="btn" id="gpb" hidden>‹ 返回</button><b id="gpt"></b><button type="button" class="btn" id="gpx">關閉</button></div><div class="gpc" id="gpc"></div></div></div>
+<style>
+#gpop{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}#gpop[hidden],#gpop #gpb[hidden]{display:none}
+#gpop .gpo{width:100%;max-width:760px;max-height:84%;display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--rule);border-radius:18px 18px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.35);padding-bottom:max(env(safe-area-inset-bottom),12px)}
+#gpop .gph{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--rule)}#gpop .gph b{flex:1;font-size:15px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#gpop .gph .btn{min-height:36px;padding:0 14px;font-size:14px}
+#gpop .gpc{overflow:auto;padding:12px 16px 18px;-webkit-overflow-scrolling:touch}#gpop .gpc .rv{padding:0;max-width:none}
+#gpop .gil{margin-top:14px;border-top:1px solid var(--rule);padding-top:10px}#gpop .gil h4{margin:0 0 8px;font-size:14px;color:var(--teal)}#gpop .gil details{border:1px solid var(--rule);border-radius:12px;margin:8px 0;padding:8px 12px;background:var(--card)}#gpop .gil summary{cursor:pointer;font-weight:600}
+.gxl{color:inherit;text-decoration:underline dotted var(--teal);text-decoration-thickness:1.5px;text-underline-offset:3px;cursor:pointer}
+</style>
+<script>
+/* 統一的名詞浮動視窗：總複習、逐步解說、課文、記憶卡、解題練習都用這一個；可以一層層點進去，有返回與關閉 */
+(function(){
+const $1=s=>document.querySelector(s),E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let stack=[],MAP=null,RX=null,ready=null;
+function need(){if(ready)return ready;ready=(async()=>{try{await loadJS('review.js',()=>window.RV)}catch(e){}try{await loadJS('practice.js',()=>window.PRAC)}catch(e){}build()})();return ready}
+function build(){MAP=new Map();if(window.RV&&RV.GL)RV.GL.forEach((g,i)=>{if(g[0])MAP.set(g[0],'gl|'+i+'|')});
+ if(window.PRAC&&PRAC.glo)PRAC.glo.forEach(g=>{if(PRAC.con[g[1]])MAP.set(g[0],'con|'+g[1]+'|'+(g[2]||''))});
+ const ks=[...MAP.keys()].filter(k=>k.length>1).sort((a,b)=>b.length-a.length);RX=ks.length?new RegExp(ks.map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g'):null}
+const SKIP='.gc .gt,button,input,textarea,select,a,.gxl,.glk,.gl,.sym,.tw,h1,h2,h3,h4,h5,summary,svg,style,script,[contenteditable],.pta,#pkb,#pdev,.pgt,.pgc,.pgd,.pgq,[data-fm],.fmk,.ff,.fc b,code,[data-nogl],#gph,.gph,#tbub,.pstrip';
+function tgtOf(el){return el.dataset.gt||(el.classList.contains('glk')?'con|'+el.dataset.gl:(el.matches('u.gl[data-gl]')?'gl|'+el.dataset.gl:''))}
+function link(root){if(!RX||!root)return;const cur=root.id==='gpc'&&stack.length?stack[stack.length-1].slice(0,2).join('|'):'';
+ const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentElement;if(!p||!n.data.trim())return 2;if(p.closest(SKIP))return 2;return 1}}),L=[];while(w.nextNode())L.push(w.currentNode);
+ const used=new Map();
+ for(const n of L){RX.lastIndex=0;const s=n.data;if(!RX.test(s))continue;RX.lastIndex=0;
+  const blk=n.parentElement.closest('p,li,div,td,.nt,.b,.a')||n.parentElement;let U=used.get(blk);if(!U){U=new Set([...blk.querySelectorAll('.gxl,.glk,u.gl')].map(x=>tgtOf(x).split('|').slice(0,2).join('|')));used.set(blk,U)}
+  let f=null,i=0,m;while((m=RX.exec(s))){const t=MAP.get(m[0]);if(!t)continue;const id=t.split('|').slice(0,2).join('|');if(U.has(id)||id===cur)continue;U.add(id);
+   if(!f)f=document.createDocumentFragment();if(m.index>i)f.appendChild(document.createTextNode(s.slice(i,m.index)));const a=document.createElement('span');a.className='gxl';a.setAttribute('role','button');a.dataset.gt=t;a.textContent=m[0];f.appendChild(a);i=m.index+m[0].length}
+  if(f){if(i<s.length)f.appendChild(document.createTextNode(s.slice(i)));n.parentNode.replaceChild(f,n)}}}
+async function illBlock(cid){if(!cid||typeof loadIllus!=='function')return '';let I;try{I=await loadIllus(cid)}catch(e){return ''}const ks=Object.keys(I.sections||{});if(!ks.length)return '';
+ return '<div class="gil" data-ill="'+cid+'"><h4>第 '+(+cid.slice(1))+' 課互動圖解</h4>'+ks.map(k=>'<details data-k="'+E(k)+'"><summary>'+E(I.sections[k])+'</summary><div class="ib2"></div></details>').join('')+'</div>'}
+async function render(){const box=$1('#gpop'),c=$1('#gpc'),top=stack[stack.length-1];if(!top){box.hidden=true;return}await need();
+ const [ty,k,dg]=top;let title='',html='';
+ if(ty==='gl'&&window.RV){const g=RV.GL[+k];if(g){title=g[0];html='<style>'+RV.CSS+'</style><div class="rv">'+RV.glCard(g)+'</div>'}}
+ else if(ty==='con'&&window.PRAC){const C=PRAC.con[k];if(C){title=C.t;html='<style>'+PRAC.css+'</style>'+PRAC.conHTML(k).replace(/^<h3>.*?<\/h3>/,'');const les=(C.l||[]).find(x=>x[0]==='les');if(les)html+=await illBlock(les[1])}}
+ if(!html){stack.pop();return render()}
+ $1('#gpt').textContent=title;c.innerHTML=html;$1('#gpb').hidden=stack.length<2;box.hidden=false;c.scrollTop=0;
+ c.querySelectorAll('.gil details').forEach(d=>d.addEventListener('toggle',async()=>{if(!d.open||d.dataset.done)return;d.dataset.done=1;try{const I=await loadIllus(d.closest('.gil').dataset.ill);I.render(d.querySelector('.ib2'),[d.dataset.k])}catch(e){}}));
+ if(dg){const b=[...c.querySelectorAll('[data-dgm]')].find(x=>x.dataset.dgm===dg);if(b){window.PRAC.dgm(b);setTimeout(()=>{c.scrollTop=b.offsetTop-8},30)}}
+ link(c)}
+const GP=window.GP={open(ty,k,dg){stack.push([ty,String(k),dg||'']);render()},back(){stack.pop();render()},close(){stack=[];$1('#gpop').hidden=true},hide(){const s=stack;stack=[];$1('#gpop').hidden=true;return s},restore(s){stack=s||[];render()},link,need};
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;let b;
+ if(b=t.closest('.gxl')){e.preventDefault();e.stopPropagation();const [ty,k,dg]=b.dataset.gt.split('|');return GP.open(ty,k,dg)}
+ if(b=t.closest('#rvb u.gl[data-gl],#gpc u.gl[data-gl]')){e.preventDefault();e.stopPropagation();return GP.open('gl',b.dataset.gl)}
+ if(!t.closest('#gpop'))return;
+ if(t.id==='gpop'||t.closest('#gpx')){e.stopPropagation();return GP.close()}
+ if(t.closest('#gpb')){e.stopPropagation();return GP.back()}
+ if(b=t.closest('#gpc [data-dgm]')){e.stopPropagation();return PRAC.dgm(b)}
+ if(b=t.closest('#gpc [data-fm]')){e.stopPropagation();const keep=GP.hide();return fmGo(b.dataset.fm,b.dataset.fmt||'',()=>GP.restore(keep))}
+ if(b=t.closest('#gpc [data-cl]')){e.stopPropagation();GP.close();const v=b.dataset.cl;(async()=>{if(!$1('#pracv').classList.contains('on'))await openPracView();PRAC.conGo(v)})();return}
+},true);
+let tm=0;const ROOTS=['#rvb','#stepbox','#shb','#qimg','#lre','#fcb','#pracb','#body'];
+function run(){tm=0;if(!RX)return;ROOTS.forEach(s=>{const r=$1(s);if(r)link(r)})}
+const mo=new MutationObserver(()=>{if(!tm)tm=setTimeout(run,120)});
+need().then(()=>{ROOTS.forEach(s=>{const r=$1(s);if(r)mo.observe(r,{childList:true,subtree:true})});run()});
+})();
 </script>
 </body>
 </html>
