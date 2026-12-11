@@ -86,6 +86,7 @@ h2{font-size:20px;margin:30px 0 6px;padding-bottom:8px;border-bottom:2px solid v
 .lz-map{display:grid;grid-template-columns:1fr 1.2fr;gap:10px;border-top:1px solid var(--rule);padding:8px 0;font-size:14.5px}.lz-map b{font-weight:600}
 .lz-f{border:1px dashed var(--teal);border-radius:12px;padding:12px;margin:12px 0;font-size:16px;line-height:1.8}.lz-big{width:100%;justify-content:center;min-height:52px;font-size:16px;margin-top:10px}
 .lz-c{display:flex;flex-direction:column;justify-content:center}.lz-card{border:1px solid var(--rule);border-radius:18px;background:var(--card);padding:18px 18px 20px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.lz-say{font-size:18px;line-height:1.8;margin:6px 0 4px}.lz-q{border:1px solid var(--rule);border-radius:10px;padding:6px 10px;margin:0 0 10px;font-size:14px;color:var(--mut)}.lz-q summary{cursor:pointer}.lz-q p{margin:4px 0}.lz-f small{color:var(--mut);font-size:12.5px}
 .lz-li{font-size:16.5px;line-height:1.75;margin:8px 0}.lz-card h3{font-size:18px;margin:2px 0 10px}.lz-g svg,.lz-ill svg{max-width:100%;height:auto}
 .lz-opts{display:grid;gap:8px;margin:12px 0}.lz-opts button{text-align:left;min-height:46px;border:1px solid var(--rule);border-radius:12px;background:var(--bg);color:var(--ink);padding:8px 12px;font-size:15.5px;cursor:pointer}.lz-opts button.ok{border-color:var(--teal);background:rgba(80,160,160,.15)}.lz-opts button.no{border-color:#c97a7a;background:rgba(201,122,122,.15)}
 .lz-fb{font-size:15px;line-height:1.7;min-height:1em}.lz-fb .fok{color:var(--teal)}.lz-fb .fbad{color:#c97a7a}
@@ -127,8 +128,9 @@ h2{font-size:20px;margin:30px 0 6px;padding-bottom:8px;border-bottom:2px solid v
   <div class="foot lgrow"><span>Language</span><span class="lgm"><button type="button" data-l="zh">中</button><button type="button" data-l="en">EN</button><button type="button" data-l="both">中英</button></span></div>
   <div class="foot"><!--@pub--><span>講義不包含在本站，請匯入你自己合法取得的 PDF，只存在你的瀏覽器。</span><!--@/pub--><!--@claude <span>講義會從雲端自動載入到這個瀏覽器。</span><button class="link" id="cloudb">重新從雲端載入</button> @/claude--><!--@pub--><button class="link" id="expst">匯出進度檔</button><button class="link" id="impst">匯入進度檔</button><input id="impf" type="file" accept=".json,application/json" hidden><!--@/pub--><button class="link" id="wipe">清除所有匯入檔案</button></div>
 <!--@pub--><div class="foot" style="display:block;line-height:1.6;font-size:12px;opacity:.85"><b>聲明：</b>這是個人製作的非官方學習工具，與 SOA、ASM（Actuarial Study Materials）及 Texas Instruments 沒有任何關係或背書。其中的練習題、解說、總複習與圖解皆為原創；「Exam P」、「ASM」、「TI-30XS」等名稱屬於各自的權利人，僅用於說明用途。本站不含任何講義或考題原文，使用者需自行匯入合法取得的檔案。</div><!--@/pub-->
-<div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.15 · Jim Lu</div>
+<div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.16 · Jim Lu</div>
 <details class="logd"><summary>更新紀錄 Changelog</summary><ul>
+<li>懶人模式的例題改成老師一句一句帶著解（第 1–10 課用老師講稿，題目可隨時點開看；第 11–30 課接著出現例題解法卡），互動圖解自動縮放到一個畫面放得下。Lazy mode now walks through each example line by line.</li>
 <li>懶人模式改成一張卡一步：課文重點、詳細說明（自動接著出現）、圖解、互動圖解、考考你、觀念、公式、練習題與每一步解法，全部在同一個畫面裡，一張卡就是一步、不用滑；打公式用導覽，打完自動回來接下一步。Lazy mode is now one card per step, no page jumps, no scrolling.</li>
 <li>每一課都補上進階題（新增 19 題），解題練習共 91 題；每題都有逐步導覽、計算機按鍵與常見錯誤。Every lesson now has an advanced problem (91 total).</li>
 <li>新增模擬考（進度 → 模擬考）：講義第 31 章的 6 回模擬考，限時 3 小時，答題卡作答、可暫停；交卷後自動對照附錄答案，列出錯在哪幾課，每題可直接看詳解頁；錯題也算進弱點頁。Mock exams from the manual with timer, auto-grading and per-lesson analysis.</li>
@@ -1460,8 +1462,12 @@ async function lzSteps(n){const cid='c'+String(n).padStart(2,'0'),id=String(n).p
   S.push({k:'intro'});if(d.map&&d.map.length)S.push({k:'map'});
   const les=LES&&LES.find(c=>c.n===n);
   if(TT&&les)les.units.forEach((u,pos)=>{const lq=TT.lq&&TT.lq[pos],ls=TT.ls&&TT.ls[pos];
+    const sc=TT.l&&TT.l[pos];
+    if(sc&&sc.length){if(lq&&lq.length)S.push({k:'card',tag:'例題',h:u.t,lines:lq});
+      sc.forEach((x,j)=>{const o0=typeof x==='string'?{t:x}:x,o={...o0};delete o.ill;S.push({k:'say',h:u.t,o,lq:lq&&lq.length&&j>0?lq:null,part:(j+1)+'/'+sc.length});if(o0.ill)S.push({k:'ill',cid,key:o0.ill,h:u.t})});
+      (ls||[]).forEach(cd=>{if(cd.d&&cd.d.length)lzChunk(cd.d,230).forEach((g,gi,all)=>S.push({k:'detail',h:cd.h,paras:g,part:all.length>1?(gi+1)+'/'+all.length:''}));if(cd.g&&cd.g.length)S.push({k:'gfx',h:cd.h,g:cd.g})});return}
     if(lq&&lq.length)S.push({k:'card',tag:'例題',h:u.t,lines:lq});
-    (ls||[]).forEach(cd=>{S.push({k:'card',tag:'課文',h:cd.h,lines:cd.b||[]});
+    (ls||[]).forEach(cd=>{S.push({k:'card',tag:/解法|例題/.test(cd.h)?'例題解法':'課文',h:cd.h,lines:cd.b||[]});
       if(cd.d&&cd.d.length)lzChunk(cd.d,230).forEach((g,gi,all)=>S.push({k:'detail',h:cd.h,paras:g,part:all.length>1?(gi+1)+'/'+all.length:''}));
       if(cd.g&&cd.g.length)S.push({k:'gfx',h:cd.h,g:cd.g});
       if(cd.ill)S.push({k:'ill',cid,key:cd.ill,h:cd.h});
@@ -1483,6 +1489,10 @@ function lzShow(){if(!LZ)return;const i=st.lazy.i,s=LZ.steps[i],n=LZ.n,cid='c'+S
   if(s.k==='intro'){tag='這課在講什麼';h=`<h2>${esc(d.t||'')}</h2><p class="lz-one">${esc(d.one||'')}</p><p class="lz-hint">接下來每一步都只要按下面的「下一步」。</p>`}
   else if(s.k==='map'){tag='看到這個，就用那個';h=d.map.map(m=>`<div class="lz-map"><span>${esc(m[0])}</span><b>${tmx(m[1])}</b></div>`).join('')}
   else if(s.k==='card'){tag=s.tag;h=`<h2>${esc(s.h)}</h2>`+s.lines.map(x=>/^\s*\[\[.*\]\]\s*$/.test(x)?`<div class="lz-f">${lzL(x)}</div>`:`<p class="lz-li">${lzL(x)}</p>`).join('')}
+  else if(s.k==='say'){tag='老師帶你走 '+s.part;const o=s.o;h=(s.lq?`<details class="lz-q"><summary>題目（點開看）</summary>${s.lq.map(x=>`<p>${lzL(x)}</p>`).join('')}</details>`:'')+`<p class="lz-say">${tmx(o.t||'')}</p>`;
+    if(o.f)h+=o.f.filter(id=>window.STEPKIT&&STEPKIT.F[id]).map(id=>`<div class="lz-f"><small>${esc(STEPKIT.F[id].t)}</small><br>${spx(esc(STEPKIT.F[id].f))}</div>`).join('');
+    if(o.ill)h+=`<div class="lz-ill ib2" data-ill="${o.ill}"><p class="load">載入圖解…</p></div>`;
+    if(o.ask){h+=`<div class="lz-opts">${o.ask[1].map((x,j)=>`<button data-lzo="${j}">${tmx(x)}</button>`).join('')}</div><div class="lz-fb" id="lzfb"></div>`;nx.textContent='跳過'}}
   else if(s.k==='detail'){tag='詳細說明'+(s.part?' '+s.part:'');h=`<h3>${esc(s.h)}</h3>`+s.paras.map(t=>{const [L,x]=dsplit(t);return `<p class="lz-li">${L?`<b>${esc(L)}</b>　`:''}${tmx(x)}</p>`}).join('')}
   else if(s.k==='gfx'){tag='圖解';h=`<h3>${esc(s.h)}</h3><div class="lz-g">${s.g.map(DG).join('')}</div>`}
   else if(s.k==='ill'){tag='互動圖解';h=`<h3>${esc(s.h)}</h3><div class="lz-ill ib2"><p class="load">載入圖解…</p></div>`}
@@ -1499,8 +1509,10 @@ function lzShow(){if(!LZ)return;const i=st.lazy.i,s=LZ.steps[i],n=LZ.n,cid='c'+S
   const c=$('#lzc');c.innerHTML=`<div class="lz-card"><div class="lz-k">${tag}</div>${h}</div>`;c.scrollTop=0;
   if(window.supDom)try{supDom(c)}catch(e){}
   if(typeof symbolize==='function')symbolize(c);
-  if(s.k==='ill'){loadIllus(s.cid).then(I=>{const el=c.querySelector('.lz-ill');el.innerHTML='';I.render(el,[s.key])}).catch(()=>{c.querySelector('.lz-ill').innerHTML='<p class="load">這個圖解載入失敗</p>'})}
+  if(s.k==='say'&&s.o.ill){loadIllus(cid).then(I=>{const el=c.querySelector('.lz-ill');el.innerHTML='';I.render(el,[s.o.ill])}).catch(()=>{c.querySelector('.lz-ill').innerHTML=''})}
+  if(s.k==='ill'){loadIllus(s.cid).then(I=>{const el=c.querySelector('.lz-ill');el.innerHTML='';I.render(el,[s.key]);setTimeout(()=>lzFit(c,el),60);setTimeout(()=>lzFit(c,el),400)}).catch(()=>{c.querySelector('.lz-ill').innerHTML='<p class="load">這個圖解載入失敗</p>'})}
   if(window.GP&&GP.link)GP.link(c)}
+function lzFit(c,el){el.style.zoom='';let z=1;for(let k=0;k<4;k++){const over=c.scrollHeight-c.clientHeight;if(over<=4)break;z=Math.max(.4,z*(1-(over+12)/Math.max(el.offsetHeight*z,1)));el.style.zoom=z}}
 function lzGo(d){if(!LZ)return;const s=LZ.steps[st.lazy.i];
   if(d>0&&s.k==='fm'&&!lzFmDone)return lzFm(s);
   if(d>0&&s.k==='done'){if(LZ.n<30){st.lazy={n:LZ.n+1,i:0};save();return lzOpen(LZ.n+1)}return lzClose()}
@@ -1509,7 +1521,7 @@ function lzFm(s){lzFmDone=false;window.__lzFm=()=>{window.__lzFm=null;lzFmDone=t
 window.__lzState=()=>LZ?{k:LZ.steps[st.lazy.i].k,i:st.lazy.i,n:LZ.steps.length}:null;
 $('#lzclose').addEventListener('click',lzClose);$('#lznext').addEventListener('click',()=>lzGo(1));$('#lzprev').addEventListener('click',()=>lzGo(-1));
 $('#lzc').addEventListener('click',e=>{const s=LZ&&LZ.steps[st.lazy.i];if(!s)return;let b;
-  if(b=e.target.closest('[data-lzo]')){const q=s.q,j=+b.dataset.lzo,ok=j===q[2];$('#lzc').querySelectorAll('[data-lzo]').forEach((x,k)=>{x.disabled=true;x.classList.toggle('ok',k===q[2]);x.classList.toggle('no',k===j&&!ok)});$('#lzfb').innerHTML=(ok?'<b class="fok">答對了</b>　':'<b class="fbad">不是這個</b>　')+tmx(q[3]||'');$('#lznext').textContent='下一步';return}
+  if(b=e.target.closest('[data-lzo]')){const q=s.q||(s.o&&s.o.ask),j=+b.dataset.lzo,ok=j===q[2];$('#lzc').querySelectorAll('[data-lzo]').forEach((x,k)=>{x.disabled=true;x.classList.toggle('ok',k===q[2]);x.classList.toggle('no',k===j&&!ok)});$('#lzfb').innerHTML=(ok?'<b class="fok">答對了</b>　':'<b class="fbad">不是這個</b>　')+tmx(q[3]||'');$('#lznext').textContent='下一步';return}
   if(b=e.target.closest('[data-lzq]')){const q=(window.__PQ||[]).find(x=>x.id===s.id),j=+b.dataset.lzq,ok=j===q.ans;st.prac=st.prac||{ans:{}};st.prac.ans=st.prac.ans||{};st.prac.ans[q.id]=j;if(window.SRS)SRS.rec('q:'+q.id,ok,{ch:q.ch});save();
     $('#lzc').querySelectorAll('[data-lzq]').forEach((x,k)=>{x.disabled=true;x.classList.toggle('ok',k===q.ans);x.classList.toggle('no',k===j&&!ok)});$('#lzfb').innerHTML=ok?'<b class="fok">答對了</b>　接下來還是帶你看一遍解法。':'<b class="fbad">還不對</b>　沒關係，下一步一步一步看解法。';return}});
 $('#body').addEventListener('click',e=>{const b=e.target.closest('[data-lzgo]');if(b)lzOpen(+b.dataset.lzgo)});
