@@ -87,6 +87,19 @@ body.noscroll{overflow:hidden}
 .fsc .msg{min-height:40px}
 .fs .tip{position:absolute;left:12px;right:12px;bottom:76px;z-index:6;border:1.5px solid var(--accent)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.pcard .pt{font-family:var(--kai);font-size:26px;margin-bottom:2px}
+.pbar{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--accent)}
+.ptext{font-family:var(--kai);font-size:19px;line-height:1.9;padding:12px 14px}
+.ptext .pl{cursor:pointer;border-radius:4px;padding:0 1px}.ptext .pl.ok{color:var(--accent)}.ptext .pl.cur{background:var(--tint);box-shadow:0 2px 0 var(--accent)}
+.pline{font-family:var(--kai);font-size:30px;text-align:center;letter-spacing:.12em;margin:6px 0 10px}
+.pcells{display:grid;justify-content:center}
+.pc{position:relative;border:2px solid var(--ink);border-radius:4px;background:var(--sf);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pc svg.g{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pc .wr{position:absolute;inset:0}.pc .wr svg{touch-action:none}
+.pc.done{border-color:var(--accent)}
+.pc .pe{position:absolute;right:2px;top:2px;z-index:3;border:1px solid var(--line);background:var(--sf);color:var(--mute);border-radius:6px;font:inherit;font-size:11px;padding:2px 6px;cursor:pointer}
+.pc .pnone{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--kai);font-size:70%;color:var(--mute);font-size:min(60px,60%)}
 </style>
 </head>
 <body>
@@ -94,17 +107,19 @@ body.noscroll{overflow:hidden}
 <header><div><h1>練字本</h1><div class="sub" id="sub"></div></div><button class="b sm" data-act="theme" id="themeBtn">自動</button></header>
 <nav class="tabs" id="tabs">
 <button class="b" data-act="tab" data-v="practice">練習</button>
+<button class="b" data-act="tab" data-v="poem">抄詞</button>
 <button class="b" data-act="tab" data-v="lib">字庫</button>
 <button class="b" data-act="tab" data-v="rec">記錄</button>
 <button class="b" data-act="tab" data-v="help">說明</button>
 </nav>
 <main>
 <section id="p-practice"><div class="card">載入筆順資料中</div></section>
+<section id="p-poem" class="hidden"></section>
 <section id="p-lib" class="hidden"></section>
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.3 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.4 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>
@@ -177,8 +192,8 @@ function cssv(n){return getComputedStyle(document.documentElement).getPropertyVa
 /* ---------- tabs ---------- */
 function showTab(t){S.last.tab=t;save();
  document.querySelectorAll('#tabs .b').forEach(b=>b.classList.toggle('on',b.dataset.v===t));
- ['practice','lib','rec','help'].forEach(k=>$('#p-'+k).classList.toggle('hidden',k!==t));
- if(t==='practice')renderPractice();if(t==='lib')renderLib();if(t==='rec')renderRec();if(t==='help')renderHelp();syncFS()}
+ ['practice','poem','lib','rec','help'].forEach(k=>$('#p-'+k).classList.toggle('hidden',k!==t));
+ if(t==='practice')renderPractice();if(t==='lib')renderLib();if(t==='poem')renderPoem();if(t==='rec')renderRec();if(t==='help')renderHelp();syncFS()}
 function renderAll(){applyTheme();updateSub();showTab(S.last.tab)}
 function updateSub(){const n=META.filter(m=>lvl(m.c)>=4).length;$('#sub').textContent='已熟練 '+n+' / '+META.length+' 字'}
 /* ---------- grid svg ---------- */
@@ -327,7 +342,7 @@ function renderHelp(){
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v;
  if(a==='tab'){if(v==='practice')fsOpen=true;if(free){free=false;startSession(false)}showTab(v)}
- else if(a==='theme'){S.theme=({auto:'light',light:'dark',dark:'auto'})[S.theme];save();applyTheme();if(S.last.tab==='practice'&&cur)renderPractice();if(S.last.tab==='lib')renderLib()}
+ else if(a==='theme'){S.theme=({auto:'light',light:'dark',dark:'auto'})[S.theme];save();applyTheme();if(S.last.tab==='practice'&&cur)renderPractice();if(S.last.tab==='lib')renderLib();if(S.last.tab==='poem')renderPoem()}
  else if(a==='group'){S.last.group=v;free=false;startSession(false);renderPractice()}
  else if(a==='mode'){S.last.mode=v;save();if(cur)stage=stageFor(cur);renderPractice()}
  else if(a==='more'){if(!sess.ok.length&&!sess.ng.length){const items=rnd(groupItems()).sort((x,y)=>lvl(x.c)-lvl(y.c)).slice(0,5).map(m=>m.c);Q=items;qi=0;sess={ok:[],ng:[]};setCur(Q[0]||null)}else startSession(false);renderPractice()}
@@ -343,6 +358,7 @@ document.addEventListener('click',e=>{
  else if(a==='free')openFree(b.dataset.c||libSel,+v);
  else if(a==='reset'){$('#rst').innerHTML='<span class="sub">確定要清除？</span><button class="b sm pri" data-act="reset2">確定清除</button><button class="b sm" data-act="cancel">取消</button>'}
  else if(a==='cancel')renderHelp();
+ else if(a[0]==='p'&&/^p(open|back|go|next|again|mode|strip|erase)$/.test(a))pAct(a,b)
  else if(a==='gsync'){if(gOn&&gTok&&Date.now()<gTokExp)push();else login()}
  else if(a==='reset2'){S=defaults();save();cur=null;Q=[];qi=0;$('#p-practice').dataset.init='';libSel='';renderAll()}
 });
@@ -351,6 +367,82 @@ document.addEventListener('dblclick',e=>e.preventDefault());
 /* ---------- boot ---------- */
 loadLocal();applyTheme();
 fetch('chars.json').then(r=>r.json()).then(j=>{CH=j;renderAll();initDrive()}).catch(()=>{$('#p-practice').innerHTML='<div class="card">筆順資料載入失敗，請重新開啟頁面。</div>'});
+</script>
+<script>/* ---------- 抄詞字帖 ---------- */
+const POEMS=[
+ {id:'p1',t:'梅梅柳柳鬥纖穠',s:'手抄詞一',x:'梅梅柳柳鬥纖穠，亂山中，為誰容？試問東君，何處最春濃？昨夜夢中無覓處，身化作，采花蜂。覺來猶自香濛濛。恨匆匆，不曾逢。說與行人，莫笑老來狂。只恐明朝風雨惡，吹落盡，滿林紅。'},
+ {id:'p2',t:'湖山經醉慣',s:'手抄詞二',x:'湖山經醉慣。漬春衫、啼粉酒痕相伴，淺薄東風，莫因循、輕把杏花吹散。陋巷深處，曾相見、嫣然一笑。似夢還真，無奈別來，雲收雨散。悵望層城，人何處、玉簫聲斷。只有當時明月，依舊照人清淺。多少前歡，都付與一場春夢，卻怪曉鶯無賴，又喚起愁腸千轉。'}
+];
+POEMS.forEach(p=>{p.L=(p.x.match(/[^，。？、]+[，。？、]?/g)||[]).map(s=>({t:s.replace(/[，。？、]/g,''),p:s.slice(-1).match(/[，。？、]/)?s.slice(-1):''}))});
+let PCH=null,PWR=[];
+const PS={pid:'',li:0,mode:S&&S.poemMode||'trace'};
+function pst(){if(!S.poem)S.poem={};return S.poem}
+function pdoneN(p){const d=(pst()[p.id]||{}).d||{};return p.L.filter((_,i)=>d[i]>0).length}
+function pLoad(){if(PCH)return Promise.resolve();return fetch('poem-chars.json').then(r=>r.json()).then(j=>{PCH=j})}
+function renderPoem(){
+ const P=$('#p-poem');if(!P)return;
+ if(!PCH){P.innerHTML='<div class="card">載入筆順資料中</div>';pLoad().then(renderPoem).catch(()=>{P.innerHTML='<div class="card">筆順資料載入失敗，請重新開啟頁面。</div>'});return}
+ PWR.forEach(w=>{try{w.cancelQuiz()}catch(e){}});PWR=[];
+ const p=POEMS.find(x=>x.id===PS.pid);
+ if(!p){
+  let h='<div class="sub" style="margin-bottom:10px">看著整首詞，一句一句在格子裡抄寫，筆順和筆畫會被檢查。</div>';
+  POEMS.forEach(q=>{const n=pdoneN(q);h+='<div class="card pcard" style="margin-bottom:10px"><div class="pt">'+esc(q.t)+'</div><div class="sub">'+esc(q.s)+' ・ '+q.L.length+' 句 ・ 已抄 '+n+' 句</div><div class="pbar"><i style="width:'+Math.round(100*n/q.L.length)+'%"></i></div><div class="row" style="margin-top:10px"><button class="b pri" data-act="popen" data-v="'+q.id+'">'+(n?'繼續抄寫':'開始抄寫')+'</button></div></div>'});
+  P.innerHTML=h;return}
+ const st=pst()[p.id]||(pst()[p.id]={d:{},li:0});
+ if(PS.li<0||PS.li>=p.L.length)PS.li=Math.min(Math.max(0,st.li||0),p.L.length-1);
+ const ln=p.L[PS.li];
+ let h='<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><button class="b sm" data-act="pback">返回詞單</button><div class="sub">'+esc(p.t)+' ・ 第 '+(PS.li+1)+' / '+p.L.length+' 句</div></div>';
+ h+='<div class="card ptext">'+p.L.map((l,i)=>'<span class="pl'+(i===PS.li?' cur':'')+((st.d||{})[i]>0?' ok':'')+'" data-act="pgo" data-v="'+i+'">'+esc(l.t)+'</span>'+esc(l.p)).join('')+'</div>';
+ h+='<div class="row" style="margin:10px 0"><button class="b sm'+(PS.mode==='trace'?' on':'')+'" data-act="pmode" data-v="trace">描紅</button><button class="b sm'+(PS.mode==='blind'?' on':'')+'" data-act="pmode" data-v="blind">默寫</button><button class="b sm" data-act="pstrip">看筆順</button></div>';
+ h+='<div class="pline">'+esc(ln.t)+esc(ln.p)+'</div><div class="pcells" id="pcells"></div><div class="msg" id="pmsg"></div><div class="row" id="pacts" style="margin-top:10px"></div>';
+ P.innerHTML=h;
+ const cs=[...ln.t];const W=Math.min($('#p-poem').clientWidth||320,760);
+ const cols=Math.min(cs.length,W<420?3:4);const gap=8;
+ const cw=Math.max(60,Math.min(150,Math.floor((W-gap*(cols-1))/cols)));
+ const box=$('#pcells');box.style.gridTemplateColumns='repeat('+cols+','+cw+'px)';box.style.gap=gap+'px';
+ pcell=cs.length;pdone=0;
+ cs.forEach((c,i)=>{
+  const w=document.createElement('div');w.className='pc';w.style.width=w.style.height=cw+'px';
+  w.innerHTML=gridSvg()+'<div class="wr"></div><button class="pe" data-act="perase" data-v="'+i+'" aria-label="擦掉重寫">重寫</button>';
+  box.appendChild(w);pMount(w,c,i,cw)});
+ pMsg();
+}
+function pMount(w,c,i,cw){
+ const wr=w.querySelector('.wr');wr.innerHTML='';w.classList.remove('done');
+ if(w._w){try{w._w.cancelQuiz()}catch(e){}}
+ if(!PCH[c]){wr.innerHTML='<div class="pnone">'+esc(c)+'</div>';w.classList.add('done','skip');w.dataset.sk='1';return}
+ cw=w.clientWidth||cw-4;const wt=HanziWriter.create(wr,c,{width:cw,height:cw,padding:Math.round(cw*.07),showCharacter:false,showOutline:PS.mode==='trace',showHintAfterMisses:3,highlightOnComplete:true,leniency:1.2,drawingWidth:Math.max(7,Math.round(cw/15)),strokeColor:cssv('--ink'),outlineColor:cssv('--outline'),highlightColor:cssv('--accent'),drawingColor:cssv('--ink'),hintColor:cssv('--accent'),strokeAnimationSpeed:1.2,delayBetweenStrokes:180,charDataLoader:(x,ok,err)=>{PCH[x]?ok(PCH[x]):err()}});
+ w._w=wt;PWR.push(wt);
+ wt.quiz({onComplete:s=>{w.classList.add('done');w.dataset.m=s.totalMistakes;pMsg()}});
+}
+function pMsg(){
+ const m=$('#pmsg');if(!m)return;const cells=[...document.querySelectorAll('#pcells .pc')];
+ const n=cells.filter(x=>x.classList.contains('done')).length;
+ if(n<cells.length){m.innerHTML='已寫 '+n+' / '+cells.length+' 字。每個格子可以各自寫。';$('#pacts').innerHTML='';return}
+ const p=POEMS.find(x=>x.id===PS.pid),st=pst()[p.id];
+ const mist=cells.reduce((a,x)=>a+(+x.dataset.m||0),0);
+ if(!PS.fin){PS.fin=1;st.d[PS.li]=(st.d[PS.li]||0)+1;st.li=PS.li;const k=dkey(),dd=S.days[k]||(S.days[k]={n:0,ok:0});dd.n++;if(mist<=cells.length)dd.ok++;save()}
+ const last=PS.li>=p.L.length-1;
+ m.innerHTML='<b>這句寫完了。</b>'+(mist?'筆畫或筆順有 <span class="bad">'+mist+'</span> 處偏差。':'筆順完全正確。');
+ $('#pacts').innerHTML=(last?'<button class="b pri" data-act="pback">抄完了，回詞單</button>':'<button class="b pri" data-act="pnext">下一句</button>')+'<button class="b" data-act="pagain">再寫一次這句</button>';
+}
+function pStrip(){
+ const ln=POEMS.find(x=>x.id===PS.pid).L[PS.li],box=$('#pcells');if(!box)return;
+ PWR.forEach(w=>{try{w.cancelQuiz()}catch(e){}});
+ [...box.querySelectorAll('.pc')].forEach((w,i)=>{const c=[...ln.t][i];if(!PCH[c])return;const wr=w.querySelector('.wr');wr.innerHTML='';const cw=w.clientWidth;
+  const a=HanziWriter.create(wr,c,{width:cw,height:cw,padding:Math.round(cw*.07),showCharacter:false,showOutline:true,strokeColor:cssv('--ink'),outlineColor:cssv('--outline'),strokeAnimationSpeed:1.2,delayBetweenStrokes:180,charDataLoader:(x,ok)=>ok(PCH[x])});a.loopCharacterAnimation()})}
+function pAct(a,b){
+ const v=b.dataset.v;
+ if(a==='popen'){PS.pid=v;PS.li=-1;PS.fin=0;renderPoem()}
+ else if(a==='pback'){PS.pid='';renderPoem()}
+ else if(a==='pgo'){PS.li=+v;PS.fin=0;renderPoem()}
+ else if(a==='pnext'){PS.li++;PS.fin=0;renderPoem();window.scrollTo(0,0)}
+ else if(a==='pagain'){PS.fin=0;renderPoem()}
+ else if(a==='pmode'){PS.mode=v;S.poemMode=v;save();PS.fin=0;renderPoem()}
+ else if(a==='pstrip')pStrip();
+ else if(a==='perase'){const w=b.closest('.pc'),c=[...POEMS.find(x=>x.id===PS.pid).L[PS.li].t][+v];pMount(w,c,+v,w.clientWidth);pMsg()}
+}
+
 </script>
 <!-- Made by Jim Lu -->
 <script>/*offline*/if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});</script>
