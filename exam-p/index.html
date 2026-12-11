@@ -85,14 +85,14 @@ h2{font-size:20px;margin:30px 0 6px;padding-bottom:8px;border-bottom:2px solid v
   <p class="msg" id="msg" role="status"></p>
   <div id="body"></div>
   <div class="foot lgrow"><span>Language</span><span class="lgm"><button type="button" data-l="zh">中</button><button type="button" data-l="en">EN</button><button type="button" data-l="both">中英</button></span></div>
-  <div class="foot"><span>講義不包含在本站，請匯入你自己合法取得的 PDF，只存在你的瀏覽器。</span><button class="link" id="wipe">清除所有匯入檔案</button></div>
+  <div class="foot"><span>講義不包含在本站，請匯入你自己合法取得的 PDF，只存在你的瀏覽器。</span><button class="link" id="expst">匯出進度檔</button><button class="link" id="impst">匯入進度檔</button><input id="impf" type="file" accept=".json,application/json" hidden><button class="link" id="wipe">清除所有匯入檔案</button></div>
 <div class="foot" style="display:block;line-height:1.6;font-size:12px;opacity:.85"><b>聲明：</b>這是個人製作的非官方學習工具，與 SOA、ASM（Actuarial Study Materials）及 Texas Instruments 沒有任何關係或背書。其中的練習題、解說、總複習與圖解皆為原創；「Exam P」、「ASM」、「TI-30XS」等名稱屬於各自的權利人，僅用於說明用途。本站不含任何講義或考題原文，使用者需自行匯入合法取得的檔案。</div>
-<div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.0 · Jim Lu</div>
+<div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.1 · Jim Lu</div>
 <details class="logd"><summary>更新紀錄 Changelog</summary><ul>
 <li>連連看：中文、英文、中英對照三種顯示。Purpose Match: Chinese, English, or both.</li>
 <li>連連看：章節關 30、進階關 10、挑戰關 5。30 chapter, 10 advanced and 5 challenge levels.</li>
 <li>連連看：提示、星等、錯題本（1、3、7 天間隔複習）、各章弱點統計、10 題限時模擬考。Hints, stars, a mistake book with spaced review, weak-spot map, timed mock exam.</li>
-<li>講義 PDF 放進 app，新裝置自動載入。Lecture PDFs ship with the app and load automatically on a new device.</li>
+<li>進度可匯出成檔案、在別的裝置匯入。講義不內建，請匯入自己的 PDF。Progress can be exported and imported as a file; lecture PDFs are not included, import your own.</li>
 <li>整個介面可切換英文（課文內容仍是中文）。Interface can switch to English (lesson text stays Chinese).</li>
 </ul></details>
 </main>
@@ -1390,6 +1390,9 @@ $('#pages').addEventListener('scroll',track,{passive:true});
 $('#zi').addEventListener('click',()=>rezoom(1.2));$('#zo').addEventListener('click',()=>rezoom(1/1.2));
 $('#done').addEventListener('click',()=>{const pr=st.prog[cur.id]||{};pr.done=!pr.done;st.prog[cur.id]=pr;save();$('#done').classList.toggle('on',pr.done)});
 let armed=false;
+$('#expst').addEventListener('click',()=>{try{const b=new Blob([JSON.stringify({app:'examp',v:1,t:Date.now(),st})],{type:'application/json'}),a=document.createElement('a'),d=new Date(),z=n=>String(n).padStart(2,'0');a.href=URL.createObjectURL(b);a.download='examp-progress-'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);msg('已匯出進度檔。換裝置時用「匯入進度檔」讀回來。')}catch(e){msg('匯出失敗：'+e.message)}});
+$('#impst').addEventListener('click',()=>$('#impf').click());
+$('#impf').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!o||o.app!=='examp'||!o.st)throw new Error('這不是進度檔');Object.assign(st,o.st);save();msg('已匯入進度，重新載入中…');setTimeout(()=>location.reload(),600)}catch(er){msg('匯入失敗：'+er.message)}});
 $('#wipe').addEventListener('click',async()=>{if(!armed){armed=true;$('#wipe').textContent='再按一次確認清除';setTimeout(()=>{armed=false;$('#wipe').textContent='清除所有匯入檔案'},4000);return}
   await tx('readwrite',s=>s.clear());st.last=null;st.prog={};st.zoom=1;save();armed=false;$('#wipe').textContent='清除所有匯入檔案';await loadMeta();render();msg('已清除。')});
 window.addEventListener('resize',()=>{if(pageEls.length){size()}});
