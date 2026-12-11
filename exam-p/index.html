@@ -162,8 +162,9 @@ html.kbl,html.kbl body{overflow:hidden!important;height:100%;overscroll-behavior
   <div class="foot lgrow"><span>Language</span><span class="lgm"><button type="button" data-l="zh">中</button><button type="button" data-l="en">EN</button><button type="button" data-l="both">中英</button></span></div>
   <div class="foot"><!--@pub--><span>講義不包含在本站，請匯入你自己合法取得的 PDF，只存在你的瀏覽器。</span><!--@/pub--><!--@claude <span>講義會從雲端自動載入到這個瀏覽器。</span><button class="link" id="cloudb">重新從雲端載入</button> @/claude--><!--@pub--><button class="link" id="expst">匯出進度檔</button><button class="link" id="impst">匯入進度檔</button><input id="impf" type="file" accept=".json,application/json" hidden><!--@/pub--><button class="link" id="wipe">清除所有匯入檔案</button></div>
 <!--@pub--><div class="foot" style="display:block;line-height:1.6;font-size:12px;opacity:.85"><b>聲明：</b>這是個人製作的非官方學習工具，與 SOA、ASM（Actuarial Study Materials）及 Texas Instruments 沒有任何關係或背書。其中的練習題、解說、總複習與圖解皆為原創；「Exam P」、「ASM」、「TI-30XS」等名稱屬於各自的權利人，僅用於說明用途。本站不含任何講義或考題原文，使用者需自行匯入合法取得的檔案。</div><!--@/pub-->
-<div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.51 · Jim Lu</div>
+<div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.52 · Jim Lu</div>
 <details class="logd"><summary>更新紀錄 Changelog</summary><ul>
+<li>第 3 課補上 S、∅、∪、∩、′ 符號；AI 修飾遇到問句時保持問句、不回答它</li>
 <li>三集合那張圖加上黃色兩兩重疊（−）與正中間加回（＋）；對對碰左邊「恰好一個」改成「只發生其中一個」；筆記標題列加「清除」</li>
 <li>筆記開著時，標題列空位放「上一步」「下一步」，不用先收起筆記就能翻卡</li>
 <li>四顆按鈕改到輸入框右側（輸入框更大）；筆記清單拿掉，上方新增「歷史筆記」按鈕，按下去用浮動視窗看以前的筆記</li>
@@ -1688,7 +1689,7 @@ async function lzGoNote(x){if(!LZ||LZ.n!==x.n){st.lzp=st.lzp||{};await lzOpen(x.
     catch(e){msg(e&&e.code==='not_granted'?'你沒有允許 AI，所以不能用':e&&e.code==='rate_limited'?'太頻繁了，稍等一下':'AI 暫時沒回應，再試一次')}
     btn.disabled=false;btn.textContent=t0}
   $('#lzfix').addEventListener('click',function(){const raw=note().value.trim();if(!raw)return msg('先講或打一點字');
-    const p='你是 SOA Exam P 的家教。學生（財會背景、記性不好）剛用語音說了下面這段，可能有辨識錯字、口語、贅詞。請根據他正在看的卡片，把它修成一則可以存下來的筆記：\n- 繁體中文，白話，2～4 句，保留他自己的說法與意思，不要加他沒講到的新概念\n- 專有名詞第一次出現時後面加英文括號；公式用純文字（例如 P(A∪B)=P(A)+P(B)−P(A∩B)）\n- 如果他講的和卡片內容不一致，最後另起一行寫「注意：」並用一句話說明差在哪\n- 只輸出筆記本文，不要前言\n\n'+ctx()+'\n\n【他說的】\n'+raw;
+    const p='你是 SOA Exam P 的家教。學生（財會背景、記性不好）剛用語音說了下面這段，可能有辨識錯字、口語、贅詞。請根據他正在看的卡片，把它修成一則可以存下來的筆記：\n- 繁體中文，白話，2～4 句，保留他自己的說法與意思，不要加他沒講到的新概念\n- 專有名詞第一次出現時後面加英文括號；公式用純文字（例如 P(A∪B)=P(A)+P(B)−P(A∩B)）\n- 如果他寫的是問句（含疑問語氣或問號），修完仍要是問句，不要回答它、也不要改成陳述句；他可能是想先修飾、再拿去問 AI\n- 如果他講的和卡片內容不一致，最後另起一行寫「注意：」並用一句話說明差在哪\n- 只輸出筆記本文，不要前言\n\n'+ctx()+'\n\n【他說的】\n'+raw;
     call(p,this,t=>{if(!t)return;prev=raw;note().value=t;$('#lzundo').hidden=false;msg('修好了，不滿意可以還原')})});
   let FDB=null;async function fdb(){if(FDB||!IS_CLAUDE||!cc())return FDB;try{FDB=await claude.use('db')}catch(e){}return FDB}
   async function syncFix(){const d=await fdb();if(!d||!(st.lzfix||[]).length)return;try{const sn=await d.collection('fixreq').get();let ch=0;sn.docs.forEach(x=>{const v=x.data(),m=(st.lzfix||[]).find(y=>y.id===x.id);if(m&&(m.status!==v.status||m.reply!==v.reply)){m.status=v.status;m.reply=v.reply;ch=1}});if(ch){save();if(lzNs==='fix')lzFixList()}}catch(e){}}
