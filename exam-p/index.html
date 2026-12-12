@@ -162,8 +162,9 @@ html.kbl,html.kbl body{overflow:hidden!important;height:100%;overscroll-behavior
   <div class="foot lgrow"><span>Language</span><span class="lgm"><button type="button" data-l="zh">中</button><button type="button" data-l="en">EN</button><button type="button" data-l="both">中英</button></span></div>
   <div class="foot"><!--@pub--><span>講義不包含在本站，請匯入你自己合法取得的 PDF，只存在你的瀏覽器。</span><!--@/pub--><!--@claude <span>講義會從雲端自動載入到這個瀏覽器。</span><button class="link" id="cloudb">重新從雲端載入</button> @/claude--><!--@pub--><button class="link" id="expst">匯出進度檔</button><button class="link" id="impst">匯入進度檔</button><input id="impf" type="file" accept=".json,application/json" hidden><!--@/pub--><button class="link" id="wipe">清除所有匯入檔案</button></div>
 <!--@pub--><div class="foot" style="display:block;line-height:1.6;font-size:12px;opacity:.85"><b>聲明：</b>這是個人製作的非官方學習工具，與 SOA、ASM（Actuarial Study Materials）及 Texas Instruments 沒有任何關係或背書。其中的練習題、解說、總複習與圖解皆為原創；「Exam P」、「ASM」、「TI-30XS」等名稱屬於各自的權利人，僅用於說明用途。本站不含任何講義或考題原文，使用者需自行匯入合法取得的檔案。</div><!--@/pub-->
-<div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.56 · Jim Lu</div>
+<div class="foot" style="display:block;font-size:12px;opacity:.7">Exam P 讀書架 v1.57 · Jim Lu</div>
 <details class="logd"><summary>更新紀錄 Changelog</summary><ul>
+<li>把 Roke 存下來的第 1 課筆記濃縮成 6 張短卡，放在第 1 課最後的「我的筆記」</li>
 <li>公式裡符號不再被方塊隔開；例題 1A 改成公式推導；B 與 B′ 的圖畫成補集；中英名詞可點開看發音；上方新增切換滑動方向的鈕；AI 回答可直接捲動</li>
 <li>上方按鈕變多後課名被擠成直排：課名改放第二行單行顯示，按鈕間距縮小</li>
 <li>懶人模式上方新增「全英」鈕：整個畫面換成考試用英文；Claude 版即時翻譯並記住，網頁版只換按鈕文字</li>
@@ -1567,6 +1568,7 @@ async function lzSteps(n){const cid='c'+String(n).padStart(2,'0'),id=String(n).p
     const tmp=document.createElement('div');tmp.innerHTML=PRAC.conHTML(k);tmp.querySelectorAll('[data-dgm]').forEach(b=>{const dv=b.nextElementSibling;if(!dv)return;const root=dv.querySelector('.gdg')||dv,cls=root.className,parts=[];let cur=[];[...root.children].forEach(ch=>{if(ch.tagName==='H5'&&cur.length){parts.push(cur);cur=[]}cur.push(ch.outerHTML)});if(cur.length)parts.push(cur);parts.forEach((pp,pi)=>S.push({k:'dgm',h:b.dataset.dgm,html:`<div class="${cls}">${pp.join('')}</div>`,t:c.t,part:parts.length>1?(pi+1)+'/'+parts.length:''}))});
     (c.f||[]).filter(x=>PRAC.fmOk(x)).slice(0,2).forEach(f=>S.push({k:'fm',raw:f,t:c.t}))});
   (window.__PQ||[]).filter(q=>q.ch===cid).forEach((q,qi)=>{S.push({k:'pq',id:q.id,sec:qi?null:'練習題'});q.steps.forEach((s,j)=>S.push({k:'pqs',id:q.id,j}));S.push({k:'pqa',id:q.id})});
+  try{await loadJS('steps/my.js',()=>window.LZMY);(window.LZMY&&LZMY[n]||[]).forEach((c,j)=>S.push({k:'card',tag:'我的筆記',h:c.h,lines:c.lines,sec:j?null:'我的筆記'}))}catch(e){}
   S.push({k:'done'});return lzProg(S)}
 /* 文字多的卡改成一句一句出現：前面的變淡，現在這句框起來 */
 const lzSent=t=>{t=String(t).trim();if(/^\[\[.*\]\]$/.test(t))return [{x:t,f:1}];const out=[];let cur='',dep=0;for(let i=0;i<t.length;i++){const ch=t[i];cur+=ch;if(ch==='['&&t[i+1]==='[')dep++;if(ch===']'&&t[i-1]===']')dep=Math.max(0,dep-1);if(!dep&&/[。；！？]/.test(ch)&&!/[」）)]/.test(t[i+1]||'')){out.push(cur.trim());cur=''}}if(cur.trim())out.push(cur.trim());const m=[];out.forEach(x=>{if(m.length&&(x.length<10||m[m.length-1].length<10))m[m.length-1]+=x;else m.push(x)});return m.map(x=>({x}))};
