@@ -107,3 +107,10 @@
 - 標記：`<!--@pub-->…<!--@/pub-->` 只留在公開版與單一檔；`<!--@claude …@/claude-->`、`/*@claude …@/claude*/` 只在 Claude 版啟用（雲端自動載入講義）；程式裡用 `IS_CLAUDE` 判斷。
 - 每次更新：exam-p/index.html 頁尾版本號與更新紀錄、根目錄 index.html 的 exam-p 那筆 ver/updated/note、重建 sw.js。
 - 解題練習題目原始資料不在 repo（在 Claude 工作環境的 gen/data.py、data2.py），題目已寫進 exam-p/practice.js 的 `/*XJ*/ … /*XJ-END*/` 區塊；之後新增題目可直接改那個 JSON 區塊（Q、CM、CON），並用計算機驗算答案。
+
+## 本日更新視窗（所有 App，2026-12-12 起，Roke 的要求）
+
+- 每個 App 都有「本日更新」彈窗：開啟時若有沒看過的更新就跳出視窗，按「知道了」後記住，下次有新更新才再出現。共用檔是根目錄 `whatsnew.js`（資料 `__WN_DATA__` ＋ 程式），各 App 的 index.html 尾端有 `<script src="../whatsnew.js" data-app="資料夾名" defer>`。
+- 每次更新任何 App（含排程更新）：在 `whatsnew.js` 該 App 的陣列「最前面」加一筆 `{"d":"YYYY-MM-DD HH:MM","v":"版本","t":["這次改了什麼（一句一條，白話）"]}`，v 與目錄頁的 ver 一致；沒加就不會跳視窗。新 App 要在 `__WN_DATA__` 加一個 key 並在 index.html 加那行 script。
+- Claude App 版（Artifact）是獨立檔案，沒有共用 whatsnew.js：視窗程式與資料直接內嵌在 index.html 最後一個 `<script>`（`window.__WN_DATA__`、`data-app`），更新時改那段資料。
+- us-market 有自己的「🆕 今日更新」分頁，不使用這個彈窗。
