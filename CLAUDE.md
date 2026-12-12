@@ -114,3 +114,4 @@
 - 每次更新任何 App（含排程更新）：在 `whatsnew.js` 該 App 的陣列「最前面」加一筆 `{"d":"YYYY-MM-DD HH:MM","v":"版本","t":["這次改了什麼（一句一條，白話）"]}`，v 與目錄頁的 ver 一致；沒加就不會跳視窗。新 App 要在 `__WN_DATA__` 加一個 key 並在 index.html 加那行 script。
 - Claude App 版（Artifact）是獨立檔案，沒有共用 whatsnew.js：視窗程式與資料直接內嵌在 index.html 最後一個 `<script>`（`window.__WN_DATA__`、`data-app`），更新時改那段資料。
 - us-market 有自己的「🆕 今日更新」分頁，不使用這個彈窗。
+- 注意：Claude 版與 repo 同步的 App（gtd、stomach-care、med-log、extraction-sim、exam-p）若之後從 repo 重新發布到 Artifact，要把內嵌的 `/*wn*/` 彈窗程式（slug 前 8 碼當 key）重新加回 index.html 最後一個 `</body>` 前，否則 `../whatsnew.js` 會 404、視窗消失。
