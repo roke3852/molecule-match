@@ -48,6 +48,13 @@ function frac(v){return `<div class="xv-frac"><div class="xv-ft">${E(v.top)}${v.
 function tiles(v){const g=v.g||v.s.map((_,i)=>i),cols=['var(--teal)','var(--amb)','var(--red)','var(--mut)'],n=v.s.length,bw=36,W=n*(bw+6)+10,H=56;let d='';
  v.s.forEach((x,i)=>{const x0=8+i*(bw+6),c=cols[g[i]%4];d+=`<rect x="${x0}" y="8" width="${bw}" height="40" rx="7" fill="${c}" fill-opacity=".22" stroke="${c}" stroke-width="1.5"/>`+T(x0+bw/2,28,x,{fs:17,w:700})});
  return svg(W,H,d)+(v.cap?`<p class="xv-cap">${E(v.cap)}</p>`:'')}
+function comp(v){const id='w'+(++uid),W=320,H=170,L=v.lab||['B','B′'];let d=`<defs><mask id="${id}m"><rect width="${W}" height="${H}" fill="#fff"/><circle cx="235" cy="85" r="46" fill="#000"/></mask></defs>`;
+ d+=`<rect x="10" y="22" width="140" height="124" rx="10" fill="none" stroke="${C.rule}" stroke-width="1.5"/><rect x="170" y="22" width="140" height="124" rx="10" fill="none" stroke="${C.rule}" stroke-width="1.5"/>`;
+ d+=`<circle cx="80" cy="85" r="46" fill="${C.teal}" fill-opacity=".45" stroke="${C.ink}" stroke-width="1.6"/>`;
+ d+=`<rect x="171" y="23" width="138" height="122" rx="9" fill="${C.amb}" fill-opacity=".45" mask="url(#${id}m)"/><circle cx="240" cy="85" r="46" fill="none" stroke="${C.ink}" stroke-width="1.6" stroke-dasharray="4 4"/>`;
+ d=d.replace(/cx="235"/,'cx="240"');
+ d+=T(80,16,L[0],{fs:14,w:700})+T(240,16,L[1],{fs:14,w:700})+T(80,89,L[0],{fs:15,w:700})+T(184,40,'',{});
+ return svg(W,H,d)+(v.cap?`<p class="xv-cap">${E(v.cap)}</p>`:'')}
 function list(v){return `<div class="xv-list">${v.items.map(x=>`<span class="${x[1]?'on':''}">${E(Array.isArray(x)?x[0]:x)}</span>`).join('')}</div>`+(v.cap?`<p class="xv-cap">${E(v.cap)}</p>`:'')}
 function dots(v){// groups:[[名稱, 數量, 選幾個]]
  let html='<div class="xv-dots">';v.groups.forEach((g,gi)=>{const k=g[2]||0;html+=`<div><small>${E(g[0])}${g[1]>20?' '+g[1]:''}${k?'，選 '+k:''}</small><p>${Array.from({length:g[1]},(_,i)=>`<i class="g${gi}${i<k?' on':''}"></i>`).join('')}</p></div>`});
@@ -109,7 +116,7 @@ function norm(v){const W=320,H=150,L=14,R=306,B=120,Tp=14,sx=z=>L+(z+3.4)/6.8*(R
  d+=`<line x1="${sx(0)}" y1="${B}" x2="${sx(0)}" y2="${B+4}" stroke="${C.mut}"/>`+T(sx(0),B+14,v.mu||'0',{fs:11.5,c:C.mut})+`<line x1="${sx(z)}" y1="${Tp+10}" x2="${sx(z)}" y2="${B}" stroke="${C.teal}" stroke-width="1.5" stroke-dasharray="4 3"/>`+T(sx(z),B+14,v.zl||String(z),{fs:11.5,w:700,c:C.teal});
  if(v.lab)d+=T(side==='r'?sx(Math.min(z+1,2.6)):sx(Math.max(z-1,-2.6)),sy(.28),v.lab,{fs:12.5,w:700,c:C.teal});
  return svg(W,H,d)+(v.cap?`<p class="xv-cap">${E(v.cap)}</p>`:'')}
-const R={curve,grid,region,norm,venn2,venn3,flip,slots,frac,tiles,list,dots,tree,bars,mosaic,eq};
+const R={curve,grid,region,norm,venn2,venn3,flip,slots,frac,tiles,list,comp,dots,tree,bars,mosaic,eq};
 const CSS=`@keyframes xvp{50%{opacity:.3}}.xh{animation:xvp 1.1s ease-in-out 3}.xv-eq span.on,.xv-list span.on{animation:xvp 1.1s ease-in-out 3}.xv{margin:4px 0 12px}.xv-cap{font-size:13px;color:var(--mut);text-align:center;margin:6px 0 0}.xv-res{text-align:center;font-size:20px;font-weight:700;color:var(--teal);margin:4px 0 0}.xv-frac{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px 0}.xv-ft,.xv-fb{font-size:18px;font-weight:700;text-align:center}.xv-ft small,.xv-fb small{display:block;font-size:12.5px;font-weight:400;color:var(--mut)}.xv-fl{width:70%;height:2px;background:var(--ink)}.xv-list{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.xv-list span{border:1px solid var(--rule);border-radius:8px;padding:4px 9px;font-size:14px}.xv-list span.on{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 20%,transparent);font-weight:700}.xv-dots div{margin:4px 0}.xv-dots small{font-size:12.5px;color:var(--mut)}.xv-dots p{margin:3px 0;display:flex;flex-wrap:wrap;gap:3px}.xv-dots i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--teal);display:inline-block}.xv-dots i.g1{border-color:var(--red)}.xv-dots i.on{background:var(--teal)}.xv-dots i.g1.on{background:var(--red)}.xv-dots i.g2{border-color:var(--amb)}.xv-dots i.g2.on{background:var(--amb)}.xv-eq{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;font-size:16px}.xv-eq span{border:1px solid var(--rule);border-radius:8px;padding:5px 10px}.xv-eq span.on{border:2px solid var(--teal);color:var(--teal);font-weight:700}.xv-eq i{font-style:normal;color:var(--mut)}`;
 return v=>{if(!v)return'';const vs=Array.isArray(v)?v:[v];return `<style>${CSS}</style>`+vs.map(x=>`<div class="xv">${(R[x.t]||(()=>''))(x)}</div>`).join('')};
 })();
