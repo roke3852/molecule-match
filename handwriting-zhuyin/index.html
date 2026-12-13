@@ -177,6 +177,12 @@ body{padding-top:calc(var(--th,52px) + var(--sh,0px) + 4px)!important}
 .lgt em.ka{border-color:#6a9a8f}.lgt em.kb{border-color:#c28a5a}.lgt em.kc{border-color:#7f8fbf}
 .lgs{border-top:1px dashed var(--line);margin-left:4px}.lgs>summary{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer;list-style:none}.lgs>summary::-webkit-details-marker{display:none}.lgs .cm{flex:1;min-width:0}
 .lgb{padding:2px 0 10px 40px;display:flex;flex-wrap:wrap;gap:6px}.lgc{display:inline-flex;flex-direction:column;align-items:center;min-width:46px;border:1.5px solid var(--line);border-radius:8px;padding:3px 6px}.lgc b{font-size:18px;font-family:var(--kai)}.lgc i{font-style:normal;font-size:11px;color:var(--mute)}.lgc.bad{border-color:var(--bad)}.lgc.w{padding:6px 10px}.lgb .sub{width:100%}
+#lsbar{display:none}
+body.lesson #tabs,body.lesson #subtabs{display:none!important}
+body.lesson #lsbar{display:flex;align-items:center;gap:10px;position:fixed;top:0;left:0;right:0;z-index:60;padding:calc(6px + env(safe-area-inset-top)) 10px 6px;background:var(--bg);border-bottom:1px solid var(--line)}
+#lsbar .lst{flex:1;min-width:0;font-size:14px;color:var(--mute);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.lesson [data-act=fsclose],body.lesson [data-act=rwclose]{display:none}
+body.lesson{padding-top:calc(var(--th,44px) + 6px)}
 </style>
 </head>
 <body>
@@ -203,7 +209,7 @@ body{padding-top:calc(var(--th,52px) + var(--sh,0px) + 4px)!important}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.59 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.60 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>document.addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});document.addEventListener('selectstart',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
@@ -284,9 +290,9 @@ function applyTheme(){applyZoom();const r=document.documentElement;if(S.theme===
 function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
 /* ---------- tabs ---------- */
 const TGRP=['practice','rw','mt','lib'];
-function setTH(){const a=$('#tabs'),s=$('#subtabs');const r=document.documentElement.style;r.setProperty('--th',a.offsetHeight+'px');r.setProperty('--sh',s.classList.contains('hidden')?'0px':s.offsetHeight+'px')}
+function setTH(){const a=$('#tabs'),s=$('#subtabs'),l=document.getElementById('lsbar');const r=document.documentElement.style;if(document.body.classList.contains('lesson')&&l){r.setProperty('--th',l.offsetHeight+'px');r.setProperty('--sh','0px');return}r.setProperty('--th',a.offsetHeight+'px');r.setProperty('--sh',s.classList.contains('hidden')?'0px':s.offsetHeight+'px')}
 window.addEventListener('resize',setTH);
-function showTab(t){if(t==='grp')t=TGRP.includes(S.last.pr)?S.last.pr:'practice';clearTimeout(autoT);S.last.tab=t;const ing=TGRP.includes(t);if(ing)S.last.pr=t;save();
+function showTab(t){if(document.body.classList.contains('lesson')&&!['practice','rw','mt'].includes(t))lessonOff();if(t==='grp')t=TGRP.includes(S.last.pr)?S.last.pr:'practice';clearTimeout(autoT);S.last.tab=t;const ing=TGRP.includes(t);if(ing)S.last.pr=t;save();
  document.querySelectorAll('#tabs .b').forEach(b=>b.classList.toggle('on',b.dataset.v===t||(b.dataset.v==='grp'&&ing)));
  document.querySelectorAll('#subtabs .b').forEach(b=>b.classList.toggle('on',b.dataset.v===t));
  $('#subtabs').classList.toggle('hidden',!ing);document.body.classList.toggle('hassub',ing);setTH();
@@ -886,7 +892,9 @@ function renderPG(){
  P.innerHTML=h}
 function csRow(x,lab,full){const dt=S.csDone&&S.csDone[x.id]?new Date(S.csDone[x.id]):null;
  return '<div class="csr'+(x.ok?' ok':'')+'"><span class="cc k'+x.co+'">'+CSS[x.co]+'</span><div class="cm"><b>'+(lab?lab+'　':'')+(full&&x.co!=='c'?CSN[x.co]+' ':'')+esc(x.t.replace(/^第 \d+ 課　/,full&&x.co!=='c'?'第'+x.id.slice(1)+'課 ':'$&'))+'</b><div class="sub">'+(x.ok?'已完成'+(dt?'　'+(dt.getMonth()+1)+'/'+dt.getDate():'')+(S.csT&&S.csT[x.id]>20?'　用了 '+Math.max(1,Math.round(S.csT[x.id]/60))+' 分':''):esc(x.d)+(x.co==='b'&&x.miss&&x.miss.length?'<br>建議先學會：'+x.miss.slice(0,8).join(''):'')+(x.n>1&&x.co!=='d'?'　'+x.done+' / '+x.n:'')+(x.co!=='d'?'　約 '+csEst(x)+' 分':''))+'</div></div>'+(x.ok?'<span class="ck">✓</span>':'<button class="b sm pri" data-act="csgo" data-id="'+x.id+'">上課</button>')+'</div>'}
-function csGo(id){const x=csPlan().find(y=>y.id===id);if(!x)return;S.ls={id:x.id,co:x.co,t0:Date.now(),title:CSN[x.co]+' '+x.t};save();
+function lsBar(x){let b=document.getElementById('lsbar');if(!b){b=document.createElement('div');b.id='lsbar';document.body.appendChild(b)}b.innerHTML='<button class="b sm" data-act="lsexit">離開課程</button><span class="lst">'+(CHN?'第 '+(CHN.i+1)+' / '+CHN.ids.length+' 節　':'')+esc(CSN[x.co]+' '+x.t)+'</span>';document.body.classList.add('lesson');setTH()}
+function lessonOff(){document.body.classList.remove('lesson');const b=document.getElementById('lsbar');if(b)b.remove();setTH()}
+function csGo(id){const x=csPlan().find(y=>y.id===id);if(!x)return;S.ls={id:x.id,co:x.co,t0:Date.now(),title:CSN[x.co]+' '+x.t};save();lsBar(x);
  if(x.co==='a'){let l=x.syms.filter(c=>lvl(c)<1);if(!l.length)l=x.syms.slice();S.last.group='全部';Q=l.slice();qi=0;free=false;sess={ok:[],ng:[]};fsOpen=true;setCur(Q[0]);showTab('practice')}
  else if(x.co==='b'){RW.grp='全部';RW.view='pick';const c=x.chars.find(c=>{const o=S.rw&&S.rw[c];return !(o&&o.best>=60)})||x.chars[0];fsOpen=true;showTab('rw');rwStart(c)}
  else if(x.co==='c'){MT.n=x.mt;showTab('mt');mtNew();renderMT()}
@@ -906,7 +914,7 @@ function csChainCheck(force){if(!CHN||CHN.ov)return;const L=csPlan(),x=L.find(y=
    :'<p style="margin-bottom:12px">今天的課全部上完了！</p><button class="b pri" data-act="chnstop">回首頁</button>')+'</div>';
  document.body.appendChild(o);
  if(nx){let n=4;CHN.t=setInterval(()=>{n--;const s=document.getElementById('chns');if(s)s.textContent=n+' 秒後自動開始';if(n<=0){clearInterval(CHN.t);csChainNext()}},1000)}}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act="chnstart"],[data-act="chnnext"],[data-act="chnstop"]');if(!b)return;e.stopPropagation();const a=b.dataset.act;
+document.addEventListener('click',e=>{const x0=e.target.closest('[data-act="lsexit"]');if(x0){e.stopPropagation();if(CHN){clearInterval(CHN.t);csChainHide();CHN=null}lessonOff();showTab('pg');return}const b=e.target.closest('[data-act="chnstart"],[data-act="chnnext"],[data-act="chnstop"]');if(!b)return;e.stopPropagation();const a=b.dataset.act;
  if(a==='chnstart')csChainStart();else if(a==='chnnext'){clearInterval(CHN&&CHN.t);csChainNext()}else{clearInterval(CHN&&CHN.t);csChainHide();CHN=null;showTab('pg')}},true);
 
 
