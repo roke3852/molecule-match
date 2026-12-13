@@ -210,7 +210,7 @@ body.lesson{padding-top:calc(var(--th,44px) + 6px)}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.62 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.63 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>document.addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});document.addEventListener('selectstart',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
@@ -742,7 +742,14 @@ function rwHint(){if(RW.step!=='write')return;RW.peek=true;
  document.querySelectorAll('#rwpad .rwcell[data-i]').forEach(cell=>{const i=+cell.dataset.i;if(RW.sc[i]!=null)return;const g=cell.querySelector('.gd');g.innerHTML='';const s=RW.syms[i],w=RW.cz-4;
   HanziWriter.create(g,s,{width:w,height:w,padding:Math.round(w*.07),showCharacter:false,showOutline:true,outlineColor:cssv('--accent'),charDataLoader:(ch,ok)=>ok(CH[s])})});
  rwMsg('照著虛線寫。看過提示，這次不蓋章');rwStp()}
-function rwNext(){clearTimeout(RW.t);const n=RW.list[RW.pos+1];if(n&&!capHit('rw'))rwStart(n[0]);else{RW.on=false;renderRW()}}
+function rwNext(skip){clearTimeout(RW.t);
+ if(S.ls&&S.ls.co==='b'&&document.body.classList.contains('lesson')){const x=csPlan().find(y=>y.id===S.ls.id);
+  if(x){S.ls.skip=S.ls.skip||[];if(skip&&S.ls.skip.indexOf(RW.c)<0)S.ls.skip.push(RW.c);
+   const n=x.chars.find(c=>c!==RW.c&&S.ls.skip.indexOf(c)<0&&!(S.rw&&S.rw[c]&&S.rw[c].best>=60));
+   if(n&&!capHit('rw')){rwStart(n);return}
+   RW.on=false;if(CHN){csChainCheck(true);return}
+   const ok=x.chars.every(c=>S.rw&&S.rw[c]&&S.rw[c].best>=60);lessonOff();showTab('pg');toastZ(ok?'這一課完成了':'這一課先到這裡，沒寫的字之後會再排進課表');return}}
+ const n=RW.list[RW.pos+1];if(n&&!capHit('rw'))rwStart(n[0]);else{RW.on=false;renderRW()}}
 function rwSay(){speakZh(RW.c)}
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
@@ -793,7 +800,7 @@ else if(a==='strict'){S.rwStrict=S.rwStrict===false;save();renderPractice()}
  else if(a==='more3'){dayRec().x[v]=dayX(v)+3;save();if(v==='sym'){startSession(false);renderPractice()}else renderRW()}
  else if(a==='goal'){S.goal=Object.assign({sym:5,rw:5},S.goal,{[b.dataset.k]:+v});save();renderHelp()}
  else if(a==='rwnext')rwNext();
- else if(a==='rwskip'){rwNext();if(!RW.on&&CHN)csChainCheck(true)}
+ else if(a==='rwskip'){rwNext(true);if(!RW.on&&CHN)csChainCheck(true)}
  else if(a==='skipset'){S.skipBtn=v==='1';save();renderHelp();if(typeof showTab==='function'){}}
  else if(a==='reset2'){S=defaults();save();cur=null;Q=[];qi=0;$('#p-practice').dataset.init='';libSel='';renderAll()}
 });
