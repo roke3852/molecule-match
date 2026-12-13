@@ -212,7 +212,7 @@ body.lesson{padding-top:calc(var(--th,44px) + 6px)}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.74 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.75 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>document.addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});document.addEventListener('selectstart',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
@@ -614,6 +614,7 @@ function renderHelp(){
  const c=cfg(),btn=(k,n,u)=>'<button class="b sm'+(c[k]===n?' on':'')+'" data-act="cfg" data-k="'+k+'" data-v="'+n+'">'+n+' '+u+'</button>';
  $('#p-help').innerHTML='<div class="card"><h2>練習本怎麼玩</h2><ul><li>每個字要寫好幾次：每個字寫 5 次：前 2 次有虛線帶著寫，後面不再描，自己寫上去，每寫完一次就蓋一格章。</li><li>最後一次是「完全空白」：只看例字和缺的位置，聽發音，自己把注音符號寫出來。</li><li>每次寫完會依你的筆跡和標準寫法差多少打分數（滿分 100）。5 次寫完，看「不靠虛線那幾次」的平均分數：達到門檻就升一關（最多 3 關），沒達到就同一關再來一輪。每升一關，門檻再加 5 分。</li><li>按「再寫一次」會把這一輪存成一筆記錄並開始新的一輪；點「過去的練習記錄」可以隨時調出來，一次一次比較（紅線是你寫的，虛線是標準寫法）。</li><li>點「聽發音」可以聽到例字怎麼念。</li><li>「看字寫音」：給一個國字，在同一個畫面寫出所有注音符號和聲調。每個符號即時打分數，平均 60／70／80 分蓋章；按「提示」看過答案的那次不蓋章。</li><li>筆順資料來自教育部《國字標準字體筆順學習網》的注音符號筆順（個人家庭學習用，請勿商用）。</li></ul></div>'
  +'<div class="card" style="margin-top:14px"><h2>練習設定</h2><p class="sub">每個字練幾次（從下一個字開始生效）</p><div class="row" style="margin-bottom:12px">'+[5,10,15,20].map(n=>btn('reps',n,'次')).join('')+'</div><p class="sub">每一輪練幾個字</p><div class="row">'+[2,3,5,8].map(n=>btn('per',n,'字')).join('')+'</div></div>'
+ +'<div class="card" style="margin-top:14px"><h2>上課時全螢幕</h2><p class="sub" style="margin-bottom:8px">上課時隱藏系統的導覽列，小朋友誤碰底部手勢時比較不容易跳出 App；下課自動恢復。這是瀏覽器能做的範圍，不是完全鎖定。</p><div class="row"><button class="b sm'+(S.fsLesson===false?'':' on')+'" data-act="fsset" data-v="1">開</button><button class="b sm'+(S.fsLesson===false?' on':'')+'" data-act="fsset" data-v="0">關</button></div></div>'
  +'<div class="card" style="margin-top:14px"><h2>休息日</h2><p class="sub" style="margin-bottom:8px">選的星期不排課，課表會往後順延。臨時要休息，在首頁按「今天休息」就好。</p><div class="row">'+['日','一','二','三','四','五','六'].map((w,i)=>'<button class="b sm'+(((S.rest||{}).wd||[]).indexOf(i)>=0?' on':'')+'" data-act="restwd" data-v="'+i+'">'+w+'</button>').join('')+'</div></div>'
  +'<div class="card" style="margin-top:14px"><h2>「跳過」按鈕</h2><p class="sub">練習時要不要顯示「跳過」。這個設定只套用在目前的使用者（'+esc((PRF.list.find(x=>x.id===PRF.cur)||{}).name||'')+'），大人測試可以開，小朋友可以關。</p><div class="row"><button class="b sm'+(skipOn()?' on':'')+'" data-act="skipset" data-v="1">顯示</button><button class="b sm'+(skipOn()?'':' on')+'" data-act="skipset" data-v="0">不顯示</button></div></div>'
  +'<div class="card" style="margin-top:14px"><h2>每日目標</h2><p class="sub">練到目標就停下來，明天再來。選「不限」就不會停。</p><p class="sub" style="margin-top:8px">寫字（符號練習本，每個符號練完算一個）</p><div class="row">'+[3,5,10,20,0].map(n=>'<button class="b sm'+(goalOf('sym')===n?' on':'')+'" data-act="goal" data-k="sym" data-v="'+n+'">'+(n||'不限')+'</button>').join('')+'</div><p class="sub" style="margin-top:10px">看字寫音（每寫完一個字算一個）</p><div class="row">'+[3,5,10,20,0].map(n=>'<button class="b sm'+(goalOf('rw')===n?' on':'')+'" data-act="goal" data-k="rw" data-v="'+n+'">'+(n||'不限')+'</button>').join('')+'</div><p class="sub" style="margin-top:10px">今天：寫字 '+dayN('sym')+' ・ 看字寫音 '+dayN('rw')+'</p></div>'
@@ -830,6 +831,7 @@ else if(a==='strict'){S.rwStrict=S.rwStrict===false;save();renderPractice()}
  else if(a==='more3'){dayRec().x[v]=dayX(v)+3;save();if(v==='sym'){startSession(false);renderPractice()}else renderRW()}
  else if(a==='goal'){S.goal=Object.assign({sym:5,rw:5},S.goal,{[b.dataset.k]:+v});save();renderHelp()}
  else if(a==='rwnext')rwNext();
+ else if(a==='fsset'){S.fsLesson=v==='1';save();renderHelp()}
  else if(a==='restwd'){const r=S.rest=S.rest||{wd:[],one:[],on:[]};r.wd=r.wd||[];const n=+v,i=r.wd.indexOf(n);if(i>=0)r.wd.splice(i,1);else r.wd.push(n);save();renderHelp()}
  else if(a==='resttoday'){const r=S.rest=S.rest||{wd:[],one:[],on:[]};r.one=(r.one||[]).filter(x=>x>=dkey()).concat([dkey()]);r.on=(r.on||[]).filter(x=>x!==dkey());save();renderPG()}
  else if(a==='restoff'){const r=S.rest=S.rest||{wd:[],one:[],on:[]};r.one=(r.one||[]).filter(x=>x!==dkey());r.on=(r.on||[]).filter(x=>x>=dkey()).concat([dkey()]);save();renderPG()}
@@ -953,8 +955,10 @@ function renderPG(){
 function csRow(x,lab,full){const dt=S.csDone&&S.csDone[x.id]?new Date(S.csDone[x.id]):null;
  return '<div class="csr'+(x.ok?' ok':'')+'"><span class="cc k'+x.co+'">'+CSS[x.co]+'</span><div class="cm"><b>'+(lab?lab+'　':'')+(full&&x.co!=='c'?CSN[x.co]+' ':'')+esc(x.t.replace(/^第 \d+ 課　/,full&&x.co!=='c'?'第'+x.id.slice(1)+'課 ':'$&'))+'</b><div class="sub">'+(x.ok?'已完成'+(dt?'　'+(dt.getMonth()+1)+'/'+dt.getDate():'')+(S.csT&&S.csT[x.id]>20?'　用了 '+Math.max(1,Math.round(S.csT[x.id]/60))+' 分':''):esc(x.d)+(x.co==='b'&&x.miss&&x.miss.length?'<br>建議先學會：'+x.miss.slice(0,8).join(''):'')+(x.n>1&&x.co!=='d'?'　'+x.done+' / '+x.n:'')+(x.co!=='d'?'　約 '+csEst(x)+' 分':''))+'</div></div>'+(x.ok?'<span class="ck">✓</span>':'<button class="b sm pri" data-act="csgo" data-id="'+x.id+'">上課</button>')+'</div>'}
 function lsBar(x){let b=document.getElementById('lsbar');if(!b){b=document.createElement('div');b.id='lsbar';document.body.appendChild(b)}b.innerHTML='<button class="b sm" data-act="lsexit">離開課程</button><span class="lst">'+(CHN?'第 '+(CHN.i+1)+' / '+CHN.ids.length+' 節　':'')+esc(CSN[x.co]+' '+x.t)+'</span>';document.body.classList.add('lesson');setTH()}
-function lessonOff(){if(typeof MT!=='undefined')MT.ls=null;document.body.classList.remove('lesson');const b=document.getElementById('lsbar');if(b)b.remove();setTH()}
-function csGo(id){const x=csPlan().find(y=>y.id===id);if(!x)return;S.ls={id:x.id,co:x.co,t0:Date.now(),title:CSN[x.co]+' '+x.t};save();lsBar(x);
+function fsLessonOn(){try{if(S.fsLesson===false)return;const e=document.documentElement;if(!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(er){}}
+function fsLessonOff(){try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})}catch(er){}}
+function lessonOff(){fsLessonOff();if(typeof MT!=='undefined')MT.ls=null;document.body.classList.remove('lesson');const b=document.getElementById('lsbar');if(b)b.remove();setTH()}
+function csGo(id){const x=csPlan().find(y=>y.id===id);if(!x)return;S.ls={id:x.id,co:x.co,t0:Date.now(),title:CSN[x.co]+' '+x.t};save();lsBar(x);fsLessonOn();
  if(x.co==='a'){let l=x.syms.filter(c=>lvl(c)<1);if(!l.length)l=x.syms.slice();S.last.group='全部';Q=l.slice();qi=0;free=false;sess={ok:[],ng:[]};fsOpen=true;setCur(Q[0]);showTab('practice')}
  else if(x.co==='b'){RW.grp='全部';RW.view='pick';const c=x.chars.find(c=>{const o=S.rw&&S.rw[c];return !(o&&o.best>=60)})||x.chars[0];fsOpen=true;showTab('rw');rwStart(c)}
  else if(x.co==='c'){MT.n=6;MT.pk=null;MT.ls={id:x.id,th:x.th,rounds:[],chars:x.chars||[],upto:x.upto||[]};showTab('mt');mtNew();renderMT()}
