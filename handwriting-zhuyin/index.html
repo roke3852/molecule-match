@@ -196,7 +196,7 @@ body{padding-top:calc(var(--th,52px) + var(--sh,0px) + 4px)!important}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.52 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.53 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>document.addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});document.addEventListener('selectstart',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
@@ -212,11 +212,13 @@ function defaults(){return{v:2,ts:0,rec:{},box:{},due:{},stat:{},days:{},stage:{
 let S=defaults();
 function cfg(){return Object.assign({reps:5,per:3,thr:70},S.cfg||{})}
 function mergeS(o){const d=defaults();const r=Object.assign(d,o||{});r.last=Object.assign(d.last,(o&&o.last)||{});if(!o||!o.v||o.v<2){r.last.mode='auto';r.v=2}return r}
-function loadLocal(){try{const t=localStorage.getItem('lianzi-zy-v1');if(t)S=mergeS(JSON.parse(t))}catch(e){}}
-const GCLIENT='267421312122-l2ggo7t35tqpf8ej5osqttt08ke30lr1.apps.googleusercontent.com',GFILE='handwriting-zhuyin.json',GAPI='https://www.googleapis.com';
+let PRF={list:[{id:'p0',name:'小朋友'}],cur:'p0'};try{const q=JSON.parse(localStorage.getItem('zy-profiles')||'null');if(q&&q.list&&q.list.length){PRF=q;if(!PRF.list.some(x=>x.id===PRF.cur))PRF.cur=PRF.list[0].id}}catch(e){}
+const KEY=PRF.cur==='p0'?'lianzi-zy-v1':'lianzi-zy-v1-'+PRF.cur;
+function loadLocal(){try{const t=localStorage.getItem(KEY);if(t)S=mergeS(JSON.parse(t))}catch(e){}}
+const GCLIENT='267421312122-l2ggo7t35tqpf8ej5osqttt08ke30lr1.apps.googleusercontent.com',GFILE=PRF.cur==='p0'?'handwriting-zhuyin.json':'handwriting-zhuyin-'+PRF.cur+'.json',GAPI='https://www.googleapis.com';
 let gTok=null,gTokExp=0,gFileId=null,gOn=false,gClient=null,pushT=null;
 try{const t=JSON.parse(sessionStorage.getItem('hwz-gtok')||'null');if(t&&t.exp>Date.now()){gTok=t.tok;gTokExp=t.exp}}catch(e){}
-function save(){S.ts=Date.now();try{localStorage.setItem('lianzi-zy-v1',JSON.stringify(S))}catch(e){}schedule()}
+function save(){S.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}schedule()}
 function setCloud(t){const e=$('#cloud');if(e)e.textContent=t;const gk=gOn&&gTok&&Date.now()<gTokExp;document.querySelectorAll('[data-act=gsync]').forEach(g=>{g.textContent=gk?'立即同步到 Google':gOn?'重新連線 Google':'連上 Google 雲端存檔'});const c=$('#cl3');if(c)c.textContent=(gk&&/已|同步|完成/.test(t)?'已連上 Google 雲端，紀錄會自動同步。':t)}
 function schedule(){if(!gOn)return;clearTimeout(pushT);pushT=setTimeout(push,1500)}
 function libLoad(){return new Promise((ok,no)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return ok();const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.onload=()=>ok();sc.onerror=()=>no(new Error('lib'));document.head.appendChild(sc)})}
@@ -242,7 +244,7 @@ async function afterLogin(){
   gFileId=j.files&&j.files[0]?j.files[0].id:null;
   let rem=null;if(gFileId)rem=await(await gf(GAPI+'/drive/v3/files/'+gFileId+'?alt=media')).json().catch(()=>null);
   gOn=true;try{localStorage.setItem('hwz-g','1')}catch(e){}
-  if(rem&&(+rem.ts||0)>S.ts){S=mergeS(rem);try{localStorage.setItem('lianzi-zy-v1',JSON.stringify(S))}catch(e){}renderAll();setCloud('存檔：已從 Google 雲端接續進度')}
+  if(rem&&(+rem.ts||0)>S.ts){S=mergeS(rem);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}renderAll();setCloud('存檔：已從 Google 雲端接續進度')}
   else await push();
  }catch(e){setCloud(e.message==='auth'?'存檔：Google 連線已過期，再點一次':'存檔：本機（讀取雲端失敗）')}}
 function login(){
@@ -284,7 +286,7 @@ function showTab(t){if(t==='grp')t=TGRP.includes(S.last.pr)?S.last.pr:'practice'
  ['practice','rw','mt','lib','pg','rec','help'].forEach(k=>$('#p-'+k).classList.toggle('hidden',k!==t));
  if(t!=='rw')clearTimeout(RW.t);if(t==='practice')renderPractice();if(t==='rw')renderRW();if(t==='lib')renderLib();if(t==='mt')renderMT();if(t==='pg')renderPG();if(t==='rec')renderRec();if(t==='help')renderHelp();syncFS()}
 function renderAll(){applyTheme();updateSub();showTab(S.last.tab)}
-function updateSub(){const n=META.filter(m=>lvl(m.c)>=1).length,s=META.reduce((a,m)=>a+lvOf(m.c),0);$('#sub').textContent='學會 '+n+' / '+META.length+' 字・已過 '+s+' 關'}
+function updateSub(){const n=META.filter(m=>lvl(m.c)>=1).length,s=META.reduce((a,m)=>a+lvOf(m.c),0);$('#sub').textContent=(PRF.list.find(x=>x.id===PRF.cur)||{}).name+'　學會 '+n+' / '+META.length+' 字・已過 '+s+' 關'}
 /* ---------- grid svg ---------- */
 function gridSvg(){return '<svg class="g" viewBox="0 0 100 100" preserveAspectRatio="none"><g fill="none" vector-effect="non-scaling-stroke"><g stroke="var(--grid2)" stroke-width="1" stroke-dasharray="4 4"><line x1="0" y1="0" x2="100" y2="100" vector-effect="non-scaling-stroke"/><line x1="100" y1="0" x2="0" y2="100" vector-effect="non-scaling-stroke"/></g><g stroke="var(--grid2)" stroke-width="1.5"><line x1="33.33" y1="0" x2="33.33" y2="100" vector-effect="non-scaling-stroke"/><line x1="66.67" y1="0" x2="66.67" y2="100" vector-effect="non-scaling-stroke"/><line x1="0" y1="33.33" x2="100" y2="33.33" vector-effect="non-scaling-stroke"/><line x1="0" y1="66.67" x2="100" y2="66.67" vector-effect="non-scaling-stroke"/></g><rect x="0" y="0" width="100" height="100" stroke="var(--grid3)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></g></svg>'}
 /* ---------- practice ---------- */
@@ -872,6 +874,27 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act="csgo"
  else{fsOpen=true;showTab('practice')}
 },true);
 
+
+/*pf*/
+(function(){
+ const nm=()=>(PRF.list.find(x=>x.id===PRF.cur)||{}).name||'';
+ const sv=()=>{try{localStorage.setItem('zy-profiles',JSON.stringify(PRF))}catch(e){}};
+ const _rh=renderHelp;let confirmDel=false;
+ renderHelp=function(){_rh();const P=$('#p-help');if(!P)return;
+  const c=document.createElement('div');c.className='card';c.style.marginBottom='12px';
+  c.innerHTML='<h2>使用者</h2><p class="sub" style="margin-bottom:8px">每個人的進度、記錄和課程各自獨立。現在是：<b>'+esc(nm())+'</b></p><div class="row" style="margin-bottom:10px">'+PRF.list.map(x=>'<button class="b sm'+(x.id===PRF.cur?' on':'')+'" data-act="pfsw" data-id="'+x.id+'">'+esc(x.name)+'</button>').join('')+'</div>'
+  +'<div class="row" style="margin-bottom:8px"><input id="pfname" maxlength="8" placeholder="新使用者名字" style="flex:1;min-width:0;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)"><button class="b sm pri" data-act="pfadd">新增</button></div>'
+  +'<div class="row" style="margin-bottom:8px"><input id="pfrn" maxlength="8" value="'+esc(nm())+'" style="flex:1;min-width:0;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)"><button class="b sm" data-act="pfren">改名</button></div>'
+  +(PRF.list.length>1?'<button class="b sm" data-act="pfdel">'+(confirmDel?'再按一次：刪除「'+esc(nm())+'」的進度':'刪除這位使用者')+'</button>':'')
+  +'<p class="sub" style="margin-top:8px">Google 雲端存檔也是每位使用者各一份。換使用者後，請確認標題下方的名字。</p>';
+  P.insertBefore(c,P.firstChild)};
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="pf"]');if(!b)return;e.stopPropagation();const a=b.dataset.act;
+  if(a==='pfsw'){if(b.dataset.id!==PRF.cur){save();PRF.cur=b.dataset.id;sv();location.reload()}}
+  else if(a==='pfadd'){const n=($('#pfname').value||'').trim();if(!n)return;const id='u'+Date.now().toString(36);save();PRF.list.push({id:id,name:n});PRF.cur=id;sv();location.reload()}
+  else if(a==='pfren'){const n=($('#pfrn').value||'').trim();if(!n)return;PRF.list.find(x=>x.id===PRF.cur).name=n;sv();updateSub();renderHelp()}
+  else if(a==='pfdel'){if(!confirmDel){confirmDel=true;renderHelp();return}confirmDel=false;try{localStorage.removeItem(KEY)}catch(e){}PRF.list=PRF.list.filter(x=>x.id!==PRF.cur);PRF.cur=PRF.list[0].id;sv();location.reload()}
+ },true);
+})();
 </script>
 <!-- Made by Jim Lu -->
 <script>/*offline*/if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});</script>
