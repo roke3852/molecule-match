@@ -172,6 +172,11 @@ body{padding-top:calc(var(--th,52px) + var(--sh,0px) + 4px)!important}
 .tabs.sub{margin-top:8px}.tabs.sub .b{padding:8px 4px;font-size:14px}
 .lgd{border-top:1px solid var(--line);padding:6px 0}.lgd summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none;padding:6px 0}.lgd summary::-webkit-details-marker{display:none}.lgd summary span{color:var(--mute);font-size:14px}
 .lgr{display:flex;gap:10px;padding:8px 0 8px 4px;align-items:flex-start}.lgr .cm{flex:1;min-width:0}.lgi{word-break:break-all}
+.lgh{display:flex;justify-content:space-between;align-items:center;width:100%}.lgh span{color:var(--mute);font-size:14px}
+.lgd>summary{display:block}.lgt{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.lgt em{font-style:normal;font-size:12px;border:1.5px solid var(--line);border-radius:8px;padding:2px 8px}
+.lgt em.ka{border-color:#6a9a8f}.lgt em.kb{border-color:#c28a5a}.lgt em.kc{border-color:#7f8fbf}
+.lgs{border-top:1px dashed var(--line);margin-left:4px}.lgs>summary{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer;list-style:none}.lgs>summary::-webkit-details-marker{display:none}.lgs .cm{flex:1;min-width:0}
+.lgb{padding:2px 0 10px 40px;display:flex;flex-wrap:wrap;gap:6px}.lgc{display:inline-flex;flex-direction:column;align-items:center;min-width:46px;border:1.5px solid var(--line);border-radius:8px;padding:3px 6px}.lgc b{font-size:18px;font-family:var(--kai)}.lgc i{font-style:normal;font-size:11px;color:var(--mute)}.lgc.bad{border-color:var(--bad)}.lgc.w{padding:6px 10px}.lgb .sub{width:100%}
 </style>
 </head>
 <body>
@@ -198,7 +203,7 @@ body{padding-top:calc(var(--th,52px) + var(--sh,0px) + 4px)!important}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.54 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.55 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>document.addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});document.addEventListener('selectstart',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
@@ -901,7 +906,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act="csgo"
  document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="pf"]');if(!b)return;e.stopPropagation();const a=b.dataset.act;
   if(a==='pfsw'){if(b.dataset.id!==PRF.cur){save();PRF.cur=b.dataset.id;sv();location.reload()}}
   else if(a==='pfadd'){const n=($('#pfname').value||'').trim();if(!n)return;const id='u'+Date.now().toString(36);save();PRF.list.push({id:id,name:n});PRF.cur=id;sv();location.reload()}
-  else if(a==='pfdemo'){b.textContent='載入中…';fetch('demo-profile.json').then(r=>r.json()).then(j=>{save();try{localStorage.setItem('lianzi-zy-v1-demo',JSON.stringify(j))}catch(e){}if(!PRF.list.some(x=>x.id==='demo'))PRF.list.push({id:'demo',name:'示範（已上完）'});PRF.cur='demo';sv();location.reload()}).catch(()=>{b.textContent='載入失敗，請確認網路'})}
+  else if(a==='pfdemo'){b.textContent='載入中…';fetch('demo-profile.json').then(r=>r.json()).then(j=>{const tz=(-new Date().getTimezoneOffset()-480)*6e4;(j.log||[]).forEach(s=>{s.t0-=tz;s.t1-=tz});save();try{localStorage.setItem('lianzi-zy-v1-demo',JSON.stringify(j))}catch(e){}if(!PRF.list.some(x=>x.id==='demo'))PRF.list.push({id:'demo',name:'示範（已上完）'});PRF.cur='demo';sv();location.reload()}).catch(()=>{b.textContent='載入失敗，請確認網路'})}
   else if(a==='pfren'){const n=($('#pfrn').value||'').trim();if(!n)return;PRF.list.find(x=>x.id===PRF.cur).name=n;sv();updateSub();renderHelp()}
   else if(a==='pfdel'){if(!confirmDel){confirmDel=true;renderHelp();return}confirmDel=false;try{localStorage.removeItem(KEY)}catch(e){}PRF.list=PRF.list.filter(x=>x.id!==PRF.cur);PRF.cur=PRF.list[0].id;sv();location.reload()}
  },true);
@@ -917,15 +922,18 @@ function logAct(co,ok,item,dur){const now=Date.now(),L=S.log=S.log||[];const ls=
  while(L.length>600)L.shift()}
 function lgTm(t){const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function lgDur(s){return s<60?s+' 秒':Math.floor(s/60)+' 分'+(s%60?' '+s%60+' 秒':'')}
+function lgChip(co,t){let c=t,s='';if(co==='b'){const m=/^(\S+)\s+(\d+)(.*)$/.exec(t);if(m){c=m[1];s=m[2]+' 分'+(m[3]?'（看提示）':'')}}else if(co==='a'){const bad=/✗/.test(t);c=t.replace(/\s*✗/,'');s=bad?'再練':'寫對'}else{return '<span class="lgc w">'+esc(t)+'</span>'}
+ return '<span class="lgc'+(/再練/.test(s)?' bad':'')+'"><b>'+esc(c)+'</b><i>'+s+'</i></span>'}
 function logHtml(){const L=S.log||[],sel=S.logDay||'',by={};L.forEach(s=>(by[s.d]=by[s.d]||[]).push(s));
  let ks=Object.keys(by).sort().reverse();if(sel)ks=ks.filter(k=>k===sel);
  const wd=['日','一','二','三','四','五','六'];
- let h='<div class="card" id="logcard" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">學習日誌</h2>'+(sel?'<button class="b sm" data-act="logday" data-d="">看全部</button>':'')+'</div><p class="sub" style="margin:6px 0 10px">'+(sel?'只看 '+sel.slice(5).replace('-','/')+'。':'一天一天的紀錄，點開看每一節。也可以點上面圖表的長條，只看那一天。')+'</p>';
+ let h='<div class="card" id="logcard" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">學習日誌</h2>'+(sel?'<button class="b sm" data-act="logday" data-d="">看全部</button>':'')+'</div><p class="sub" style="margin:6px 0 10px">'+(sel?'只看 '+sel.slice(5).replace('-','/')+'。點每一節可以看明細。':'一天一天的紀錄，點日期看當天上了哪些課，再點一節看明細。也可以點上面圖表的長條，只看那一天。')+'</p>';
  if(!ks.length)h+='<p class="sub">還沒有日誌。上完第一節課就會出現。</p>';
  ks.forEach(k=>{const A=by[k],tot=A.reduce((a,s)=>a+s.sec,0),dt=new Date(k.replace(/-/g,'/'));
-  h+='<details class="lgd"'+(sel?' open':'')+'><summary><b>'+(dt.getMonth()+1)+'/'+dt.getDate()+' 週'+wd[dt.getDay()]+'</b><span>'+A.length+' 節・'+Math.max(1,Math.round(tot/60))+' 分</span></summary>'
+  const tags=[];A.forEach(s=>{const t=(s.ti||'').replace(/^(注音符號|看字寫音)\s*/,'$1 ').replace(/\s+[ㄅ-ㄩ一-鿿]{3,}$/,'');if(!tags.includes(s.co+t))tags.push(s.co+t)});
+  h+='<details class="lgd"'+(sel?' open':'')+'><summary><span class="lgh"><b>'+(dt.getMonth()+1)+'/'+dt.getDate()+' 週'+wd[dt.getDay()]+'</b><span>'+A.length+' 節・'+Math.max(1,Math.round(tot/60))+' 分</span></span><span class="lgt">'+tags.map(x=>'<em class="k'+x[0]+'">'+CSS[x[0]]+' '+esc(x.slice(1))+'</em>').join('')+'</span></summary>'
   +A.map(s=>{const w=s.co==='a'?'寫 '+s.n+' 次，寫對 '+s.ok:s.co==='b'?'練 '+s.n+' 字，及格 '+s.ok:'玩 '+s.n+' 局';
-   return '<div class="lgr"><span class="cc k'+s.co+'">'+CSS[s.co]+'</span><div class="cm"><b>'+esc(s.ti)+'</b><div class="sub">'+lgTm(s.t0)+'–'+lgTm(s.t1)+'　'+lgDur(s.sec)+'　'+w+'</div>'+(s.it.length?'<div class="sub lgi">'+esc(s.it.join('、'))+'</div>':'')+'</div></div>'}).join('')+'</details>'});
+   return '<details class="lgs"><summary><span class="cc k'+s.co+'">'+CSS[s.co]+'</span><div class="cm"><b>'+esc(s.ti)+'</b><div class="sub">'+lgTm(s.t0)+'–'+lgTm(s.t1)+'　'+lgDur(s.sec)+'　'+w+'</div></div></summary><div class="lgb">'+s.it.map(t=>lgChip(s.co,t)).join('')+'<div class="sub" style="margin-top:6px">開始 '+lgTm(s.t0)+'，結束 '+lgTm(s.t1)+'，實際動手 '+lgDur(s.sec)+'</div></div></details>'}).join('')+'</details>'});
  return h+'</div>'}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act="logday"]');if(!b)return;e.stopPropagation();const d=b.dataset.d||'';S.logDay=(S.logDay===d&&d)?'':d;save();renderRec();const c=document.getElementById('logcard');if(c&&S.logDay)c.scrollIntoView({behavior:'smooth',block:'start'})},true);
 </script>
