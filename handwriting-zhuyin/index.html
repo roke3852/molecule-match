@@ -203,7 +203,7 @@ body{padding-top:calc(var(--th,52px) + var(--sh,0px) + 4px)!important}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.57 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.58 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>document.addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});document.addEventListener('selectstart',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
@@ -524,8 +524,9 @@ function peek(){
  else{$('#gd').innerHTML='';writer.animateCharacter({onComplete:()=>{if(cur&&!done)redo()}})}}
 function nextCard(){
  if(stage===2&&!recorded&&!free&&!dr){recorded=true;record(cur,false);sess.ng.push(cur);failBlind(cur);save();updateSub()}
- qi++;if(!Q[qi]&&!free&&S.ls&&S.ls.co==='a'){const x=csPlan().find(y=>y.id===S.ls.id);const l=x?x.syms.filter(c=>lvl(c)<1):[];if(l.length){Q=l.slice();qi=0}}
- setCur(Q[qi]||null);renderPractice();if(!cur&&CHN)setTimeout(csChainCheck,200)}
+ if(!done&&!peeked&&!free&&S.ls&&S.ls.co==='a'){S.ls.skip=(S.ls.skip||[]).concat([cur])}
+ qi++;if(!Q[qi]&&!free&&S.ls&&S.ls.co==='a'){const x=csPlan().find(y=>y.id===S.ls.id);const sk=S.ls.skip||[];const l=x?x.syms.filter(c=>lvl(c)<1&&!sk.includes(c)):[];if(l.length){Q=l.slice();qi=0}}
+ setCur(Q[qi]||null);renderPractice();if(!cur&&CHN)setTimeout(()=>csChainCheck(true),200)}
 function openFree(c,st){fsOpen=true;free=true;forceStage=st;setCur(c);showTab('practice')}
 /* ---------- library ---------- */
 let libSel='',libW=null;
@@ -893,10 +894,10 @@ let CHN=null;
 function csChainStart(){const L=csPlan(),sc=csSchedule(L,1);const ids=sc.days[0].map(x=>x.id);if(!ids.length)return;CHN={ids:ids,i:0,ov:false,t:null};csGo(ids[0])}
 function csChainHide(){const o=document.getElementById('chn');if(o)o.remove();if(CHN){clearTimeout(CHN.t);CHN.ov=false}}
 function csChainNext(){if(!CHN)return;csChainHide();CHN.i++;if(CHN.i<CHN.ids.length)csGo(CHN.ids[CHN.i]);else{CHN=null;showTab('pg')}}
-function csChainCheck(){if(!CHN||CHN.ov)return;const L=csPlan(),x=L.find(y=>y.id===CHN.ids[CHN.i]);if(!x||!x.ok)return;
+function csChainCheck(force){if(!CHN||CHN.ov)return;const L=csPlan(),x=L.find(y=>y.id===CHN.ids[CHN.i]);if(!x||(!x.ok&&force!==true))return;
  const nx=L.find(y=>y.id===CHN.ids[CHN.i+1]);CHN.ov=true;
  const o=document.createElement('div');o.id='chn';o.style.cssText='position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px';
- o.innerHTML='<div class="card" style="max-width:420px;width:100%;text-align:center"><h2>第 '+(CHN.i+1)+' 節完成了</h2><p class="sub" style="margin:6px 0 12px">'+esc(CSN[x.co]+' '+x.t)+'</p>'
+ o.innerHTML='<div class="card" style="max-width:420px;width:100%;text-align:center"><h2>第 '+(CHN.i+1)+' 節'+(x.ok?'完成了':'先到這裡')+'</h2><p class="sub" style="margin:6px 0 12px">'+esc(CSN[x.co]+' '+x.t)+'</p>'
   +(nx?'<p style="margin-bottom:12px">接下來：<b>'+esc(CSN[nx.co]+' '+nx.t)+'</b><br><span class="sub" id="chns">4 秒後自動開始</span></p><div class="row" style="justify-content:center"><button class="b pri" data-act="chnnext">馬上開始</button><button class="b" data-act="chnstop">先休息</button></div>'
    :'<p style="margin-bottom:12px">今天的課全部上完了！</p><button class="b pri" data-act="chnstop">回首頁</button>')+'</div>';
  document.body.appendChild(o);
