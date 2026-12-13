@@ -151,6 +151,11 @@ body.noscroll{overflow:hidden}
 body{padding-top:calc(54px + env(safe-area-inset-top))!important}
 .fs{padding-top:calc(60px + env(safe-area-inset-top))!important}
 }
+.cst{display:grid;grid-template-columns:20px repeat(7,1fr);gap:4px;align-items:center;text-align:center}.cst .cdy{font-size:12px;line-height:1.2}.cst .cdy small{display:block;color:var(--mute);font-weight:400}.cst .cdy.now{color:var(--accent)}.cst i{font-style:normal;font-size:11px;color:var(--mute)}
+.cc{display:inline-flex;align-items:center;justify-content:center;min-height:30px;min-width:30px;border:1.5px solid var(--line);border-radius:8px;font-weight:700;font-size:14px;background:var(--card)}.cst .cc{width:100%;min-width:0}
+.cc.ka{border-color:#6a9a8f}.cc.kb{border-color:#c28a5a}.cc.kc{border-color:#7f8fbf}.cc.kd{border-color:#a98ab0}.cc.no{color:var(--mute);border-style:dashed}
+.csr{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.csr .cm{flex:1;min-width:0}.csr .cm b{font-size:15px}.csr .ck{color:var(--accent);font-weight:700;font-size:18px}.csr.ok .cm{opacity:.6}
+.cdt summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;margin-bottom:8px}.cdt summary::-webkit-details-marker{display:none}.cdt summary b{flex:1;font-size:16px}.cdt summary em{font-style:normal;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -161,7 +166,7 @@ body{padding-top:calc(54px + env(safe-area-inset-top))!important}
 <button class="b" data-act="tab" data-v="rw">看字寫音</button>
 <button class="b" data-act="tab" data-v="mt">對對碰</button>
 <button class="b" data-act="tab" data-v="lib">字庫</button>
-<button class="b" data-act="tab" data-v="pg">進度</button>
+<button class="b" data-act="tab" data-v="pg">課程</button>
 <button class="b" data-act="tab" data-v="rec">關卡</button>
 <button class="b" data-act="tab" data-v="help">家長</button>
 </nav>
@@ -174,7 +179,7 @@ body{padding-top:calc(54px + env(safe-area-inset-top))!important}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.48 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.49 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>document.addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});document.addEventListener('selectstart',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
@@ -795,24 +800,56 @@ function pgDay(t){const k=dkey(t),r=(S.dp||{})[k];const gs=pgGoal(r,'sym'),gr=pg
  let st=!r||(!s&&!w)?'n':(need&&ok===need)?'y':(!need&&(s||w))?'y':'p';return{k,s,w,gs,gr,st}}
 function pgStreak(){let n=0,t=Date.now();if(pgDay(t).st!=='y')t-=DAY;while(pgDay(t).st==='y'){n++;t-=DAY}return n}
 function pgBar(l,a,b,sub){const p=b?Math.min(100,Math.round(100*a/b)):0;return '<div class="pgr"><div class="pgl"><span>'+l+'</span><b>'+a+' / '+b+(p>=100?'　完成':'')+'</b></div><div class="pbar"><i style="width:'+p+'%"></i></div>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div>'}
+/*cs*/
+function csPlan(){
+ const L=[];
+ const sy=META.map(m=>m.c);const ch=[];for(let i=0;i<sy.length;i+=4)ch.push(sy.slice(i,i+4));
+ if(ch.length>1&&ch[ch.length-1].length<3){const l=ch.pop();ch[ch.length-1]=ch[ch.length-1].concat(l)}
+ ch.forEach((g,i)=>L.push({id:'a'+(i+1),co:'a',t:'第 '+(i+1)+' 課　'+g.join(''),d:'把這幾個符號默寫到學會',n:g.length,done:g.filter(c=>lvl(c)>=1).length,syms:g}));
+ const rc=[];for(let i=0;i<RWW.length;i+=8)rc.push(RWW.slice(i,i+8));
+ rc.forEach((g,i)=>{const need=[...new Set(g.join('').split(',').length?g.flatMap(e=>e[1].split('')):[])];const miss=need.filter(c=>lvl(c)<1);
+  L.push({id:'b'+(i+1),co:'b',t:'第 '+(i+1)+' 課　'+g.map(e=>e[0]).join(''),d:'看字寫出注音，每個字拿到 60 分以上',n:g.length,done:g.filter(e=>{const o=S.rw&&S.rw[e[0]];return o&&o.best>=60}).length,chars:g.map(e=>e[0]),miss:miss})});
+ [[6,3],[8,3],[10,2]].forEach(x=>{const r=(S.mt&&S.mt[x[0]])||null;L.push({id:'c'+x[0],co:'c',t:x[0]+' 對對碰',d:'一局配錯 '+x[1]+' 次以內'+(r?'（最佳：錯 '+r.m+' 次）':''),n:1,done:r&&r.m<=x[1]?1:0,mt:x[0]})});
+ const st=pgStreak();[3,7].forEach(n=>L.push({id:'d'+n,co:'d',t:'連續 '+n+' 天達標',d:'每天寫字與看字寫音都到目標（目前連續 '+st+' 天）',n:n,done:Math.min(n,st)>=n?n:Math.min(n,st),flag:st>=n?1:0}));
+ S.csDone=S.csDone||{};let ch2=false;
+ L.forEach(x=>{const ok=x.co==='d'?x.flag===1:x.done>=x.n;if(ok&&!S.csDone[x.id]){S.csDone[x.id]=Date.now();ch2=true}x.ok=!!S.csDone[x.id];if(x.ok)x.done=x.n});
+ if(ch2)save();
+ return L}
+const CSN={a:'注音符號',b:'看字寫音',c:'對對碰',d:'每日練習'},CSS={a:'符',b:'音',c:'配',d:'日'};
+function csSchedule(L,days){
+ const q={a:[],b:[],c:[],d:[]};L.filter(x=>!x.ok).forEach(x=>q[x.co].push(x));
+ const order=['a','b','c','d'],out=[];let p=0;
+ for(let d=0;d<days;d++){const day=[];for(let s=0;s<3;s++){let tries=0;while(tries<4){const k=order[p%4];p++;tries++;if(q[k].length){day.push(q[k].shift());break}}}out.push(day)}
+ const left=order.reduce((a,k)=>a+q[k].length,0);return{days:out,left:left}}
 function renderPG(){
  const P=document.getElementById('p-pg');if(!P)return;
- const sym=META.length,symOk=META.filter(m=>lvl(m.c)>=1).length;
- const rwN=RWW.length,rwOk=RWW.filter(e=>{const o=S.rw&&S.rw[e[0]];return o&&o.best>=60}).length;
- const st=pgStreak(),mt=(S.mt&&S.mt[10])||null,mtOk=!!(mt&&mt.m<=2);
- const all=symOk>=sym&&rwOk>=rwN&&st>=7&&mtOk;
- let h='<div class="card"><h2>畢業標準</h2><p class="sub" style="margin-bottom:10px">四項都達到，就算完成這個 App 的練習。</p>'
-  +pgBar('1. 注音符號全部學會',symOk,sym,'每個符號默寫過關一次以上，就算學會。')
-  +pgBar('2. 看字寫音全部寫對',rwOk,rwN,'每個字至少有一次拿到 60 分以上（有看提示的不算）。')
-  +pgBar('3. 連續達成每日目標',Math.min(st,7),7,'連續 7 天，每天寫字與看字寫音都到目標數量。')
-  +pgBar('4. 對對碰 10 對',mtOk?1:0,1,'10 對一局配錯不超過 2 次'+(mt?'（目前最佳：錯 '+mt.m+' 次、'+mt.t+' 秒）':'（還沒玩過）'))
-  +(all?'<div class="pgdone">全部達成！可以畢業了。之後每週複習一次，保持熟練。</div>':'')+'</div>';
- const t=pgDay(Date.now());
- h+='<div class="card" style="margin-top:12px"><h2>今天</h2>'+(t.gs?pgBar('寫字',t.s,t.gs):'<div class="sub">寫字：今天不限數量，已寫 '+t.s+' 個</div>')+(t.gr?pgBar('看字寫音',t.w,t.gr):'<div class="sub">看字寫音：不限數量，已寫 '+t.w+' 個</div>')+'<div class="sub">目標數量可以在「家長」分頁調整。</div></div>';
+ const L=csPlan(),tot=L.length,okN=L.filter(x=>x.ok).length;
+ const sc=csSchedule(L,7);const all=okN===tot;
+ const todo=L.filter(x=>!x.ok);
+ const rem=todo.length,perDay=3,daysNeed=Math.ceil(rem/perDay);
+ let g=new Date(Date.now()+Math.max(0,daysNeed-1)*DAY);
+ let h='<div class="card"><h2>畢業</h2>'+pgBar('全部作業完成',okN,tot,all?'':'每天 3 節課，大約 '+daysNeed+' 天上完（預計 '+(g.getMonth()+1)+'/'+g.getDate()+'）。實際進度快慢會自動重排。')+(all?'<div class="pgdone">所有課程都上完了，畢業！之後每週複習一次。</div>':'')+'</div>';
+ h+='<div class="card" style="margin-top:12px"><h2>今天的課表</h2>'+(sc.days[0].length?sc.days[0].map((x,i)=>csRow(x,'第 '+(i+1)+' 節',1)).join(''):'<div class="sub">今天沒有待上的課。</div>')+'</div>';
+ const wd=['日','一','二','三','四','五','六'];
+ h+='<div class="card" style="margin-top:12px"><h2>這週課表</h2><p class="sub" style="margin-bottom:8px">三節課混著上：符＝注音符號、音＝看字寫音、配＝對對碰、日＝每日練習。</p><div class="cst"><div></div>'+sc.days.map((d,i)=>{const t=new Date(Date.now()+i*DAY);return '<b class="cdy'+(i?'':' now')+'">'+(t.getMonth()+1)+'/'+t.getDate()+'<small>'+wd[t.getDay()]+'</small></b>'}).join('');
+ for(let s=0;s<3;s++){h+='<i>'+(s+1)+'</i>'+sc.days.map(d=>{const x=d[s];return x?'<span class="cc k'+x.co+'" title="'+esc(x.t)+'">'+CSS[x.co]+'</span>':'<span class="cc no">－</span>'}).join('')}
+ h+='</div></div>';
+ ['a','b','c','d'].forEach(k=>{const A=L.filter(x=>x.co===k),dn=A.filter(x=>x.ok).length;
+  h+='<details class="card cdt" style="margin-top:12px"'+(dn<A.length&&k!=='d'&&A.findIndex(x=>!x.ok)>=0&&k==='a'?' open':'')+'><summary><span class="cc k'+k+'">'+CSS[k]+'</span><b>'+CSN[k]+'</b><em>'+dn+' / '+A.length+'</em></summary><div class="pbar" style="margin-bottom:6px"><i style="width:'+Math.round(100*dn/A.length)+'%"></i></div>'+A.map(x=>csRow(x,'')).join('')+'</details>'});
  const N=14,days=[];for(let i=N-1;i>=0;i--)days.push(pgDay(Date.now()-i*DAY));
- const hit=days.filter(d=>d.st==='y').length;
- h+='<div class="card" style="margin-top:12px"><h2>近 14 天</h2><p class="sub" style="margin-bottom:8px">達標 '+hit+' 天　連續達標 '+st+' 天</p><div class="pgg">'+days.map(d=>{const dt=new Date(d.k.replace(/-/g,'/'));return '<div class="pgd '+d.st+'"><small>'+(dt.getMonth()+1)+'/'+dt.getDate()+'</small><b>'+(d.st==='y'?'✓':d.st==='p'?'△':'－')+'</b><small>'+d.s+'・'+d.w+'</small></div>'}).join('')+'</div><div class="sub" style="margin-top:8px">✓ 兩項目標都達到　△ 有練但沒達標　－ 沒練習。下面兩個數字是「寫字・看字寫音」的次數。</div></div>';
+ const hit=days.filter(d=>d.st==='y').length,st=pgStreak(),t=pgDay(Date.now());
+ h+='<div class="card" style="margin-top:12px"><h2>近 14 天</h2><p class="sub" style="margin-bottom:8px">達標 '+hit+' 天　連續達標 '+st+' 天　今天：寫字 '+t.s+'・看字寫音 '+t.w+'</p><div class="pgg">'+days.map(d=>{const dt=new Date(d.k.replace(/-/g,'/'));return '<div class="pgd '+d.st+'"><small>'+(dt.getMonth()+1)+'/'+dt.getDate()+'</small><b>'+(d.st==='y'?'✓':d.st==='p'?'△':'－')+'</b><small>'+d.s+'・'+d.w+'</small></div>'}).join('')+'</div><div class="sub" style="margin-top:8px">✓ 兩項目標都達到　△ 有練但沒達標　－ 沒練習。目標數量在「家長」分頁調整。</div></div>';
  P.innerHTML=h}
+function csRow(x,lab,full){const dt=S.csDone&&S.csDone[x.id]?new Date(S.csDone[x.id]):null;
+ return '<div class="csr'+(x.ok?' ok':'')+'"><span class="cc k'+x.co+'">'+CSS[x.co]+'</span><div class="cm"><b>'+(lab?lab+'　':'')+(full&&x.co!=='c'?CSN[x.co]+' ':'')+esc(x.t.replace(/^第 \d+ 課　/,full&&x.co!=='c'?'第'+x.id.slice(1)+'課 ':'$&'))+'</b><div class="sub">'+(x.ok?'已完成'+(dt?'　'+(dt.getMonth()+1)+'/'+dt.getDate():''):esc(x.d)+(x.co==='b'&&x.miss&&x.miss.length?'<br>建議先學會：'+x.miss.slice(0,8).join(''):'')+(x.n>1&&x.co!=='d'?'　'+x.done+' / '+x.n:''))+'</div></div>'+(x.ok?'<span class="ck">✓</span>':'<button class="b sm pri" data-act="csgo" data-id="'+x.id+'">上課</button>')+'</div>'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act="csgo"]');if(!b)return;e.stopPropagation();
+ const x=csPlan().find(y=>y.id===b.dataset.id);if(!x)return;
+ if(x.co==='a'){let l=x.syms.filter(c=>lvl(c)<1);if(!l.length)l=x.syms.slice();S.last.group='全部';Q=l.slice();qi=0;free=false;sess={ok:[],ng:[]};fsOpen=true;setCur(Q[0]);showTab('practice')}
+ else if(x.co==='b'){RW.grp='全部';RW.view='pick';const c=x.chars.find(c=>{const o=S.rw&&S.rw[c];return !(o&&o.best>=60)})||x.chars[0];fsOpen=true;showTab('rw');rwStart(c)}
+ else if(x.co==='c'){MT.n=x.mt;showTab('mt');mtNew();renderMT()}
+ else{fsOpen=true;showTab('practice')}
+},true);
+
 </script>
 <!-- Made by Jim Lu -->
 <script>/*offline*/if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});</script>
