@@ -212,7 +212,7 @@ body.lesson{padding-top:calc(var(--th,44px) + 6px)}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.73 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.74 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>document.addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});document.addEventListener('selectstart',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
@@ -614,6 +614,7 @@ function renderHelp(){
  const c=cfg(),btn=(k,n,u)=>'<button class="b sm'+(c[k]===n?' on':'')+'" data-act="cfg" data-k="'+k+'" data-v="'+n+'">'+n+' '+u+'</button>';
  $('#p-help').innerHTML='<div class="card"><h2>練習本怎麼玩</h2><ul><li>每個字要寫好幾次：每個字寫 5 次：前 2 次有虛線帶著寫，後面不再描，自己寫上去，每寫完一次就蓋一格章。</li><li>最後一次是「完全空白」：只看例字和缺的位置，聽發音，自己把注音符號寫出來。</li><li>每次寫完會依你的筆跡和標準寫法差多少打分數（滿分 100）。5 次寫完，看「不靠虛線那幾次」的平均分數：達到門檻就升一關（最多 3 關），沒達到就同一關再來一輪。每升一關，門檻再加 5 分。</li><li>按「再寫一次」會把這一輪存成一筆記錄並開始新的一輪；點「過去的練習記錄」可以隨時調出來，一次一次比較（紅線是你寫的，虛線是標準寫法）。</li><li>點「聽發音」可以聽到例字怎麼念。</li><li>「看字寫音」：給一個國字，在同一個畫面寫出所有注音符號和聲調。每個符號即時打分數，平均 60／70／80 分蓋章；按「提示」看過答案的那次不蓋章。</li><li>筆順資料來自教育部《國字標準字體筆順學習網》的注音符號筆順（個人家庭學習用，請勿商用）。</li></ul></div>'
  +'<div class="card" style="margin-top:14px"><h2>練習設定</h2><p class="sub">每個字練幾次（從下一個字開始生效）</p><div class="row" style="margin-bottom:12px">'+[5,10,15,20].map(n=>btn('reps',n,'次')).join('')+'</div><p class="sub">每一輪練幾個字</p><div class="row">'+[2,3,5,8].map(n=>btn('per',n,'字')).join('')+'</div></div>'
+ +'<div class="card" style="margin-top:14px"><h2>休息日</h2><p class="sub" style="margin-bottom:8px">選的星期不排課，課表會往後順延。臨時要休息，在首頁按「今天休息」就好。</p><div class="row">'+['日','一','二','三','四','五','六'].map((w,i)=>'<button class="b sm'+(((S.rest||{}).wd||[]).indexOf(i)>=0?' on':'')+'" data-act="restwd" data-v="'+i+'">'+w+'</button>').join('')+'</div></div>'
  +'<div class="card" style="margin-top:14px"><h2>「跳過」按鈕</h2><p class="sub">練習時要不要顯示「跳過」。這個設定只套用在目前的使用者（'+esc((PRF.list.find(x=>x.id===PRF.cur)||{}).name||'')+'），大人測試可以開，小朋友可以關。</p><div class="row"><button class="b sm'+(skipOn()?' on':'')+'" data-act="skipset" data-v="1">顯示</button><button class="b sm'+(skipOn()?'':' on')+'" data-act="skipset" data-v="0">不顯示</button></div></div>'
  +'<div class="card" style="margin-top:14px"><h2>每日目標</h2><p class="sub">練到目標就停下來，明天再來。選「不限」就不會停。</p><p class="sub" style="margin-top:8px">寫字（符號練習本，每個符號練完算一個）</p><div class="row">'+[3,5,10,20,0].map(n=>'<button class="b sm'+(goalOf('sym')===n?' on':'')+'" data-act="goal" data-k="sym" data-v="'+n+'">'+(n||'不限')+'</button>').join('')+'</div><p class="sub" style="margin-top:10px">看字寫音（每寫完一個字算一個）</p><div class="row">'+[3,5,10,20,0].map(n=>'<button class="b sm'+(goalOf('rw')===n?' on':'')+'" data-act="goal" data-k="rw" data-v="'+n+'">'+(n||'不限')+'</button>').join('')+'</div><p class="sub" style="margin-top:10px">今天：寫字 '+dayN('sym')+' ・ 看字寫音 '+dayN('rw')+'</p></div>'
  +'<div class="card" style="margin-top:14px"><h2>關於字庫</h2><p>共 '+META.length+' 個小一常見的基本字，分數字、自然動物、家與學校、動作四類。用手指或電容筆在格內書寫，系統會逐筆檢查筆順與筆畫，小朋友只會看到鼓勵的話。上方可以改成只練單一關卡（虛線、描一描、自己寫）。</p><p class="sub">筆順資料來自開源字庫，少數字的筆順可能和教育部標準稍有差異。「聽詞語」使用裝置的語音，部分裝置可能沒有中文語音。</p></div>'
@@ -829,6 +830,9 @@ else if(a==='strict'){S.rwStrict=S.rwStrict===false;save();renderPractice()}
  else if(a==='more3'){dayRec().x[v]=dayX(v)+3;save();if(v==='sym'){startSession(false);renderPractice()}else renderRW()}
  else if(a==='goal'){S.goal=Object.assign({sym:5,rw:5},S.goal,{[b.dataset.k]:+v});save();renderHelp()}
  else if(a==='rwnext')rwNext();
+ else if(a==='restwd'){const r=S.rest=S.rest||{wd:[],one:[],on:[]};r.wd=r.wd||[];const n=+v,i=r.wd.indexOf(n);if(i>=0)r.wd.splice(i,1);else r.wd.push(n);save();renderHelp()}
+ else if(a==='resttoday'){const r=S.rest=S.rest||{wd:[],one:[],on:[]};r.one=(r.one||[]).filter(x=>x>=dkey()).concat([dkey()]);r.on=(r.on||[]).filter(x=>x!==dkey());save();renderPG()}
+ else if(a==='restoff'){const r=S.rest=S.rest||{wd:[],one:[],on:[]};r.one=(r.one||[]).filter(x=>x!==dkey());r.on=(r.on||[]).filter(x=>x>=dkey()).concat([dkey()]);save();renderPG()}
  else if(a==='swgo'){const L=swList().map(x=>x[0]).slice(0,8);if(!L.length)return;S.ls=null;lessonOff();S.last.group='全部';Q=L.slice();qi=0;free=false;sess={ok:[],ng:[]};fsOpen=true;setCur(Q[0]);showTab('practice')}
  else if(a==='rwskip'){rwNext(true);if(!RW.on&&CHN)csChainCheck(true)}
  else if(a==='skipset'){S.skipBtn=v==='1';save();renderHelp();if(typeof showTab==='function'){}}
@@ -895,7 +899,7 @@ function pgGoal(r,k){const g=(r&&r.g)||Object.assign({sym:5,rw:5},S.goal||{});re
 function pgDay(t){const k=dkey(t),r=(S.dp||{})[k];const gs=pgGoal(r,'sym'),gr=pgGoal(r,'rw'),s=(r&&r.sym)||0,w=(r&&r.rw)||0;
  const need=(gs?1:0)+(gr?1:0);const ok=(gs?(s>=gs?1:0):0)+(gr?(w>=gr?1:0):0);
  let st=!r||(!s&&!w)?'n':(need&&ok===need)?'y':(!need&&(s||w))?'y':'p';return{k,s,w,gs,gr,st}}
-function pgStreak(){let n=0,t=Date.now();if(pgDay(t).st!=='y')t-=DAY;while(pgDay(t).st==='y'){n++;t-=DAY}return n}
+function pgStreak(){let n=0,t=Date.now(),g=0;if(pgDay(t).st!=='y')t-=DAY;while(g++<400){const st=pgDay(t).st;if(st==='y')n++;else if(!(st==='n'&&isRest(t)))break;t-=DAY}return n}
 function pgBar(l,a,b,sub){const p=b?Math.min(100,Math.round(100*a/b)):0;return '<div class="pgr"><div class="pgl"><span>'+l+'</span><b>'+a+' / '+b+(p>=100?'　完成':'')+'</b></div><div class="pbar"><i style="width:'+p+'%"></i></div>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div>'}
 /*cs*/
 function csPlan(){
@@ -916,14 +920,16 @@ const CSDEF={a:3,b:2,c:2};
 function csEst(x){if(x.co==='d')return 0;const T=S.csT||{};const v=csPlanCache.filter(y=>y.co===x.co&&y.ok&&T[y.id]>20).map(y=>T[y.id]);if(v.length>=2){v.sort((a,b)=>a-b);return Math.max(1,Math.round(v[v.length>>1]/60))}return CSDEF[x.co]}
 let csPlanCache=[];
 const CSN={a:'注音符號',b:'看字寫音',c:'對對碰',d:'每日練習'},CSS={a:'符',b:'音',c:'配',d:'日'};
+function isRest(t){const k=dkey(t),r=S.rest||{};if((r.on||[]).indexOf(k)>=0)return false;if((r.one||[]).indexOf(k)>=0)return true;return (r.wd||[]).indexOf(new Date(t).getDay())>=0}
 function csSchedule(L,days){
  const q={a:[],b:[],c:[]};L.filter(x=>!x.ok&&x.co!=='d').forEach(x=>q[x.co].push(x));
- const out=[];let guard=0;
- while(guard++<80){const day=[];['a','b','c'].forEach(k=>{if(q[k].length)day.push(q[k].shift())});
-  if(!day.length)break;out.push(day)}
- const need=out.length;const week=out.slice(0,days);while(week.length<days)week.push([]);
+ const cal=[],all=[];let guard=0;const left=()=>q.a.length+q.b.length+q.c.length;
+ while(left()&&guard<400){const rest=isRest(Date.now()+guard*DAY);guard++;const day=[];
+  if(rest){day.rest=true}else{['a','b','c'].forEach(k=>{if(q[k].length)day.push(q[k].shift())});all.push(day)}
+  cal.push(day);if(guard>=400)break}
+ const need=cal.length;const week=cal.slice(0,days);for(let i=week.length;i<days;i++){const d=[];if(isRest(Date.now()+i*DAY))d.rest=true;week.push(d)}
  const tot=L.some(x=>x.co==='d'&&!x.ok)?Math.max(need,7):need;
- return{days:week,left:L.filter(x=>!x.ok).length,need:tot,all:out}}
+ return{days:week,left:L.filter(x=>!x.ok).length,need:tot,all:all}}
 function renderPG(){
  const P=document.getElementById('p-pg');if(!P)return;
  const L=csPlan(),tot=L.length,okN=L.filter(x=>x.ok).length;
@@ -933,10 +939,10 @@ function renderPG(){
  let g=new Date(Date.now()+Math.max(0,daysNeed-1)*DAY);
  let h='<div class="card"><h2>畢業</h2>'+pgBar('全部作業完成',okN,tot,all?'':'每天最多 3 節課、約 '+dayMin+' 分鐘，大約 '+daysNeed+' 天上完（預計 '+(g.getMonth()+1)+'/'+g.getDate()+'）。實際進度快慢會自動重排。')+(all?'<div class="pgdone">所有課程都上完了，畢業！之後每週複習一次。</div>':'')+'</div>';
  h+=swHomeHtml();
- h+='<div class="card" style="margin-top:12px"><h2>今天的課表'+(sc.days[0].length?'<small style="font-weight:400;color:var(--mute);margin-left:8px">約 '+sc.days[0].reduce((a,x)=>a+csEst(x),0)+' 分鐘</small>':'')+'</h2>'+(sc.days[0].length?'<button class="b pri" data-act="chnstart" style="width:100%;padding:14px;font-size:17px;margin-bottom:8px">開始今天的課（共 '+sc.days[0].length+' 節，一節接一節）</button>'+sc.days[0].map((x,i)=>csRow(x,'第 '+(i+1)+' 節',1)).join(''):'<div class="sub">今天沒有待上的課。</div>')+'</div>';
+ h+='<div class="card" style="margin-top:12px"><h2>今天的課表'+(sc.days[0].length?'<small style="font-weight:400;color:var(--mute);margin-left:8px">約 '+sc.days[0].reduce((a,x)=>a+csEst(x),0)+' 分鐘</small>':'')+'</h2>'+(sc.days[0].rest?'<div style="margin:6px 0 10px">今天是休息日，明天再繼續。</div><button class="b sm" data-act="restoff">今天還是想上課</button>':sc.days[0].length?'<button class="b pri" data-act="chnstart" style="width:100%;padding:14px;font-size:17px;margin-bottom:8px">開始今天的課（共 '+sc.days[0].length+' 節，一節接一節）</button>'+sc.days[0].map((x,i)=>csRow(x,'第 '+(i+1)+' 節',1)).join('')+'<div class="row" style="margin-top:8px"><button class="b sm" data-act="resttoday">今天休息（課往後順延）</button></div>':'<div class="sub">今天沒有待上的課。</div>')+'</div>';
  const wd=['日','一','二','三','四','五','六'];
  h+='<div class="card" style="margin-top:12px"><h2>這週課表</h2><p class="sub" style="margin-bottom:8px">每天不同的課混著上：符＝注音符號、音＝看字寫音、配＝對對碰。每日練習（日）不用另外排，每天有練就會累積。</p><div class="cst"><div></div>'+sc.days.map((d,i)=>{const t=new Date(Date.now()+i*DAY);return '<b class="cdy'+(i?'':' now')+'">'+(t.getMonth()+1)+'/'+t.getDate()+'<small>'+wd[t.getDay()]+'</small></b>'}).join('');
- for(let s=0;s<3;s++){h+='<i>'+(s+1)+'</i>'+sc.days.map(d=>{const x=d[s];return x?'<span class="cc k'+x.co+'" title="'+esc(x.t)+'">'+CSS[x.co]+'</span>':'<span class="cc no">－</span>'}).join('')}
+ for(let s=0;s<3;s++){h+='<i>'+(s+1)+'</i>'+sc.days.map(d=>{const x=d[s];return x?'<span class="cc k'+x.co+'" title="'+esc(x.t)+'">'+CSS[x.co]+'</span>':'<span class="cc no">'+(d.rest&&s===0?'休':'－')+'</span>'}).join('')}
  h+='</div></div>';
  ['a','b','c','d'].forEach(k=>{const A=L.filter(x=>x.co===k),dn=A.filter(x=>x.ok).length;
   h+='<details class="card cdt" style="margin-top:12px"'+(dn<A.length&&k!=='d'&&A.findIndex(x=>!x.ok)>=0&&k==='a'?' open':'')+'><summary><span class="cc k'+k+'">'+CSS[k]+'</span><b>'+CSN[k]+'</b><em>'+dn+' / '+A.length+'</em></summary><div class="pbar" style="margin-bottom:6px"><i style="width:'+Math.round(100*dn/A.length)+'%"></i></div>'+A.map(x=>csRow(x,'')).join('')+'</details>'});
