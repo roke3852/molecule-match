@@ -159,19 +159,33 @@ body{padding-top:calc(54px + env(safe-area-inset-top))!important}
 .cc.ka{border-color:#6a9a8f}.cc.kb{border-color:#c28a5a}.cc.kc{border-color:#7f8fbf}.cc.kd{border-color:#a98ab0}.cc.no{color:var(--mute);border-style:dashed}
 .csr{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.csr .cm{flex:1;min-width:0}.csr .cm b{font-size:15px}.csr .ck{color:var(--accent);font-weight:700;font-size:18px}.csr.ok .cm{opacity:.6}
 .cdt summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;margin-bottom:8px}.cdt summary::-webkit-details-marker{display:none}.cdt summary b{flex:1;font-size:16px}.cdt summary em{font-style:normal;color:var(--mute)}
+@media (max-width:599px){
+#tabs{padding:calc(4px + env(safe-area-inset-top)) 8px 4px;gap:6px}
+#tabs .b{font-size:14px;padding:6px 0;letter-spacing:0}
+#subtabs{position:fixed;top:var(--th,52px);left:0;right:0;z-index:59;padding:4px 8px;flex-wrap:nowrap;gap:4px;background:var(--bg);border-bottom:1px solid var(--line)}
+#subtabs .b{padding:5px 0;font-size:13px;white-space:nowrap;min-width:0;letter-spacing:-.02em}
+body{padding-top:calc(var(--th,52px) + var(--sh,0px) + 4px)!important}
+.fs{padding-top:calc(var(--th,52px) + var(--sh,0px) + 4px)!important;gap:6px!important}
+.fsc .prompt{height:84px!important}
+.fsc .phrase{font-size:34px}
+}
+.tabs.sub{margin-top:8px}.tabs.sub .b{padding:8px 4px;font-size:14px}
 </style>
 </head>
 <body>
 <div class="app">
 <header><div><h1>注音練字本</h1><div class="sub" id="sub"></div></div><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="b sm" data-act="zm" data-d="-1">畫面－</button><button class="b sm" data-act="zm" data-d="1">畫面＋</button><button class="b sm" data-act="theme" id="themeBtn">自動</button></div></header>
 <nav class="tabs" id="tabs">
+<button class="b" data-act="tab" data-v="pg">首頁</button>
+<button class="b" data-act="tab" data-v="grp">練習</button>
+<button class="b" data-act="tab" data-v="rec">記錄</button>
+<button class="b" data-act="tab" data-v="help">設定</button>
+</nav>
+<nav class="tabs sub hidden" id="subtabs">
 <button class="b" data-act="tab" data-v="practice">寫字</button>
 <button class="b" data-act="tab" data-v="rw">看字寫音</button>
 <button class="b" data-act="tab" data-v="mt">對對碰</button>
 <button class="b" data-act="tab" data-v="lib">字庫</button>
-<button class="b" data-act="tab" data-v="pg">課程</button>
-<button class="b" data-act="tab" data-v="rec">記錄</button>
-<button class="b" data-act="tab" data-v="help">家長</button>
 </nav>
 <main>
 <section id="p-practice"><div class="card">載入筆順資料中</div></section>
@@ -182,7 +196,7 @@ body{padding-top:calc(54px + env(safe-area-inset-top))!important}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.51 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.52 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>document.addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});document.addEventListener('selectstart',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
@@ -194,7 +208,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const rnd=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
 let CH=null;
-function defaults(){return{v:2,ts:0,rec:{},box:{},due:{},stat:{},days:{},stage:{},sc:{},last:{tab:'practice',c:'',mode:'drill',group:'聲符'},theme:'auto'}}
+function defaults(){return{v:2,ts:0,rec:{},box:{},due:{},stat:{},days:{},stage:{},sc:{},last:{tab:'pg',c:'',mode:'drill',group:'聲符'},theme:'auto'}}
 let S=defaults();
 function cfg(){return Object.assign({reps:5,per:3,thr:70},S.cfg||{})}
 function mergeS(o){const d=defaults();const r=Object.assign(d,o||{});r.last=Object.assign(d.last,(o&&o.last)||{});if(!o||!o.v||o.v<2){r.last.mode='auto';r.v=2}return r}
@@ -260,8 +274,13 @@ function applyTheme(){applyZoom();const r=document.documentElement;if(S.theme===
  $('#themeBtn').textContent=({auto:'自動',light:'淺色',dark:'夜間'})[S.theme]}
 function cssv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
 /* ---------- tabs ---------- */
-function showTab(t){clearTimeout(autoT);S.last.tab=t;save();
- document.querySelectorAll('#tabs .b').forEach(b=>b.classList.toggle('on',b.dataset.v===t));
+const TGRP=['practice','rw','mt','lib'];
+function setTH(){const a=$('#tabs'),s=$('#subtabs');const r=document.documentElement.style;r.setProperty('--th',a.offsetHeight+'px');r.setProperty('--sh',s.classList.contains('hidden')?'0px':s.offsetHeight+'px')}
+window.addEventListener('resize',setTH);
+function showTab(t){if(t==='grp')t=TGRP.includes(S.last.pr)?S.last.pr:'practice';clearTimeout(autoT);S.last.tab=t;const ing=TGRP.includes(t);if(ing)S.last.pr=t;save();
+ document.querySelectorAll('#tabs .b').forEach(b=>b.classList.toggle('on',b.dataset.v===t||(b.dataset.v==='grp'&&ing)));
+ document.querySelectorAll('#subtabs .b').forEach(b=>b.classList.toggle('on',b.dataset.v===t));
+ $('#subtabs').classList.toggle('hidden',!ing);document.body.classList.toggle('hassub',ing);setTH();
  ['practice','rw','mt','lib','pg','rec','help'].forEach(k=>$('#p-'+k).classList.toggle('hidden',k!==t));
  if(t!=='rw')clearTimeout(RW.t);if(t==='practice')renderPractice();if(t==='rw')renderRW();if(t==='lib')renderLib();if(t==='mt')renderMT();if(t==='pg')renderPG();if(t==='rec')renderRec();if(t==='help')renderHelp();syncFS()}
 function renderAll(){applyTheme();updateSub();showTab(S.last.tab)}
@@ -541,7 +560,7 @@ function renderRec(){
 function renderHelp(){
  const c=cfg(),btn=(k,n,u)=>'<button class="b sm'+(c[k]===n?' on':'')+'" data-act="cfg" data-k="'+k+'" data-v="'+n+'">'+n+' '+u+'</button>';
  $('#p-help').innerHTML='<div class="card"><h2>練習本怎麼玩</h2><ul><li>每個字要寫好幾次：每個字寫 5 次：前 2 次有虛線帶著寫，後面不再描，自己寫上去，每寫完一次就蓋一格章。</li><li>最後一次是「完全空白」：只看例字和缺的位置，聽發音，自己把注音符號寫出來。</li><li>每次寫完會依你的筆跡和標準寫法差多少打分數（滿分 100）。5 次寫完，看「不靠虛線那幾次」的平均分數：達到門檻就升一關（最多 3 關），沒達到就同一關再來一輪。每升一關，門檻再加 5 分。</li><li>按「再寫一次」會把這一輪存成一筆記錄並開始新的一輪；點「過去的練習記錄」可以隨時調出來，一次一次比較（紅線是你寫的，虛線是標準寫法）。</li><li>點「聽發音」可以聽到例字怎麼念。</li><li>「看字寫音」：給一個國字，在同一個畫面寫出所有注音符號和聲調。每個符號即時打分數，平均 60／70／80 分蓋章；按「提示」看過答案的那次不蓋章。</li><li>筆順資料來自教育部《國字標準字體筆順學習網》的注音符號筆順（個人家庭學習用，請勿商用）。</li></ul></div>'
- +'<div class="card" style="margin-top:14px"><h2>給家長：練習設定</h2><p class="sub">每個字練幾次（從下一個字開始生效）</p><div class="row" style="margin-bottom:12px">'+[5,10,15,20].map(n=>btn('reps',n,'次')).join('')+'</div><p class="sub">每一輪練幾個字</p><div class="row">'+[2,3,5,8].map(n=>btn('per',n,'字')).join('')+'</div></div>'
+ +'<div class="card" style="margin-top:14px"><h2>練習設定</h2><p class="sub">每個字練幾次（從下一個字開始生效）</p><div class="row" style="margin-bottom:12px">'+[5,10,15,20].map(n=>btn('reps',n,'次')).join('')+'</div><p class="sub">每一輪練幾個字</p><div class="row">'+[2,3,5,8].map(n=>btn('per',n,'字')).join('')+'</div></div>'
  +'<div class="card" style="margin-top:14px"><h2>每日目標</h2><p class="sub">練到目標就停下來，明天再來。選「不限」就不會停。</p><p class="sub" style="margin-top:8px">寫字（符號練習本，每個符號練完算一個）</p><div class="row">'+[3,5,10,20,0].map(n=>'<button class="b sm'+(goalOf('sym')===n?' on':'')+'" data-act="goal" data-k="sym" data-v="'+n+'">'+(n||'不限')+'</button>').join('')+'</div><p class="sub" style="margin-top:10px">看字寫音（每寫完一個字算一個）</p><div class="row">'+[3,5,10,20,0].map(n=>'<button class="b sm'+(goalOf('rw')===n?' on':'')+'" data-act="goal" data-k="rw" data-v="'+n+'">'+(n||'不限')+'</button>').join('')+'</div><p class="sub" style="margin-top:10px">今天：寫字 '+dayN('sym')+' ・ 看字寫音 '+dayN('rw')+'</p></div>'
  +'<div class="card" style="margin-top:14px"><h2>關於字庫</h2><p>共 '+META.length+' 個小一常見的基本字，分數字、自然動物、家與學校、動作四類。用手指或電容筆在格內書寫，系統會逐筆檢查筆順與筆畫，小朋友只會看到鼓勵的話。上方可以改成只練單一關卡（虛線、描一描、自己寫）。</p><p class="sub">筆順資料來自開源字庫，少數字的筆順可能和教育部標準稍有差異。「聽詞語」使用裝置的語音，部分裝置可能沒有中文語音。</p></div>'
  +'<div class="card" style="margin-top:14px"><h2>資料</h2><p class="sub" id="cl2">進度先存在這台裝置。連上 Google 後會自動同步到 Google 雲端硬碟，換手機或平板登入同一帳號即可接續。</p><div class="row" style="margin-bottom:8px"><button class="b sm pri" data-act="gsync" id="gBtn">連上 Google 雲端存檔</button></div><div class="row" id="rst"><button class="b sm" data-act="reset">清除全部進度</button></div></div>'}
@@ -557,7 +576,7 @@ function dayX(k){const r=S.dp&&S.dp[dkey()];return (r&&r.x&&r.x[k])||0}
 function dayAdd(k){const r=dayRec();r[k]=(r[k]||0)+1;save()}
 function capHit(k){const g=goalOf(k);return !!g&&dayN(k)>=g+dayX(k)}
 function goalTxt(k){const g=goalOf(k);return g?g+dayX(k):'不限'}
-function doneCardHtml(k){const n=dayN(k);return '<div class="card" style="margin-top:14px;text-align:center"><h2>今天的'+(k==='sym'?'寫字':'看字寫音')+'完成了</h2><p>今天寫了 '+n+(k==='sym'?' 個符號':' 個字')+'，達到今天的目標。休息一下，明天再來！</p><div class="row" style="justify-content:center;margin-top:12px"><button class="b" data-act="more3" data-v="'+k+'">再加練 3 個</button></div><p class="sub" style="margin-top:10px">每日目標可以在「家長」分頁調整。</p></div>'}
+function doneCardHtml(k){const n=dayN(k);return '<div class="card" style="margin-top:14px;text-align:center"><h2>今天的'+(k==='sym'?'寫字':'看字寫音')+'完成了</h2><p>今天寫了 '+n+(k==='sym'?' 個符號':' 個字')+'，達到今天的目標。休息一下，明天再來！</p><div class="row" style="justify-content:center;margin-top:12px"><button class="b" data-act="more3" data-v="'+k+'">再加練 3 個</button></div><p class="sub" style="margin-top:10px">每日目標可以在「設定」分頁調整。</p></div>'}
 function rwSt(c){return (S.rw&&S.rw[c])||null}
 function rwItems(){return RWW.filter(x=>RW.grp==='全部'||x[1].length===+RW.grp)}
 function renderRW(){
@@ -703,7 +722,7 @@ function rwSay(){try{if(!window.speechSynthesis)return;speechSynthesis.cancel();
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v;
- if(a==='tab'){if(v==='practice')fsOpen=true;if(free){free=false;startSession(false)}showTab(v)}
+ if(a==='tab'){if(v==='practice'||v==='grp')fsOpen=true;if(free){free=false;startSession(false)}showTab(v)}
  else if(a==='posture'){showPosture()}
  else if(a==='pclose'){const p=document.getElementById('posture');if(p)p.remove();try{speechSynthesis.cancel()}catch(e){}}
  else if(a==='pspeak'){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('寫字前先坐好。'+PTIPS.join('。')+'。');u.lang='zh-TW';u.rate=.8;speechSynthesis.speak(u)}catch(e){}}
@@ -841,7 +860,7 @@ function renderPG(){
   h+='<details class="card cdt" style="margin-top:12px"'+(dn<A.length&&k!=='d'&&A.findIndex(x=>!x.ok)>=0&&k==='a'?' open':'')+'><summary><span class="cc k'+k+'">'+CSS[k]+'</span><b>'+CSN[k]+'</b><em>'+dn+' / '+A.length+'</em></summary><div class="pbar" style="margin-bottom:6px"><i style="width:'+Math.round(100*dn/A.length)+'%"></i></div>'+A.map(x=>csRow(x,'')).join('')+'</details>'});
  const N=14,days=[];for(let i=N-1;i>=0;i--)days.push(pgDay(Date.now()-i*DAY));
  const hit=days.filter(d=>d.st==='y').length,st=pgStreak(),t=pgDay(Date.now());
- h+='<div class="card" style="margin-top:12px"><h2>近 14 天</h2><p class="sub" style="margin-bottom:8px">達標 '+hit+' 天　連續達標 '+st+' 天　今天：寫字 '+t.s+'・看字寫音 '+t.w+'</p><div class="pgg">'+days.map(d=>{const dt=new Date(d.k.replace(/-/g,'/'));return '<div class="pgd '+d.st+'"><small>'+(dt.getMonth()+1)+'/'+dt.getDate()+'</small><b>'+(d.st==='y'?'✓':d.st==='p'?'△':'－')+'</b><small>'+d.s+'・'+d.w+'</small></div>'}).join('')+'</div><div class="sub" style="margin-top:8px">✓ 兩項目標都達到　△ 有練但沒達標　－ 沒練習。目標數量在「家長」分頁調整。</div></div>';
+ h+='<div class="card" style="margin-top:12px"><h2>近 14 天</h2><p class="sub" style="margin-bottom:8px">達標 '+hit+' 天　連續達標 '+st+' 天　今天：寫字 '+t.s+'・看字寫音 '+t.w+'</p><div class="pgg">'+days.map(d=>{const dt=new Date(d.k.replace(/-/g,'/'));return '<div class="pgd '+d.st+'"><small>'+(dt.getMonth()+1)+'/'+dt.getDate()+'</small><b>'+(d.st==='y'?'✓':d.st==='p'?'△':'－')+'</b><small>'+d.s+'・'+d.w+'</small></div>'}).join('')+'</div><div class="sub" style="margin-top:8px">✓ 兩項目標都達到　△ 有練但沒達標　－ 沒練習。目標數量在「設定」分頁調整。</div></div>';
  P.innerHTML=h}
 function csRow(x,lab,full){const dt=S.csDone&&S.csDone[x.id]?new Date(S.csDone[x.id]):null;
  return '<div class="csr'+(x.ok?' ok':'')+'"><span class="cc k'+x.co+'">'+CSS[x.co]+'</span><div class="cm"><b>'+(lab?lab+'　':'')+(full&&x.co!=='c'?CSN[x.co]+' ':'')+esc(x.t.replace(/^第 \d+ 課　/,full&&x.co!=='c'?'第'+x.id.slice(1)+'課 ':'$&'))+'</b><div class="sub">'+(x.ok?'已完成'+(dt?'　'+(dt.getMonth()+1)+'/'+dt.getDate():''):esc(x.d)+(x.co==='b'&&x.miss&&x.miss.length?'<br>建議先學會：'+x.miss.slice(0,8).join(''):'')+(x.n>1&&x.co!=='d'?'　'+x.done+' / '+x.n:''))+'</div></div>'+(x.ok?'<span class="ck">✓</span>':'<button class="b sm pri" data-act="csgo" data-id="'+x.id+'">上課</button>')+'</div>'}
