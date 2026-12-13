@@ -211,7 +211,7 @@ body.lesson{padding-top:calc(var(--th,44px) + 6px)}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.68 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.69 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>document.addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});document.addEventListener('selectstart',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
@@ -846,7 +846,7 @@ function mtZy(e){const t=e[2];return (t==='˙'?'˙':'')+e[1]+(t&&t!=='˙'?t:'')}
 function mtShuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function mtNew(){
  let n=MT.n;const pool=mtShuffle(RWW);let pick;
- if(MT.ls){n=MT.n=8;if(MT.ls.rounds.length&&MT.pk&&MT.pk.length===8){const r=1+Math.floor(Math.random()*2),keep=mtShuffle(MT.pk).slice(0,8-r),ks=MT.pk.map(e=>e[0]);pick=keep.concat(pool.filter(e=>ks.indexOf(e[0])<0).slice(0,r))}else pick=pool.slice(0,8)}
+ if(MT.ls){n=MT.n=6;if(MT.ls.rounds.length&&MT.pk&&MT.pk.length===6){const r=1+Math.floor(Math.random()*2),keep=mtShuffle(MT.pk).slice(0,6-r),ks=MT.pk.map(e=>e[0]);pick=keep.concat(pool.filter(e=>ks.indexOf(e[0])<0).slice(0,r))}else pick=pool.slice(0,6)}
  else pick=pool.slice(0,n);
  MT.pk=pick;
  MT.cards=mtShuffle([].concat(pick.map((e,i)=>({k:i,t:'c',s:e[0],on:true})),pick.map((e,i)=>({k:i,t:'z',s:mtZy(e),on:true}))));
@@ -857,7 +857,7 @@ function renderMT(){
  const P=document.getElementById('p-mt');if(!P)return;
  if(!MT.cards.length){mtNew();return}
  const W=P.clientWidth||340,cols=W>=620?5:W>=420?4:3;
- let h=MT.ls?'<div class="card"><div class="sub" style="margin-bottom:6px">點一個國字，再點它的注音，配成一對就會消失。</div><b>第 '+Math.min(3,MT.ls.rounds.length+(MT.done?0:1))+' / 3 關</b>　<span class="sub">8 對</span><div class="sub" id="mtinfo" style="margin-top:4px"></div></div>'
+ let h=MT.ls?'<div class="card"><div class="sub" style="margin-bottom:6px">點一個國字，再點它的注音，配成一對就會消失。</div><b>第 '+Math.min(3,MT.ls.rounds.length+(MT.done?0:1))+' / 3 關</b>　<span class="sub">6 對</span><div class="sub" id="mtinfo" style="margin-top:4px"></div></div>'
   :'<div class="card"><div class="sub" style="margin-bottom:8px">點一個國字，再點它的注音，配成一對就會消失。</div><div class="row" style="margin-bottom:6px">'
   +[6,8,10].map(n=>'<button class="b sm'+(n===MT.n?' on':'')+'" data-act="mtn" data-v="'+n+'">'+n+' 對</button>').join('')
   +'<button class="b sm" data-act="mtnew">重新洗牌</button></div><div class="sub" id="mtinfo"></div></div>';
@@ -877,7 +877,7 @@ function mtPick(i){
  const a=MT.cards[MT.sel];
  if(a.t!==c.t&&a.k===c.k){a.on=false;c.on=false;MT.sel=-1;MT.left--;
   if(c.t==='c')mtSay(c.s);else if(a.t==='c')mtSay(a.s);
-  if(MT.left===0&&MT.ls){MT.done=true;MT.sec=mtTime();clearInterval(MT.tm);const L=MT.ls;L.rounds.push({m:MT.miss,t:MT.sec});logAct('c',MT.miss<=3,'8 對，第 '+L.rounds.length+' 關，錯 '+MT.miss+' 次，'+MT.sec+' 秒',MT.sec);
+  if(MT.left===0&&MT.ls){MT.done=true;MT.sec=mtTime();clearInterval(MT.tm);const L=MT.ls;L.rounds.push({m:MT.miss,t:MT.sec});logAct('c',MT.miss<=3,'6 對，第 '+L.rounds.length+' 關，錯 '+MT.miss+' 次，'+MT.sec+' 秒',MT.sec);
    if(L.rounds.length>=3){const tm=L.rounds.reduce((a,r)=>a+r.m,0);S.mtL=S.mtL||{};S.mtL[L.id]={ok:tm<=L.th,m:tm,ts:Date.now()};save()}else save()}
   else if(MT.left===0){MT.done=true;MT.sec=mtTime();clearInterval(MT.tm);const m=(S.mt=S.mt||{}),b=m[MT.n];MT.newBest=!b||MT.miss<b.m||(MT.miss===b.m&&MT.sec<b.t);if(MT.newBest)m[MT.n]={t:MT.sec,m:MT.miss};m.plays=(m.plays||0)+1;logAct('c',MT.miss<=3,MT.n+' 對，錯 '+MT.miss+' 次，'+MT.sec+' 秒',MT.sec);save()}
   renderMT()}
@@ -905,7 +905,7 @@ function csPlan(){
  const rc=[];for(let i=0;i<RWW.length;i+=5)rc.push(RWW.slice(i,i+5));
  rc.forEach((g,i)=>{const need=[...new Set(g.join('').split(',').length?g.flatMap(e=>e[1].split('')):[])];const miss=need.filter(c=>lvl(c)<1);
   L.push({id:'b'+(i+1),co:'b',t:'第 '+(i+1)+' 課　'+g.map(e=>e[0]).join(''),d:'看字寫出注音，每個字拿到 60 分以上',n:g.length,done:g.filter(e=>{const o=S.rw&&S.rw[e[0]];return o&&o.best>=60}).length,chars:g.map(e=>e[0]),miss:miss})});
- [[6,8],[8,8],[10,6]].forEach((x,i)=>{const r=(S.mt&&S.mt[x[0]])||null,q=(S.mtL&&S.mtL['c'+x[0]])||null;L.push({id:'c'+x[0],co:'c',t:'第 '+(i+1)+' 課',d:'8 對 × 3 關，三關共配錯 '+x[1]+' 次以內'+(q?'（上次：錯 '+q.m+' 次）':''),n:1,done:(q&&q.ok)||(r&&r.m<=3)?1:0,th:x[1],mt:8})});
+ [[6,6],[8,6],[10,4]].forEach((x,i)=>{const r=(S.mt&&S.mt[x[0]])||null,q=(S.mtL&&S.mtL['c'+x[0]])||null;L.push({id:'c'+x[0],co:'c',t:'第 '+(i+1)+' 課',d:'6 對 × 3 關，三關共配錯 '+x[1]+' 次以內'+(q?'（上次：錯 '+q.m+' 次）':''),n:1,done:(q&&q.ok)||(r&&r.m<=3)?1:0,th:x[1],mt:6})});
  const st=pgStreak();[3,7].forEach(n=>L.push({id:'d'+n,co:'d',t:'連續 '+n+' 天達標',d:'每天寫字與看字寫音都到目標（目前連續 '+st+' 天）',n:n,done:Math.min(n,st)>=n?n:Math.min(n,st),flag:st>=n?1:0}));
  S.csDone=S.csDone||{};let ch2=false;csPlanCache=L;
  L.forEach(x=>{const ok=x.co==='d'?x.flag===1:x.done>=x.n;if(ok&&!S.csDone[x.id]){S.csDone[x.id]=Date.now();ch2=true}x.ok=!!S.csDone[x.id];if(x.ok)x.done=x.n});
@@ -950,7 +950,7 @@ function lessonOff(){if(typeof MT!=='undefined')MT.ls=null;document.body.classLi
 function csGo(id){const x=csPlan().find(y=>y.id===id);if(!x)return;S.ls={id:x.id,co:x.co,t0:Date.now(),title:CSN[x.co]+' '+x.t};save();lsBar(x);
  if(x.co==='a'){let l=x.syms.filter(c=>lvl(c)<1);if(!l.length)l=x.syms.slice();S.last.group='全部';Q=l.slice();qi=0;free=false;sess={ok:[],ng:[]};fsOpen=true;setCur(Q[0]);showTab('practice')}
  else if(x.co==='b'){RW.grp='全部';RW.view='pick';const c=x.chars.find(c=>{const o=S.rw&&S.rw[c];return !(o&&o.best>=60)})||x.chars[0];fsOpen=true;showTab('rw');rwStart(c)}
- else if(x.co==='c'){MT.n=8;MT.pk=null;MT.ls={id:x.id,th:x.th,rounds:[]};showTab('mt');mtNew();renderMT()}
+ else if(x.co==='c'){MT.n=6;MT.pk=null;MT.ls={id:x.id,th:x.th,rounds:[]};showTab('mt');mtNew();renderMT()}
  else{fsOpen=true;showTab('practice')}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act="csgo"]');if(!b)return;e.stopPropagation();CHN=null;csGo(b.dataset.id)},true);
