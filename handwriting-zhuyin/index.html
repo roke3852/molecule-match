@@ -212,7 +212,7 @@ body.lesson{padding-top:calc(var(--th,44px) + 6px)}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.72 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.73 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>document.addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});document.addEventListener('selectstart',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
@@ -847,7 +847,7 @@ function mtZy(e){const t=e[2];return (t==='˙'?'˙':'')+e[1]+(t&&t!=='˙'?t:'')}
 function mtShuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function mtNew(){
  let n=MT.n;const pool=mtShuffle(RWW);let pick;
- if(MT.ls){n=MT.n=6;if(MT.ls.rounds.length&&MT.pk&&MT.pk.length===6){const r=1+Math.floor(Math.random()*2),keep=mtShuffle(MT.pk).slice(0,6-r),ks=MT.pk.map(e=>e[0]);pick=keep.concat(pool.filter(e=>ks.indexOf(e[0])<0).slice(0,r))}else pick=pool.slice(0,6)}
+ if(MT.ls){n=MT.n=6;if(MT.ls.rounds.length&&MT.pk&&MT.pk.length===6){const r=1+Math.floor(Math.random()*2),keep=mtShuffle(MT.pk).slice(0,6-r),ks=MT.pk.map(e=>e[0]);const up=MT.ls.upto.map(c=>RWW.find(e=>e[0]===c)).filter(e=>e&&ks.indexOf(e[0])<0),rest=mtShuffle(up).concat(pool.filter(e=>ks.indexOf(e[0])<0&&up.indexOf(e)<0));pick=keep.concat(rest.slice(0,r))}else{const ls=MT.ls,E=c=>RWW.find(e=>e[0]===c),mine=ls.chars.map(E).filter(Boolean),old=mtShuffle(ls.upto.filter(c=>ls.chars.indexOf(c)<0).map(E).filter(Boolean)),have=mine.concat(old).slice(0,6);const hs=have.map(e=>e[0]);pick=have.concat(pool.filter(e=>hs.indexOf(e[0])<0)).slice(0,6)}}
  else pick=pool.slice(0,n);
  MT.pk=pick;
  MT.cards=mtShuffle([].concat(pick.map((e,i)=>({k:i,t:'c',s:e[0],on:true})),pick.map((e,i)=>({k:i,t:'z',s:mtZy(e),on:true}))));
@@ -906,13 +906,13 @@ function csPlan(){
  const rc=[];for(let i=0;i<RWW.length;i+=5)rc.push(RWW.slice(i,i+5));
  rc.forEach((g,i)=>{const need=[...new Set(g.join('').split(',').length?g.flatMap(e=>e[1].split('')):[])];const miss=need.filter(c=>lvl(c)<1);
   L.push({id:'b'+(i+1),co:'b',t:'第 '+(i+1)+' 課　'+g.map(e=>e[0]).join(''),d:'看字寫出注音，每個字拿到 60 分以上',n:g.length,done:g.filter(e=>{const o=S.rw&&S.rw[e[0]];return o&&o.best>=60}).length,chars:g.map(e=>e[0]),miss:miss})});
- [[6,6],[8,6],[10,4]].forEach((x,i)=>{const r=(S.mt&&S.mt[x[0]])||null,q=(S.mtL&&S.mtL['c'+x[0]])||null;L.push({id:'c'+x[0],co:'c',t:'第 '+(i+1)+' 課',d:'6 對 × 3 關，三關共配錯 '+x[1]+' 次以內'+(q?'（上次：錯 '+q.m+' 次）':''),n:1,done:(q&&q.ok)||(r&&r.m<=3)?1:0,th:x[1],mt:6})});
+ rc.forEach((g,i)=>{const q=(S.mtL&&S.mtL['m'+(i+1)])||null,cs=g.map(e=>e[0]),up=[].concat(...rc.slice(0,i+1).map(z=>z.map(e=>e[0])));L.push({id:'m'+(i+1),co:'c',t:'配合看字寫音第 '+(i+1)+' 課',d:'6 對 × 3 關，用學過的字配對，三關共配錯 6 次以內'+(q?'（上次：錯 '+q.m+' 次）':''),n:1,done:q&&q.ok?1:0,th:6,mt:6,chars:cs,upto:up})});
  const st=pgStreak();[3,7].forEach(n=>L.push({id:'d'+n,co:'d',t:'連續 '+n+' 天達標',d:'每天寫字與看字寫音都到目標（目前連續 '+st+' 天）',n:n,done:Math.min(n,st)>=n?n:Math.min(n,st),flag:st>=n?1:0}));
  S.csDone=S.csDone||{};let ch2=false;csPlanCache=L;
  L.forEach(x=>{const ok=x.co==='d'?x.flag===1:x.done>=x.n;if(ok&&!S.csDone[x.id]){S.csDone[x.id]=Date.now();ch2=true}x.ok=!!S.csDone[x.id];if(x.ok)x.done=x.n});
  if(ch2)save();
  return L}
-const CSDEF={a:3,b:2,c:1};
+const CSDEF={a:3,b:2,c:2};
 function csEst(x){if(x.co==='d')return 0;const T=S.csT||{};const v=csPlanCache.filter(y=>y.co===x.co&&y.ok&&T[y.id]>20).map(y=>T[y.id]);if(v.length>=2){v.sort((a,b)=>a-b);return Math.max(1,Math.round(v[v.length>>1]/60))}return CSDEF[x.co]}
 let csPlanCache=[];
 const CSN={a:'注音符號',b:'看字寫音',c:'對對碰',d:'每日練習'},CSS={a:'符',b:'音',c:'配',d:'日'};
@@ -951,7 +951,7 @@ function lessonOff(){if(typeof MT!=='undefined')MT.ls=null;document.body.classLi
 function csGo(id){const x=csPlan().find(y=>y.id===id);if(!x)return;S.ls={id:x.id,co:x.co,t0:Date.now(),title:CSN[x.co]+' '+x.t};save();lsBar(x);
  if(x.co==='a'){let l=x.syms.filter(c=>lvl(c)<1);if(!l.length)l=x.syms.slice();S.last.group='全部';Q=l.slice();qi=0;free=false;sess={ok:[],ng:[]};fsOpen=true;setCur(Q[0]);showTab('practice')}
  else if(x.co==='b'){RW.grp='全部';RW.view='pick';const c=x.chars.find(c=>{const o=S.rw&&S.rw[c];return !(o&&o.best>=60)})||x.chars[0];fsOpen=true;showTab('rw');rwStart(c)}
- else if(x.co==='c'){MT.n=6;MT.pk=null;MT.ls={id:x.id,th:x.th,rounds:[]};showTab('mt');mtNew();renderMT()}
+ else if(x.co==='c'){MT.n=6;MT.pk=null;MT.ls={id:x.id,th:x.th,rounds:[],chars:x.chars||[],upto:x.upto||[]};showTab('mt');mtNew();renderMT()}
  else{fsOpen=true;showTab('practice')}
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act="csgo"]');if(!b)return;e.stopPropagation();CHN=null;csGo(b.dataset.id)},true);
