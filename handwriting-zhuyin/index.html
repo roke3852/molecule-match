@@ -170,6 +170,8 @@ body{padding-top:calc(var(--th,52px) + var(--sh,0px) + 4px)!important}
 .fsc .phrase{font-size:34px}
 }
 .tabs.sub{margin-top:8px}.tabs.sub .b{padding:8px 4px;font-size:14px}
+.lgd{border-top:1px solid var(--line);padding:6px 0}.lgd summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none;padding:6px 0}.lgd summary::-webkit-details-marker{display:none}.lgd summary span{color:var(--mute);font-size:14px}
+.lgr{display:flex;gap:10px;padding:8px 0 8px 4px;align-items:flex-start}.lgr .cm{flex:1;min-width:0}.lgi{word-break:break-all}
 </style>
 </head>
 <body>
@@ -196,7 +198,7 @@ body{padding-top:calc(var(--th,52px) + var(--sh,0px) + 4px)!important}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.53 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.54 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>document.addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});document.addEventListener('selectstart',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
@@ -259,7 +261,7 @@ function initDrive(){let was=false;try{was=localStorage.getItem('hwz-g')==='1'}c
 function dkey(t){const d=new Date(t||Date.now());return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function lvl(c){return S.box[c]||0}
 function record(c,ok){
- const t=Date.now(),st=S.stat[c]||(S.stat[c]={n:0,w:0});st.n++;if(!ok)st.w++;st.t=t;
+ const t=Date.now(),st=S.stat[c]||(S.stat[c]={n:0,w:0});st.n++;if(!ok)st.w++;st.t=t;logAct('a',ok,c+(ok?'':' ✗'));
  const k=dkey(),dd=S.days[k]||(S.days[k]={n:0,ok:0});dd.n++;if(ok)dd.ok++;
  const keys=Object.keys(S.days).sort();while(keys.length>120)delete S.days[keys.shift()];
  if(ok){const nb=Math.min(5,lvl(c)+1);S.box[c]=nb;S.due[c]=t+IV[nb]*DAY}else{S.box[c]=1;S.due[c]=t}
@@ -544,7 +546,7 @@ function renderRec(){
  const P=$('#p-rec');const learned=META.filter(m=>(S.stat[m.c]||{}).n>0).length,mast=META.filter(m=>lvl(m.c)>=1).length;
  const td=S.days[dkey()]||{n:0,ok:0};
  const gOk=gOn&&gTok&&Date.now()<gTokExp;let h='<div class="card" style="margin-bottom:12px"><div class="sub" id="cl3" style="margin-bottom:8px">'+(gOk?'已連上 Google 雲端，紀錄會自動同步。':gOn?'Google 連線過期了，點一下重新連線。':'紀錄目前只存在這台裝置，BOOX 和手機不會互通。')+'</div><button class="b sm pri" data-act="gsync">'+(gOk?'立即同步到 Google':gOn?'重新連線 Google':'連上 Google 雲端存檔')+'</button></div><div class="stats"><div class="stat"><b>'+learned+'</b><span>練過的字</span></div><div class="stat"><b>'+mast+'</b><span>學會的字</span></div><div class="stat"><b>'+td.n+'</b><span>今天自己寫的次數</span></div><div class="stat"><b>'+streak()+'</b><span>連續練習天數</span></div></div>';
- const N=[7,14,30].includes(S.recN)?S.recN:7;const days=[];for(let i=N-1;i>=0;i--){const t=Date.now()-i*DAY,d=S.days[dkey(t)]||{n:0,ok:0};const dt=new Date(t);days.push({l:(dt.getMonth()+1)+'/'+dt.getDate(),n:d.n,ok:d.ok})}
+ const N=[7,14,30].includes(S.recN)?S.recN:7;const days=[];for(let i=N-1;i>=0;i--){const t=Date.now()-i*DAY,d=S.days[dkey(t)]||{n:0,ok:0};const dt=new Date(t);days.push({l:(dt.getMonth()+1)+'/'+dt.getDate(),n:d.n,ok:d.ok,k:dkey(t)})}
  const mx=Math.max(5,...days.map(d=>d.n));
  let svg='<svg viewBox="0 0 320 160" width="100%" role="img" aria-label="近'+N+'天自己寫次數">';
  [0,.5,1].forEach(f=>{const y=120-f*90;svg+='<line x1="24" x2="316" y1="'+y+'" y2="'+y+'" stroke="var(--line)" stroke-width="1"/><text x="20" y="'+(y+4)+'" text-anchor="end" font-size="10" fill="var(--mute)">'+Math.round(mx*f)+'</text>'});
@@ -552,9 +554,10 @@ function renderRec(){
  days.forEach((d,i)=>{const x=30+i*st+(st-w)/2,hh=d.n/mx*90,hok=d.ok/mx*90;
   svg+='<rect x="'+x+'" y="'+(120-hh)+'" width="'+w+'" height="'+hh+'" fill="var(--bad)" opacity=".55"/><rect x="'+x+'" y="'+(120-hok)+'" width="'+w+'" height="'+hok+'" fill="var(--accent)"/>';
   if(d.n&&N<=14)svg+='<text x="'+(x+w/2)+'" y="'+(120-hh-4)+'" text-anchor="middle" font-size="'+(N<=7?10:8)+'" fill="var(--ink)">'+d.n+'</text>';
+  svg+='<rect data-act="logday" data-d="'+d.k+'" x="'+(30+i*st)+'" y="20" width="'+st+'" height="112" fill="'+(S.logDay===d.k?'var(--accent)':'transparent')+'" opacity="'+(S.logDay===d.k?'.15':'1')+'" style="cursor:pointer"/>';
   if((N-1-i)%lab===0)svg+='<text x="'+(x+w/2)+'" y="138" text-anchor="middle" font-size="'+(N<=7?10:8)+'" fill="var(--mute)">'+d.l+'</text>'});
  svg+='<rect x="24" y="148" width="8" height="8" fill="var(--accent)"/><text x="36" y="156" font-size="10" fill="var(--mute)">寫對</text><rect x="76" y="148" width="8" height="8" fill="var(--bad)" opacity=".55"/><text x="88" y="156" font-size="10" fill="var(--mute)">要再練</text></svg>';
- h+='<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">近 '+N+' 天默寫</h2><div class="row">'+[7,14,30].map(n=>'<button class="b sm'+(n===N?' on':'')+'" data-act="recn" data-v="'+n+'">'+n+' 天</button>').join('')+'</div></div>'+svg+'</div>';
+ h+='<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">近 '+N+' 天默寫</h2><div class="row">'+[7,14,30].map(n=>'<button class="b sm'+(n===N?' on':'')+'" data-act="recn" data-v="'+n+'">'+n+' 天</button>').join('')+'</div></div>'+svg+'</div>'+logHtml();
  const worst=META.filter(m=>(S.stat[m.c]||{}).w>0).sort((a,b)=>{const A=S.stat[a.c],B=S.stat[b.c];return B.w/B.n-A.w/A.n||B.w-A.w}).slice(0,6);
  h+='<div class="card" style="margin-top:14px"><h2>要多練的字</h2>'+(worst.length?worst.map(m=>{const s=S.stat[m.c];return '<div class="li"><span class="c">'+m.c+'</span><span class="t">'+esc(m.p.replace('＿',m.c))+'<br><span class="sub">寫 '+s.n+' 次，錯 '+s.w+' 次</span></span><button class="b sm" data-act="free" data-v="1" data-c="'+m.c+'">描紅</button></div>'}).join(''):'<p class="sub">還沒有紀錄。先到練習頁寫幾個字。</p>')+'</div>';
  P.innerHTML=h}
@@ -703,7 +706,7 @@ function rwTone(t,b){
 function rwFinish(){
  if(RW.step!=='write')return;
  const avg=Math.round(RW.sc.reduce((a,b)=>a+b,0)/RW.sc.length);RW.fin=Math.max(0,avg-Math.min(15,RW.tm*5));RW.step='done';
- S.rw=S.rw||{};const o=S.rw[RW.c]||{n:0,best:0};o.n++;o.ts=Date.now();if(!RW.peek){o.h=(o.h||[]).concat([{t:Date.now(),s:RW.fin}]).slice(-40);o.best=Math.max(o.best||0,RW.fin);o.last=RW.fin}S.rw[RW.c]=o;dayAdd('rw');
+ S.rw=S.rw||{};const o=S.rw[RW.c]||{n:0,best:0};o.n++;o.ts=Date.now();if(!RW.peek){o.h=(o.h||[]).concat([{t:Date.now(),s:RW.fin}]).slice(-40);o.best=Math.max(o.best||0,RW.fin);o.last=RW.fin}S.rw[RW.c]=o;dayAdd('rw');logAct('b',RW.fin>=60&&!RW.peek,RW.c+' '+RW.fin+(RW.peek?'（看過提示）':''));
  rwApply()}
 function rwResult(row){
  const c=RW.cz;
@@ -810,7 +813,7 @@ function mtPick(i){
  const a=MT.cards[MT.sel];
  if(a.t!==c.t&&a.k===c.k){a.on=false;c.on=false;MT.sel=-1;MT.left--;
   if(c.t==='c')mtSay(c.s);else if(a.t==='c')mtSay(a.s);
-  if(MT.left===0){MT.done=true;MT.sec=mtTime();clearInterval(MT.tm);const m=(S.mt=S.mt||{}),b=m[MT.n];MT.newBest=!b||MT.miss<b.m||(MT.miss===b.m&&MT.sec<b.t);if(MT.newBest)m[MT.n]={t:MT.sec,m:MT.miss};m.plays=(m.plays||0)+1;save()}
+  if(MT.left===0){MT.done=true;MT.sec=mtTime();clearInterval(MT.tm);const m=(S.mt=S.mt||{}),b=m[MT.n];MT.newBest=!b||MT.miss<b.m||(MT.miss===b.m&&MT.sec<b.t);if(MT.newBest)m[MT.n]={t:MT.sec,m:MT.miss};m.plays=(m.plays||0)+1;logAct('c',MT.miss<=3,MT.n+' 對，錯 '+MT.miss+' 次，'+MT.sec+' 秒',MT.sec);save()}
   renderMT()}
  else{MT.miss++;MT.lock=true;const bs=document.querySelectorAll('.mtc');[MT.sel,i].forEach(x=>bs[x]&&bs[x].classList.add('bad'));setTimeout(()=>{MT.sel=-1;MT.lock=false;renderMT()},600)}
 }
@@ -827,35 +830,41 @@ function pgBar(l,a,b,sub){const p=b?Math.min(100,Math.round(100*a/b)):0;return '
 /*cs*/
 function csPlan(){
  const L=[];
- const sy=META.map(m=>m.c);const ch=[];for(let i=0;i<sy.length;i+=4)ch.push(sy.slice(i,i+4));
- if(ch.length>1&&ch[ch.length-1].length<3){const l=ch.pop();ch[ch.length-1]=ch[ch.length-1].concat(l)}
+ const sy=META.map(m=>m.c);const ch=[];for(let i=0;i<sy.length;i+=5)ch.push(sy.slice(i,i+5));
+ if(ch.length>1&&ch[ch.length-1].length<2){const l=ch.pop();ch[ch.length-1]=ch[ch.length-1].concat(l)}
  ch.forEach((g,i)=>L.push({id:'a'+(i+1),co:'a',t:'第 '+(i+1)+' 課　'+g.join(''),d:'把這幾個符號默寫到學會',n:g.length,done:g.filter(c=>lvl(c)>=1).length,syms:g}));
- const rc=[];for(let i=0;i<RWW.length;i+=8)rc.push(RWW.slice(i,i+8));
+ const rc=[];for(let i=0;i<RWW.length;i+=5)rc.push(RWW.slice(i,i+5));
  rc.forEach((g,i)=>{const need=[...new Set(g.join('').split(',').length?g.flatMap(e=>e[1].split('')):[])];const miss=need.filter(c=>lvl(c)<1);
   L.push({id:'b'+(i+1),co:'b',t:'第 '+(i+1)+' 課　'+g.map(e=>e[0]).join(''),d:'看字寫出注音，每個字拿到 60 分以上',n:g.length,done:g.filter(e=>{const o=S.rw&&S.rw[e[0]];return o&&o.best>=60}).length,chars:g.map(e=>e[0]),miss:miss})});
  [[6,3],[8,3],[10,2]].forEach(x=>{const r=(S.mt&&S.mt[x[0]])||null;L.push({id:'c'+x[0],co:'c',t:x[0]+' 對對碰',d:'一局配錯 '+x[1]+' 次以內'+(r?'（最佳：錯 '+r.m+' 次）':''),n:1,done:r&&r.m<=x[1]?1:0,mt:x[0]})});
  const st=pgStreak();[3,7].forEach(n=>L.push({id:'d'+n,co:'d',t:'連續 '+n+' 天達標',d:'每天寫字與看字寫音都到目標（目前連續 '+st+' 天）',n:n,done:Math.min(n,st)>=n?n:Math.min(n,st),flag:st>=n?1:0}));
- S.csDone=S.csDone||{};let ch2=false;
+ S.csDone=S.csDone||{};let ch2=false;csPlanCache=L;
  L.forEach(x=>{const ok=x.co==='d'?x.flag===1:x.done>=x.n;if(ok&&!S.csDone[x.id]){S.csDone[x.id]=Date.now();ch2=true}x.ok=!!S.csDone[x.id];if(x.ok)x.done=x.n});
  if(ch2)save();
  return L}
+const CSDEF={a:3,b:2,c:1};
+function csEst(x){if(x.co==='d')return 0;const T=S.csT||{};const v=csPlanCache.filter(y=>y.co===x.co&&y.ok&&T[y.id]>20).map(y=>T[y.id]);if(v.length>=2){v.sort((a,b)=>a-b);return Math.max(1,Math.round(v[v.length>>1]/60))}return CSDEF[x.co]}
+let csPlanCache=[];
 const CSN={a:'注音符號',b:'看字寫音',c:'對對碰',d:'每日練習'},CSS={a:'符',b:'音',c:'配',d:'日'};
 function csSchedule(L,days){
- const q={a:[],b:[],c:[],d:[]};L.filter(x=>!x.ok).forEach(x=>q[x.co].push(x));
- const order=['a','b','c','d'],out=[];let p=0;
- for(let d=0;d<days;d++){const day=[];for(let s=0;s<3;s++){let tries=0;while(tries<4){const k=order[p%4];p++;tries++;if(q[k].length){day.push(q[k].shift());break}}}out.push(day)}
- const left=order.reduce((a,k)=>a+q[k].length,0);return{days:out,left:left}}
+ const q={a:[],b:[],c:[]};L.filter(x=>!x.ok&&x.co!=='d').forEach(x=>q[x.co].push(x));
+ const out=[];let guard=0;
+ while(guard++<80){const day=[];['a','b','c'].forEach(k=>{if(q[k].length)day.push(q[k].shift())});
+  if(!day.length)break;out.push(day)}
+ const need=out.length;const week=out.slice(0,days);while(week.length<days)week.push([]);
+ const tot=L.some(x=>x.co==='d'&&!x.ok)?Math.max(need,7):need;
+ return{days:week,left:L.filter(x=>!x.ok).length,need:tot,all:out}}
 function renderPG(){
  const P=document.getElementById('p-pg');if(!P)return;
  const L=csPlan(),tot=L.length,okN=L.filter(x=>x.ok).length;
  const sc=csSchedule(L,7);const all=okN===tot;
  const todo=L.filter(x=>!x.ok);
- const rem=todo.length,perDay=3,daysNeed=Math.ceil(rem/perDay);
+ const daysNeed=sc.need;const dayMin=sc.all.length?Math.round(sc.all.reduce((a,d)=>a+d.reduce((b,x)=>b+csEst(x),0),0)/sc.all.length):0;
  let g=new Date(Date.now()+Math.max(0,daysNeed-1)*DAY);
- let h='<div class="card"><h2>畢業</h2>'+pgBar('全部作業完成',okN,tot,all?'':'每天 3 節課，大約 '+daysNeed+' 天上完（預計 '+(g.getMonth()+1)+'/'+g.getDate()+'）。實際進度快慢會自動重排。')+(all?'<div class="pgdone">所有課程都上完了，畢業！之後每週複習一次。</div>':'')+'</div>';
- h+='<div class="card" style="margin-top:12px"><h2>今天的課表</h2>'+(sc.days[0].length?sc.days[0].map((x,i)=>csRow(x,'第 '+(i+1)+' 節',1)).join(''):'<div class="sub">今天沒有待上的課。</div>')+'</div>';
+ let h='<div class="card"><h2>畢業</h2>'+pgBar('全部作業完成',okN,tot,all?'':'每天最多 3 節課、約 '+dayMin+' 分鐘，大約 '+daysNeed+' 天上完（預計 '+(g.getMonth()+1)+'/'+g.getDate()+'）。實際進度快慢會自動重排。')+(all?'<div class="pgdone">所有課程都上完了，畢業！之後每週複習一次。</div>':'')+'</div>';
+ h+='<div class="card" style="margin-top:12px"><h2>今天的課表'+(sc.days[0].length?'<small style="font-weight:400;color:var(--mute);margin-left:8px">約 '+sc.days[0].reduce((a,x)=>a+csEst(x),0)+' 分鐘</small>':'')+'</h2>'+(sc.days[0].length?sc.days[0].map((x,i)=>csRow(x,'第 '+(i+1)+' 節',1)).join(''):'<div class="sub">今天沒有待上的課。</div>')+'</div>';
  const wd=['日','一','二','三','四','五','六'];
- h+='<div class="card" style="margin-top:12px"><h2>這週課表</h2><p class="sub" style="margin-bottom:8px">三節課混著上：符＝注音符號、音＝看字寫音、配＝對對碰、日＝每日練習。</p><div class="cst"><div></div>'+sc.days.map((d,i)=>{const t=new Date(Date.now()+i*DAY);return '<b class="cdy'+(i?'':' now')+'">'+(t.getMonth()+1)+'/'+t.getDate()+'<small>'+wd[t.getDay()]+'</small></b>'}).join('');
+ h+='<div class="card" style="margin-top:12px"><h2>這週課表</h2><p class="sub" style="margin-bottom:8px">每天不同的課混著上：符＝注音符號、音＝看字寫音、配＝對對碰。每日練習（日）不用另外排，每天有練就會累積。</p><div class="cst"><div></div>'+sc.days.map((d,i)=>{const t=new Date(Date.now()+i*DAY);return '<b class="cdy'+(i?'':' now')+'">'+(t.getMonth()+1)+'/'+t.getDate()+'<small>'+wd[t.getDay()]+'</small></b>'}).join('');
  for(let s=0;s<3;s++){h+='<i>'+(s+1)+'</i>'+sc.days.map(d=>{const x=d[s];return x?'<span class="cc k'+x.co+'" title="'+esc(x.t)+'">'+CSS[x.co]+'</span>':'<span class="cc no">－</span>'}).join('')}
  h+='</div></div>';
  ['a','b','c','d'].forEach(k=>{const A=L.filter(x=>x.co===k),dn=A.filter(x=>x.ok).length;
@@ -865,9 +874,9 @@ function renderPG(){
  h+='<div class="card" style="margin-top:12px"><h2>近 14 天</h2><p class="sub" style="margin-bottom:8px">達標 '+hit+' 天　連續達標 '+st+' 天　今天：寫字 '+t.s+'・看字寫音 '+t.w+'</p><div class="pgg">'+days.map(d=>{const dt=new Date(d.k.replace(/-/g,'/'));return '<div class="pgd '+d.st+'"><small>'+(dt.getMonth()+1)+'/'+dt.getDate()+'</small><b>'+(d.st==='y'?'✓':d.st==='p'?'△':'－')+'</b><small>'+d.s+'・'+d.w+'</small></div>'}).join('')+'</div><div class="sub" style="margin-top:8px">✓ 兩項目標都達到　△ 有練但沒達標　－ 沒練習。目標數量在「設定」分頁調整。</div></div>';
  P.innerHTML=h}
 function csRow(x,lab,full){const dt=S.csDone&&S.csDone[x.id]?new Date(S.csDone[x.id]):null;
- return '<div class="csr'+(x.ok?' ok':'')+'"><span class="cc k'+x.co+'">'+CSS[x.co]+'</span><div class="cm"><b>'+(lab?lab+'　':'')+(full&&x.co!=='c'?CSN[x.co]+' ':'')+esc(x.t.replace(/^第 \d+ 課　/,full&&x.co!=='c'?'第'+x.id.slice(1)+'課 ':'$&'))+'</b><div class="sub">'+(x.ok?'已完成'+(dt?'　'+(dt.getMonth()+1)+'/'+dt.getDate():''):esc(x.d)+(x.co==='b'&&x.miss&&x.miss.length?'<br>建議先學會：'+x.miss.slice(0,8).join(''):'')+(x.n>1&&x.co!=='d'?'　'+x.done+' / '+x.n:''))+'</div></div>'+(x.ok?'<span class="ck">✓</span>':'<button class="b sm pri" data-act="csgo" data-id="'+x.id+'">上課</button>')+'</div>'}
+ return '<div class="csr'+(x.ok?' ok':'')+'"><span class="cc k'+x.co+'">'+CSS[x.co]+'</span><div class="cm"><b>'+(lab?lab+'　':'')+(full&&x.co!=='c'?CSN[x.co]+' ':'')+esc(x.t.replace(/^第 \d+ 課　/,full&&x.co!=='c'?'第'+x.id.slice(1)+'課 ':'$&'))+'</b><div class="sub">'+(x.ok?'已完成'+(dt?'　'+(dt.getMonth()+1)+'/'+dt.getDate():'')+(S.csT&&S.csT[x.id]>20?'　用了 '+Math.max(1,Math.round(S.csT[x.id]/60))+' 分':''):esc(x.d)+(x.co==='b'&&x.miss&&x.miss.length?'<br>建議先學會：'+x.miss.slice(0,8).join(''):'')+(x.n>1&&x.co!=='d'?'　'+x.done+' / '+x.n:'')+(x.co!=='d'?'　約 '+csEst(x)+' 分':''))+'</div></div>'+(x.ok?'<span class="ck">✓</span>':'<button class="b sm pri" data-act="csgo" data-id="'+x.id+'">上課</button>')+'</div>'}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act="csgo"]');if(!b)return;e.stopPropagation();
- const x=csPlan().find(y=>y.id===b.dataset.id);if(!x)return;
+ const x=csPlan().find(y=>y.id===b.dataset.id);if(!x)return;S.ls={id:x.id,co:x.co,t0:Date.now(),title:CSN[x.co]+' '+x.t};save();
  if(x.co==='a'){let l=x.syms.filter(c=>lvl(c)<1);if(!l.length)l=x.syms.slice();S.last.group='全部';Q=l.slice();qi=0;free=false;sess={ok:[],ng:[]};fsOpen=true;setCur(Q[0]);showTab('practice')}
  else if(x.co==='b'){RW.grp='全部';RW.view='pick';const c=x.chars.find(c=>{const o=S.rw&&S.rw[c];return !(o&&o.best>=60)})||x.chars[0];fsOpen=true;showTab('rw');rwStart(c)}
  else if(x.co==='c'){MT.n=x.mt;showTab('mt');mtNew();renderMT()}
@@ -885,16 +894,40 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act="csgo"
   c.innerHTML='<h2>使用者</h2><p class="sub" style="margin-bottom:8px">每個人的進度、記錄和課程各自獨立。現在是：<b>'+esc(nm())+'</b></p><div class="row" style="margin-bottom:10px">'+PRF.list.map(x=>'<button class="b sm'+(x.id===PRF.cur?' on':'')+'" data-act="pfsw" data-id="'+x.id+'">'+esc(x.name)+'</button>').join('')+'</div>'
   +'<div class="row" style="margin-bottom:8px"><input id="pfname" maxlength="8" placeholder="新使用者名字" style="flex:1;min-width:0;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)"><button class="b sm pri" data-act="pfadd">新增</button></div>'
   +'<div class="row" style="margin-bottom:8px"><input id="pfrn" maxlength="8" value="'+esc(nm())+'" style="flex:1;min-width:0;font-size:16px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)"><button class="b sm" data-act="pfren">改名</button></div>'
++'<div class="row" style="margin:6px 0 8px"><button class="b sm" data-act="pfdemo">載入示範紀錄（模擬 16 天上完全部課程）</button></div>'
   +(PRF.list.length>1?'<button class="b sm" data-act="pfdel">'+(confirmDel?'再按一次：刪除「'+esc(nm())+'」的進度':'刪除這位使用者')+'</button>':'')
   +'<p class="sub" style="margin-top:8px">Google 雲端存檔也是每位使用者各一份。換使用者後，請確認標題下方的名字。</p>';
   P.insertBefore(c,P.firstChild)};
  document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="pf"]');if(!b)return;e.stopPropagation();const a=b.dataset.act;
   if(a==='pfsw'){if(b.dataset.id!==PRF.cur){save();PRF.cur=b.dataset.id;sv();location.reload()}}
   else if(a==='pfadd'){const n=($('#pfname').value||'').trim();if(!n)return;const id='u'+Date.now().toString(36);save();PRF.list.push({id:id,name:n});PRF.cur=id;sv();location.reload()}
+  else if(a==='pfdemo'){b.textContent='載入中…';fetch('demo-profile.json').then(r=>r.json()).then(j=>{save();try{localStorage.setItem('lianzi-zy-v1-demo',JSON.stringify(j))}catch(e){}if(!PRF.list.some(x=>x.id==='demo'))PRF.list.push({id:'demo',name:'示範（已上完）'});PRF.cur='demo';sv();location.reload()}).catch(()=>{b.textContent='載入失敗，請確認網路'})}
   else if(a==='pfren'){const n=($('#pfrn').value||'').trim();if(!n)return;PRF.list.find(x=>x.id===PRF.cur).name=n;sv();updateSub();renderHelp()}
   else if(a==='pfdel'){if(!confirmDel){confirmDel=true;renderHelp();return}confirmDel=false;try{localStorage.removeItem(KEY)}catch(e){}PRF.list=PRF.list.filter(x=>x.id!==PRF.cur);PRF.cur=PRF.list[0].id;sv();location.reload()}
  },true);
 })();
+
+/*lg*/
+function logAct(co,ok,item,dur){const now=Date.now(),L=S.log=S.log||[];const ls=S.ls&&now-S.ls.t0<4*36e5?S.ls:null;const lid=ls&&ls.co===co?ls.id:'';
+ let s=L[L.length-1],add;
+ if(s&&s.co===co&&s.lid===lid&&now-s.t1<18e4){add=Math.min(90,(now-s.t1)/1000);s.t1=now}
+ else{const start=dur?now-dur*1000:(lid&&ls.t0>(s?s.t1:0)&&now-ls.t0<6e5?ls.t0:now-40000);s={d:dkey(now),t0:start,t1:now,sec:0,co:co,lid:lid,ti:lid?ls.title:'自由練習',n:0,ok:0,it:[]};add=(now-start)/1000;L.push(s)}
+ s.sec=Math.round(s.sec+add);s.n++;if(ok)s.ok++;if(item&&s.it.length<40)s.it.push(item);
+ if(lid){S.csT=S.csT||{};S.csT[lid]=Math.round((S.csT[lid]||0)+add)}
+ while(L.length>600)L.shift()}
+function lgTm(t){const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function lgDur(s){return s<60?s+' 秒':Math.floor(s/60)+' 分'+(s%60?' '+s%60+' 秒':'')}
+function logHtml(){const L=S.log||[],sel=S.logDay||'',by={};L.forEach(s=>(by[s.d]=by[s.d]||[]).push(s));
+ let ks=Object.keys(by).sort().reverse();if(sel)ks=ks.filter(k=>k===sel);
+ const wd=['日','一','二','三','四','五','六'];
+ let h='<div class="card" id="logcard" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">學習日誌</h2>'+(sel?'<button class="b sm" data-act="logday" data-d="">看全部</button>':'')+'</div><p class="sub" style="margin:6px 0 10px">'+(sel?'只看 '+sel.slice(5).replace('-','/')+'。':'一天一天的紀錄，點開看每一節。也可以點上面圖表的長條，只看那一天。')+'</p>';
+ if(!ks.length)h+='<p class="sub">還沒有日誌。上完第一節課就會出現。</p>';
+ ks.forEach(k=>{const A=by[k],tot=A.reduce((a,s)=>a+s.sec,0),dt=new Date(k.replace(/-/g,'/'));
+  h+='<details class="lgd"'+(sel?' open':'')+'><summary><b>'+(dt.getMonth()+1)+'/'+dt.getDate()+' 週'+wd[dt.getDay()]+'</b><span>'+A.length+' 節・'+Math.max(1,Math.round(tot/60))+' 分</span></summary>'
+  +A.map(s=>{const w=s.co==='a'?'寫 '+s.n+' 次，寫對 '+s.ok:s.co==='b'?'練 '+s.n+' 字，及格 '+s.ok:'玩 '+s.n+' 局';
+   return '<div class="lgr"><span class="cc k'+s.co+'">'+CSS[s.co]+'</span><div class="cm"><b>'+esc(s.ti)+'</b><div class="sub">'+lgTm(s.t0)+'–'+lgTm(s.t1)+'　'+lgDur(s.sec)+'　'+w+'</div>'+(s.it.length?'<div class="sub lgi">'+esc(s.it.join('、'))+'</div>':'')+'</div></div>'}).join('')+'</details>'});
+ return h+'</div>'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act="logday"]');if(!b)return;e.stopPropagation();const d=b.dataset.d||'';S.logDay=(S.logDay===d&&d)?'':d;save();renderRec();const c=document.getElementById('logcard');if(c&&S.logDay)c.scrollIntoView({behavior:'smooth',block:'start'})},true);
 </script>
 <!-- Made by Jim Lu -->
 <script>/*offline*/if("serviceWorker"in navigator)navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(function(){});</script>
