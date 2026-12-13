@@ -203,7 +203,7 @@ body{padding-top:calc(var(--th,52px) + var(--sh,0px) + 4px)!important}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.55 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.56 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>document.addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});document.addEventListener('selectstart',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
@@ -867,7 +867,7 @@ function renderPG(){
  const daysNeed=sc.need;const dayMin=sc.all.length?Math.round(sc.all.reduce((a,d)=>a+d.reduce((b,x)=>b+csEst(x),0),0)/sc.all.length):0;
  let g=new Date(Date.now()+Math.max(0,daysNeed-1)*DAY);
  let h='<div class="card"><h2>畢業</h2>'+pgBar('全部作業完成',okN,tot,all?'':'每天最多 3 節課、約 '+dayMin+' 分鐘，大約 '+daysNeed+' 天上完（預計 '+(g.getMonth()+1)+'/'+g.getDate()+'）。實際進度快慢會自動重排。')+(all?'<div class="pgdone">所有課程都上完了，畢業！之後每週複習一次。</div>':'')+'</div>';
- h+='<div class="card" style="margin-top:12px"><h2>今天的課表'+(sc.days[0].length?'<small style="font-weight:400;color:var(--mute);margin-left:8px">約 '+sc.days[0].reduce((a,x)=>a+csEst(x),0)+' 分鐘</small>':'')+'</h2>'+(sc.days[0].length?sc.days[0].map((x,i)=>csRow(x,'第 '+(i+1)+' 節',1)).join(''):'<div class="sub">今天沒有待上的課。</div>')+'</div>';
+ h+='<div class="card" style="margin-top:12px"><h2>今天的課表'+(sc.days[0].length?'<small style="font-weight:400;color:var(--mute);margin-left:8px">約 '+sc.days[0].reduce((a,x)=>a+csEst(x),0)+' 分鐘</small>':'')+'</h2>'+(sc.days[0].length?'<button class="b pri" data-act="chnstart" style="width:100%;padding:14px;font-size:17px;margin-bottom:8px">開始今天的課（共 '+sc.days[0].length+' 節，一節接一節）</button>'+sc.days[0].map((x,i)=>csRow(x,'第 '+(i+1)+' 節',1)).join(''):'<div class="sub">今天沒有待上的課。</div>')+'</div>';
  const wd=['日','一','二','三','四','五','六'];
  h+='<div class="card" style="margin-top:12px"><h2>這週課表</h2><p class="sub" style="margin-bottom:8px">每天不同的課混著上：符＝注音符號、音＝看字寫音、配＝對對碰。每日練習（日）不用另外排，每天有練就會累積。</p><div class="cst"><div></div>'+sc.days.map((d,i)=>{const t=new Date(Date.now()+i*DAY);return '<b class="cdy'+(i?'':' now')+'">'+(t.getMonth()+1)+'/'+t.getDate()+'<small>'+wd[t.getDay()]+'</small></b>'}).join('');
  for(let s=0;s<3;s++){h+='<i>'+(s+1)+'</i>'+sc.days.map(d=>{const x=d[s];return x?'<span class="cc k'+x.co+'" title="'+esc(x.t)+'">'+CSS[x.co]+'</span>':'<span class="cc no">－</span>'}).join('')}
@@ -880,13 +880,29 @@ function renderPG(){
  P.innerHTML=h}
 function csRow(x,lab,full){const dt=S.csDone&&S.csDone[x.id]?new Date(S.csDone[x.id]):null;
  return '<div class="csr'+(x.ok?' ok':'')+'"><span class="cc k'+x.co+'">'+CSS[x.co]+'</span><div class="cm"><b>'+(lab?lab+'　':'')+(full&&x.co!=='c'?CSN[x.co]+' ':'')+esc(x.t.replace(/^第 \d+ 課　/,full&&x.co!=='c'?'第'+x.id.slice(1)+'課 ':'$&'))+'</b><div class="sub">'+(x.ok?'已完成'+(dt?'　'+(dt.getMonth()+1)+'/'+dt.getDate():'')+(S.csT&&S.csT[x.id]>20?'　用了 '+Math.max(1,Math.round(S.csT[x.id]/60))+' 分':''):esc(x.d)+(x.co==='b'&&x.miss&&x.miss.length?'<br>建議先學會：'+x.miss.slice(0,8).join(''):'')+(x.n>1&&x.co!=='d'?'　'+x.done+' / '+x.n:'')+(x.co!=='d'?'　約 '+csEst(x)+' 分':''))+'</div></div>'+(x.ok?'<span class="ck">✓</span>':'<button class="b sm pri" data-act="csgo" data-id="'+x.id+'">上課</button>')+'</div>'}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act="csgo"]');if(!b)return;e.stopPropagation();
- const x=csPlan().find(y=>y.id===b.dataset.id);if(!x)return;S.ls={id:x.id,co:x.co,t0:Date.now(),title:CSN[x.co]+' '+x.t};save();
+function csGo(id){const x=csPlan().find(y=>y.id===id);if(!x)return;S.ls={id:x.id,co:x.co,t0:Date.now(),title:CSN[x.co]+' '+x.t};save();
  if(x.co==='a'){let l=x.syms.filter(c=>lvl(c)<1);if(!l.length)l=x.syms.slice();S.last.group='全部';Q=l.slice();qi=0;free=false;sess={ok:[],ng:[]};fsOpen=true;setCur(Q[0]);showTab('practice')}
  else if(x.co==='b'){RW.grp='全部';RW.view='pick';const c=x.chars.find(c=>{const o=S.rw&&S.rw[c];return !(o&&o.best>=60)})||x.chars[0];fsOpen=true;showTab('rw');rwStart(c)}
  else if(x.co==='c'){MT.n=x.mt;showTab('mt');mtNew();renderMT()}
  else{fsOpen=true;showTab('practice')}
-},true);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act="csgo"]');if(!b)return;e.stopPropagation();CHN=null;csGo(b.dataset.id)},true);
+
+let CHN=null;
+function csChainStart(){const L=csPlan(),sc=csSchedule(L,1);const ids=sc.days[0].map(x=>x.id);if(!ids.length)return;CHN={ids:ids,i:0,ov:false,t:null};csGo(ids[0])}
+function csChainHide(){const o=document.getElementById('chn');if(o)o.remove();if(CHN){clearTimeout(CHN.t);CHN.ov=false}}
+function csChainNext(){if(!CHN)return;csChainHide();CHN.i++;if(CHN.i<CHN.ids.length)csGo(CHN.ids[CHN.i]);else{CHN=null;showTab('pg')}}
+function csChainCheck(){if(!CHN||CHN.ov)return;const L=csPlan(),x=L.find(y=>y.id===CHN.ids[CHN.i]);if(!x||!x.ok)return;
+ const nx=L.find(y=>y.id===CHN.ids[CHN.i+1]);CHN.ov=true;
+ const o=document.createElement('div');o.id='chn';o.style.cssText='position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px';
+ o.innerHTML='<div class="card" style="max-width:420px;width:100%;text-align:center"><h2>第 '+(CHN.i+1)+' 節完成了</h2><p class="sub" style="margin:6px 0 12px">'+esc(CSN[x.co]+' '+x.t)+'</p>'
+  +(nx?'<p style="margin-bottom:12px">接下來：<b>'+esc(CSN[nx.co]+' '+nx.t)+'</b><br><span class="sub" id="chns">4 秒後自動開始</span></p><div class="row" style="justify-content:center"><button class="b pri" data-act="chnnext">馬上開始</button><button class="b" data-act="chnstop">先休息</button></div>'
+   :'<p style="margin-bottom:12px">今天的課全部上完了！</p><button class="b pri" data-act="chnstop">回首頁</button>')+'</div>';
+ document.body.appendChild(o);
+ if(nx){let n=4;CHN.t=setInterval(()=>{n--;const s=document.getElementById('chns');if(s)s.textContent=n+' 秒後自動開始';if(n<=0){clearInterval(CHN.t);csChainNext()}},1000)}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act="chnstart"],[data-act="chnnext"],[data-act="chnstop"]');if(!b)return;e.stopPropagation();const a=b.dataset.act;
+ if(a==='chnstart')csChainStart();else if(a==='chnnext'){clearInterval(CHN&&CHN.t);csChainNext()}else{clearInterval(CHN&&CHN.t);csChainHide();CHN=null;showTab('pg')}},true);
+
 
 
 /*pf*/
@@ -919,7 +935,7 @@ function logAct(co,ok,item,dur){const now=Date.now(),L=S.log=S.log||[];const ls=
  else{const start=dur?now-dur*1000:(lid&&ls.t0>(s?s.t1:0)&&now-ls.t0<6e5?ls.t0:now-40000);s={d:dkey(now),t0:start,t1:now,sec:0,co:co,lid:lid,ti:lid?ls.title:'自由練習',n:0,ok:0,it:[]};add=(now-start)/1000;L.push(s)}
  s.sec=Math.round(s.sec+add);s.n++;if(ok)s.ok++;if(item&&s.it.length<40)s.it.push(item);
  if(lid){S.csT=S.csT||{};S.csT[lid]=Math.round((S.csT[lid]||0)+add)}
- while(L.length>600)L.shift()}
+ while(L.length>600)L.shift();setTimeout(()=>{try{csChainCheck()}catch(e){}},1600)}
 function lgTm(t){const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function lgDur(s){return s<60?s+' 秒':Math.floor(s/60)+' 分'+(s%60?' '+s%60+' 秒':'')}
 function lgChip(co,t){let c=t,s='';if(co==='b'){const m=/^(\S+)\s+(\d+)(.*)$/.exec(t);if(m){c=m[1];s=m[2]+' 分'+(m[3]?'（看提示）':'')}}else if(co==='a'){const bad=/✗/.test(t);c=t.replace(/\s*✗/,'');s=bad?'再練':'寫對'}else{return '<span class="lgc w">'+esc(t)+'</span>'}
