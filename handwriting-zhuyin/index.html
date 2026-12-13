@@ -185,6 +185,7 @@ body.lesson [data-act=fsclose],body.lesson [data-act=rwclose]{display:none}
 body.lesson{padding-top:calc(var(--th,44px) + 6px)}
 .skp{margin-left:auto}
 .lgr{font-size:12px;font-weight:400;padding:1px 7px;border:1px solid var(--line);border-radius:10px;margin-left:6px;color:var(--mute)}.lgr.rdone{color:var(--accent);border-color:var(--accent)}.lgr.rreview,.lgr.rskip{color:var(--bad);border-color:var(--bad)}
+.lgm{font-weight:700;margin-left:2px}.lgm.rdone{color:var(--accent)}.lgm.rreview,.lgm.rskip,.lgm.rpart{color:var(--bad)}
 </style>
 </head>
 <body>
@@ -211,7 +212,7 @@ body.lesson{padding-top:calc(var(--th,44px) + 6px)}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.70 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.71 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>document.addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});document.addEventListener('selectstart',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
@@ -1004,7 +1005,7 @@ function lsEnd(){const l=S.ls;if(!l||l.fin)return;const x=csPlan().find(y=>y.id=
  const fl=swList().filter(e=>(e[1].ts||0)>=l.t0&&sy.indexOf(e[0])>=0);
  s.res=x.ok?(fl.length?'review':'done'):((l.skip||[]).length?'skip':'part');s.sk=(l.skip||[]).slice();
  s.sw=fl.map(e=>e[0]+' '+Object.keys(e[1].s).map(k=>'第 '+(+k+1)+' 筆'+SWN[e[1].s[k].t]).join('、'));save()}
-const LRN={done:'完成',review:'完成・要複習',skip:'有跳過',part:'沒做完'};
+const LRN={done:'完成',review:'完成・要複習',skip:'有跳過',part:'沒做完'},LRS={done:'✓',review:'△',skip:'－',part:'○'},LRP={skip:4,part:3,review:2,done:1};
 /*lg*/
 function logAct(co,ok,item,dur){const now=Date.now(),L=S.log=S.log||[];const ls=S.ls&&now-S.ls.t0<4*36e5?S.ls:null;const lid=ls&&ls.co===co?ls.id:'';
  let s=L[L.length-1],add;
@@ -1020,13 +1021,13 @@ function lgChip(co,t){let c=t,s='';if(co==='b'){const m=/^(\S+)\s+(\d+)(.*)$/.ex
 function logHtml(){const L=S.log||[],sel=S.logDay||'',by={};L.forEach(s=>(by[s.d]=by[s.d]||[]).push(s));
  let ks=Object.keys(by).sort().reverse();if(sel)ks=ks.filter(k=>k===sel);
  const wd=['日','一','二','三','四','五','六'];
- let h='<div class="card" id="logcard" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">學習日誌</h2>'+(sel?'<button class="b sm" data-act="logday" data-d="">看全部</button>':'')+'</div><p class="sub" style="margin:6px 0 10px">'+(sel?'只看 '+sel.slice(5).replace('-','/')+'。點每一節可以看明細。':'一天一天的紀錄，點日期看當天上了哪些課，再點一節看明細。也可以點上面圖表的長條，只看那一天。')+'</p>';
+ let h='<div class="card" id="logcard" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">學習日誌</h2>'+(sel?'<button class="b sm" data-act="logday" data-d="">看全部</button>':'')+'</div><p class="sub" style="margin:6px 0 10px">'+(sel?'只看 '+sel.slice(5).replace('-','/')+'。點每一節可以看明細。':'一天一天的紀錄，點日期看當天上了哪些課，再點一節看明細。也可以點上面圖表的長條，只看那一天。')+'<br>符號：✓ 完成　△ 完成但要複習　－ 有跳過　○ 沒做完</p>';
  if(!ks.length)h+='<p class="sub">還沒有日誌。上完第一節課就會出現。</p>';
  ks.forEach(k=>{const A=by[k],tot=A.reduce((a,s)=>a+s.sec,0),dt=new Date(k.replace(/-/g,'/'));
-  const tags=[];A.forEach(s=>{const t=(s.ti||'').replace(/^(注音符號|看字寫音)\s*/,'$1 ').replace(/(第\s*\d+\s*課).*/,'$1');if(!tags.includes(s.co+t))tags.push(s.co+t)});
-  h+='<details class="lgd"'+(sel?' open':'')+'><summary><span class="lgh"><b>'+(dt.getMonth()+1)+'/'+dt.getDate()+' 週'+wd[dt.getDay()]+'</b><span>'+A.length+' 節・'+Math.max(1,Math.round(tot/60))+' 分</span></span><span class="lgt">'+tags.map(x=>'<em class="k'+x[0]+'">'+CSS[x[0]]+' '+esc(x.slice(1))+'</em>').join('')+'</span></summary>'
+  const tags=[],tr={};A.forEach(s=>{const t=(s.ti||'').replace(/^(注音符號|看字寫音)\s*/,'$1 ').replace(/(第\s*\d+\s*課).*/,'$1');if(!tags.includes(s.co+t))tags.push(s.co+t);if(s.res&&(LRP[s.res]||0)>(LRP[tr[s.co+t]]||0))tr[s.co+t]=s.res});
+  h+='<details class="lgd"'+(sel?' open':'')+'><summary><span class="lgh"><b>'+(dt.getMonth()+1)+'/'+dt.getDate()+' 週'+wd[dt.getDay()]+'</b><span>'+A.length+' 節・'+Math.max(1,Math.round(tot/60))+' 分</span></span><span class="lgt">'+tags.map(x=>'<em class="k'+x[0]+'">'+CSS[x[0]]+' '+esc(x.slice(1))+(tr[x]?' <span class="lgm r'+tr[x]+'">'+LRS[tr[x]]+'</span>':'')+'</em>').join('')+'</span></summary>'
   +A.map(s=>{const w=s.co==='a'?'寫 '+s.n+' 次，寫對 '+s.ok:s.co==='b'?'練 '+s.n+' 字，及格 '+s.ok:'玩 '+s.n+' 局';
-   return '<details class="lgs"><summary><span class="cc k'+s.co+'">'+CSS[s.co]+'</span><div class="cm"><b>'+esc(s.ti)+(s.res?' <span class="lgr r'+s.res+'">'+LRN[s.res]+'</span>':'')+'</b><div class="sub">'+lgTm(s.t0)+'–'+lgTm(s.t1)+'　'+lgDur(s.sec)+'　'+w+'</div></div></summary><div class="lgb">'+s.it.map(t=>lgChip(s.co,t)).join('')+(s.sk&&s.sk.length?s.sk.map(t=>'<span class="lgc bad"><b>'+esc(t)+'</b><i>跳過</i></span>').join(''):'')+(s.sw&&s.sw.length?'<div class="sub" style="margin-top:6px">要複習的筆畫：'+esc(s.sw.join('；'))+'</div>':'')+'<div class="sub" style="margin-top:6px">開始 '+lgTm(s.t0)+'，結束 '+lgTm(s.t1)+'，實際動手 '+lgDur(s.sec)+'</div></div></details>'}).join('')+'</details>'});
+   return '<details class="lgs"><summary><span class="cc k'+s.co+'">'+CSS[s.co]+'</span><div class="cm"><b>'+esc(s.ti)+(s.res?' <span class="lgr r'+s.res+'">'+LRS[s.res]+' '+LRN[s.res]+'</span>':'')+'</b><div class="sub">'+lgTm(s.t0)+'–'+lgTm(s.t1)+'　'+lgDur(s.sec)+'　'+w+'</div></div></summary><div class="lgb">'+s.it.map(t=>lgChip(s.co,t)).join('')+(s.sk&&s.sk.length?s.sk.map(t=>'<span class="lgc bad"><b>'+esc(t)+'</b><i>跳過</i></span>').join(''):'')+(s.sw&&s.sw.length?'<div class="sub" style="margin-top:6px">要複習的筆畫：'+esc(s.sw.join('；'))+'</div>':'')+'<div class="sub" style="margin-top:6px">開始 '+lgTm(s.t0)+'，結束 '+lgTm(s.t1)+'，實際動手 '+lgDur(s.sec)+'</div></div></details>'}).join('')+'</details>'});
  return h+'</div>'}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act="logday"]');if(!b)return;e.stopPropagation();const d=b.dataset.d||'';S.logDay=(S.logDay===d&&d)?'':d;save();renderRec();const c=document.getElementById('logcard');if(c&&S.logDay)c.scrollIntoView({behavior:'smooth',block:'start'})},true);
 </script>
