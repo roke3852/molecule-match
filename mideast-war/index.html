@@ -159,7 +159,7 @@ table.tb td,table.tb th{border-top:1px solid var(--line);padding:6px 4px;text-al
 
 <header class="top">
   <div class="bar">
-    <div class="brand">中東戰火圖鑑<button class="vbtn" id="ver" aria-label="查看更新紀錄">v1.8</button></div>
+    <div class="brand">中東戰火圖鑑<button class="vbtn" id="ver" aria-label="查看更新紀錄">v1.9</button></div>
     <div style="display:flex;gap:8px"><button class="ibtn" id="shareBtn" aria-label="複製連結" title="複製連結"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/></svg></button><button class="ibtn" id="themeBtn" aria-label="切換日夜模式" title="切換日夜模式"></button></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -474,8 +474,9 @@ const PAIRS=[["賽克斯—皮科協定","1916 英法瓜分奧圖曼"],["昆西�
 /* ---------- 狀態與存檔 ---------- */
 const KEY="meast.v1";
 if(typeof claude==="undefined"){window.claude={use:async()=>null}}
-const VER="1.8";
+const VER="1.9";
 const LOG=[
+{v:"1.9",d:"2026/12/14 20:30",t:["時間軸關係圖新增「收起圖示」按鈕：圖示擋到線時可以收起來，只留線與箭頭；點線仍可看那組關係的歷史。選擇會記住","原本的「圖示」按鈕改名「說明」"]},
 {v:"1.8",d:"2026/12/14 20:00",t:["時間軸分成上下兩個視窗：上面固定放關係圖與時間滑桿，下面自己捲動看說明與「這一步變了什麼」，不會再把圖捲走","圖示說明、圖例收進右上角的「圖示」按鈕；關係圖重新排版成橫向較寬，節點更不擠"]},
 {v:"1.7",d:"2026/12/14 19:00",t:["時間軸的關係圖改成圖示法：每條線中間有圓形圖示，標出這組關係是結盟、交戰、敵對、停火、制裁、核問題、石油、航運等，改變的那幾條線旁邊直接寫出名稱","單向的行動（空襲、出兵、武裝）畫出箭頭，指向被打或被支援的一方","點線中間的圖示，看這組關係從 1945 年到今天的一格一格變化；點一個勢力，只看它的所有關係，還能跟著它一步步往下看","每個勢力下面多一行身分說明；沙烏地與卡達・海灣分開成兩個節點；「這一步變了什麼」會寫出從什麼關係變成什麼關係"]},
 {v:"1.6",d:"2026/12/14 18:00",t:["再往前補：故事新增兩個前傳章節，從 1916 年英法瓜分奧圖曼、1948 年以色列建國，到 1945 年美沙石油默契、1953 年伊朗政變、1973 年石油禁運","時間軸從 1945 年開始，共 27 步，新增美國與沙國、以色列與敘利亞、伊拉克等關係","新增名詞「賽克斯—皮科協定」，對對碰多 4 組題目；舊的進度會自動對應"]},
@@ -615,11 +616,11 @@ function renderTL(){
   const keys=Object.keys(m),isF=k=>!F0||m[k].a===F0||m[k].b===F0;
   const lines=keys.map(k=>{const e=m[k],c=TG[k],r=REL[e.t],d=`M${c.ax} ${c.ay}Q${c.cx.toFixed(1)} ${c.cy.toFixed(1)} ${c.bx} ${c.by}`,o=isF(k)?1:.12;
     return `<g opacity="${o}">${ch.has(k)?`<path d="${d}" fill="none" stroke="var(--acc)" stroke-width="${r[3]+8}" opacity=".28" stroke-linecap="round"/>`:""}<path d="${d}" fill="none" stroke="${r[1]}" stroke-width="${r[3]}" ${r[2]?`stroke-dasharray="${r[2]}"`:""} stroke-linecap="round"/>${e.fr?arrowPath(c,e.fr,r[1]):""}<path d="${d}" fill="none" stroke="transparent" stroke-width="20" data-act="tledge" data-k="${k}" style="cursor:pointer"/></g>`}).join("");
-  const badges=keys.map(k=>{const e=m[k],c=TG[k],r=REL[e.t],p=c.bp,o=isF(k)?1:.15,show=ch.has(k)||(F0&&isF(k));
+  const badges=S.hideIc?"":keys.map(k=>{const e=m[k],c=TG[k],r=REL[e.t],p=c.bp,o=isF(k)?1:.15,show=ch.has(k)||(F0&&isF(k));
     return `<g class="bd" opacity="${o}" data-act="tledge" data-k="${k}"><circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="13" fill="var(--panel)" stroke="${r[1]}" stroke-width="${ch.has(k)?2.6:1.5}"/>${icoG(e.ic,p[0],p[1],r[1],17)}${show?`<text class="lb" x="${p[0].toFixed(1)}" y="${(p[1]+26).toFixed(1)}" text-anchor="middle">${e.lb}</text>`:""}</g>`}).join("");
   const nodes=Object.keys(TN).map(k=>{const t=TN[k],big=k==="iran",rr=TR(k),conn=F0&&keys.some(x=>isF(x)&&(m[x].a===k||m[x].b===k)),o=F0?(k===F0||conn?1:.3):(act.has(k)?1:.4);
     return `<g class="node" data-act="tlnode" data-k="${k}" opacity="${o}"><circle cx="${t[0]}" cy="${t[1]}" r="${rr}" fill="${TNC[k]||"var(--c-mid)"}" stroke="${k===F0?"var(--acc)":"var(--line)"}" stroke-width="${k===F0?3.5:1.5}"/><text x="${t[0]}" y="${t[1]-1}" text-anchor="middle" font-size="${t[2].length>4?10.5:13}" font-weight="700">${t[2]}</text><text class="cap" x="${t[0]}" y="${t[1]+13}" text-anchor="middle">${t[4]}</text></g>`}).join("");
-  $("#tlbody").innerHTML=`<div class="card tlmap"><div class="stt"><span class="tag">${st.d}</span><div class="h2">${st.t}</div><button class="btn" data-act="tlicons" style="height:30px;min-height:0;padding:0 10px;margin-left:auto;flex:none">圖示</button></div><svg class="net" viewBox="0 0 360 460" role="img" aria-label="${st.d} 的勢力關係圖">${lines}${nodes}${badges}</svg></div>`;
+  $("#tlbody").innerHTML=`<div class="card tlmap"><div class="stt"><span class="tag">${st.d}</span><div class="h2">${st.t}</div><button class="btn" data-act="tlicons" style="height:30px;min-height:0;padding:0 10px;margin-left:auto;flex:none">說明</button><button class="btn" data-act="tlicoff" aria-pressed="${!!S.hideIc}" style="height:30px;min-height:0;padding:0 10px;flex:none">${S.hideIc?"展開圖示":"收起圖示"}</button></div><svg class="net" viewBox="0 0 360 460" role="img" aria-label="${st.d} 的勢力關係圖">${lines}${nodes}${badges}</svg></div>`;
   const prev=i>0?tlState(i-1):{};
   const focusCard=F0?(()=>{const t=TN[F0],mine=keys.filter(x=>isF(x));return `<div class="card"><h3>${TNAME(F0)}　<span class="tag">${t[4]}</span></h3>${mine.length?`<div class="kv">${mine.map(x=>{const e=m[x],r=REL[e.t],o=e.a===F0?e.b:e.a;return `<div data-act="tledge" data-k="${x}" style="cursor:pointer;display:flex;gap:10px;align-items:flex-start">${icoH(e.ic,r[1],22)}<span><b>${TNAME(o)}　${e.lb}　<span class="tag" style="color:${r[1]};border-color:${r[1]}">${r[0]}</span></b>${fmt(e.n)}</span></div>`}).join("")}</div>`:`<p>這一步，${TNAME(F0)}還沒有與其他勢力的關係。</p>`}${t[3]?`<div class="row" style="margin-top:10px"><button class="btn" data-act="actor" data-id="${t[3]}">看${TNAME(F0)}的勢力頁</button><button class="btn" data-act="tlfocusoff">取消只看${TNAME(F0)}</button></div>`:""}</div>`})():"";
   $("#tlrest").innerHTML=`<div class="chips" style="flex:none">${ERA.map(e=>`<button class="chip" style="padding:0 12px" aria-selected="${i>=e[1]&&i<(ERA.find(x=>x[1]>e[1])||[0,99])[1]}" data-act="tlgo" data-i="${e[1]}">${e[0]}</button>`).join("")}</div><div class="card"><p style="color:var(--ink);margin:0">${fmt(st.s)}</p></div>${focusCard}
@@ -844,6 +845,7 @@ document.addEventListener("click",e=>{
   else if(a==="tlnode")tlNodeTap(el.dataset.k);
   else if(a==="tledge")openTlEdge(el.dataset.k);
   else if(a==="tlicons")openTlIcons();
+  else if(a==="tlicoff"){S.hideIc=!S.hideIc;save();renderTL()}
   else if(a==="tlfocusoff"){tlFocus=null;renderTL()}
   else if(a==="ring"){const r=RING[+el.dataset.i];openModal(r[0],`<p style="margin:8px 0 0">${fmt(r[1])}</p>`,"三層結構")}
   else if(a==="ch")setCh(+el.dataset.i,S.read.includes(+el.dataset.i));
