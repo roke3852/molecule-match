@@ -77,7 +77,8 @@
 - 待辦內容是 Roke 的私人資料，repo 是公開的：只寫進 Artifact 的 db，不要寫進 repo 任何檔案。
 - 每次改 gtd/index.html 推上 GitHub 後，也用 publish_files（mode patch）把 index.html、icon.svg 發布到上面的 Artifact，不要改掉已宣告的 db／user 能力。
 - 語音校正詞庫存在 db 的 `meta/vocab`（`{text}`，一行一個名詞，「=」後面是常被聽錯的寫法）。Roke 說某個名詞常被聽錯、或請 Claude 加進詞庫時，先 db_list `meta` 取得版本，再用 ifVersion 更新 text（保留原有各行）。Claude 幫 Roke 加待辦時也要參考詞庫的正確寫法。
-- 已宣告能力：db、user、sample（收集時 AI 校正）、dictation（只有電腦版 Chrome／桌面版有，iPhone 與 Claude App 沒有）。重新發布時不要改掉。
+- 已宣告能力：db、user、sample（收集時 AI 校正）、dictation（只有電腦版 Chrome／桌面版有，iPhone 與 Claude App 沒有）、assets（2026-12-14 起，待辦附照片）。重新發布時不要改掉。
+- 照片（2026-12-14 起）：Roke 傳收據、單據照片要「留著」時，用 upload_asset 上傳到上面的 Artifact，把回傳的 opaque_id 放進該筆 item 的 `photos`（id 陣列）；App 編輯畫面會顯示縮圖。照片只存在 Artifact，不要放進 repo。
 - 「同步 GTD」流程（2026-12-06 起，Roke 選的收集方式）：Roke 平常用 Siri 把待辦丟進 iPhone 提醒事項的「GTD 收件匣」清單（也可能在預設清單「提醒事項」）。Roke 說「同步 GTD」時：
   1. 用 reminder_search_v0 讀這兩個清單未完成的項目，並 db_get `meta/synced`（`{ids:{提醒事項id: GTD item id}}`，記錄搬過的提醒事項）與 db_list `items`。
   2. 一律用提醒事項的 id 比對，不用標題：id 已在 `meta/synced` 的不再搬（即使 GTD 裡已刪除或清空）。若對應的 GTD item 已是 done 或已不存在，用 reminder_update_v0 把那筆提醒事項設為完成（completion_date）。
