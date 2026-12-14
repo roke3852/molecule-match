@@ -128,6 +128,10 @@ main>.today:first-of-type{margin-top:4px}
 .dayhd b{font-size:18px}
 .addday{display:inline-flex;align-items:center;gap:5px;font-size:14px;border:1px solid var(--line);border-radius:999px;padding:5px 12px}
 .tm{display:inline-block;min-width:44px;margin-right:8px;font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink)}
+.phs{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.phs a{display:block;width:96px;height:96px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--fill)}
+.phs img{width:100%;height:100%;object-fit:cover;display:block}
+.addph{display:inline-flex;align-items:center;justify-content:center;width:96px;height:96px;border-radius:10px;border:1.5px dashed var(--line);color:var(--sub);font-size:13px}
 .sig{text-align:center;color:var(--faint);font-size:11.5px;margin-top:40px;letter-spacing:.06em}
 </style>
 </head>
@@ -142,7 +146,7 @@ main>.today:first-of-type{margin-top:4px}
 <div class="toast" id="toast"><span id="toastT"></span><button id="toastB">復原</button></div>
 <script>
 "use strict";
-var KEY="gtd-v1", VER="2.1";
+var KEY="gtd-v1", VER="2.3";
 var CTX=["@家裡","@電腦","@手機","@外出","@公司","@隨時"];
 var IC={inbox:'<path d="M3.5 13.5 6 5h12l2.5 8.5V19h-17z"/><path d="M3.5 13.5h5l1.2 2.5h4.6l1.2-2.5h5"/>',next:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v4.8l3.2 2"/>',proj:'<path d="M12 3.5 20.5 8 12 12.5 3.5 8z"/><path d="M3.5 12 12 16.500 20.500 12"/><path d="M3.5 16 12 20.500 20.500 16"/>',lists:'<path d="M6 3.500h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 11.500h6M9 15h3.5"/>',cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/>',review:'<path d="M12 3.800a8.200 8.200 0 1 0 7.300 4.400"/><path d="M19.800 4v4.400h-4.400"/>'};
 var TABS=[["inbox","","收件匣"],["next","","下一步"],["cal","","行事曆"],["proj","","專案"],["lists","","清單"],["review","","回顧"]];
@@ -183,6 +187,7 @@ function row(it,o){o=o||{};var done=it.list==="done",m="";
   if(it.who)m+='<span class="tag">交給 '+esc(it.who)+'</span>';
   m+=o.noDue?"":fmtDue(done?"":it.due,it.time);
   if(it.note)m+='<span class="tag">有備註</span>';
+  if(it.photos&&it.photos.length)m+='<span class="tag">照片 '+it.photos.length+'</span>';
   var left=o.noCheck?"":'<button class="ck'+(done?" done":"")+'" data-a="done" data-id="'+it.id+'" aria-label="完成"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></button>';
   var right=o.clarify?'<button class="go" data-a="clarify" data-id="'+it.id+'">釐清</button>':"";
   return'<div class="it">'+left+'<button class="bd" data-a="edit" data-id="'+it.id+'"><div class="t'+(done?" x":"")+'">'+(o.tm&&it.time?'<span class="tm">'+it.time+'</span>':"")+esc(it.title)+'</div>'+(m?'<div class="meta">'+m+'</div>':"")+'</button>'+right+'</div>'}
@@ -267,7 +272,9 @@ function ctxSel(v){return'<div class="chips" style="flex-wrap:wrap;overflow:visi
 function projSel(v){return'<select class="f" id="eProj"><option value="">（不屬於專案）</option>'+S.projects.filter(function(p){return!p.done||p.id===v}).map(function(p){return'<option value="'+p.id+'"'+(p.id===v?" selected":"")+'>'+esc(p.name)+'</option>'}).join("")+'</select>'}
 function editSheet(id){var it=item(id);if(!it)return;
   var lists=["inbox","next","waiting","calendar","someday","reference","done"];
-  openSheet('<h3>編輯</h3><label>內容</label><input class="f" id="eTitle" value="'+esc(it.title)+'"><label>放在哪張清單</label><select class="f" id="eList">'+lists.map(function(l){return'<option value="'+l+'"'+(l===it.list?" selected":"")+'>'+LNAME[l]+'</option>'}).join("")+'</select><label>情境</label>'+ctxSel(it.ctx)+'<label>所屬專案</label>'+projSel(it.projectId)+'<div class="two"><div><label>日期</label><input class="f" type="date" id="eDue" value="'+esc(it.due)+'"></div><div><label>時間</label><input class="f" type="time" id="eTime" value="'+esc(it.time||"")+'"></div></div><label>等誰／委派給</label><input class="f" id="eWho" value="'+esc(it.who)+'"><label>備註</label><textarea class="f" id="eNote">'+esc(it.note)+'</textarea><button class="btn" data-a="saveedit" data-id="'+id+'">儲存</button><div class="two"><button class="btn r" data-a="del" data-id="'+id+'">刪除</button><button class="btn s" data-a="close">取消</button></div>')}
+  openSheet('<h3>編輯</h3><label>內容</label><input class="f" id="eTitle" value="'+esc(it.title)+'"><label>放在哪張清單</label><select class="f" id="eList">'+lists.map(function(l){return'<option value="'+l+'"'+(l===it.list?" selected":"")+'>'+LNAME[l]+'</option>'}).join("")+'</select><label>情境</label>'+ctxSel(it.ctx)+'<label>所屬專案</label>'+projSel(it.projectId)+'<div class="two"><div><label>日期</label><input class="f" type="date" id="eDue" value="'+esc(it.due)+'"></div><div><label>時間</label><input class="f" type="time" id="eTime" value="'+esc(it.time||"")+'"></div></div><label>等誰／委派給</label><input class="f" id="eWho" value="'+esc(it.who)+'"><label>備註</label><textarea class="f" id="eNote">'+esc(it.note)+'</textarea>'+phBlock(it)+'<button class="btn" data-a="saveedit" data-id="'+id+'">儲存</button><div class="two"><button class="btn r" data-a="del" data-id="'+id+'">刪除</button><button class="btn s" data-a="close">取消</button></div>')}
+function phBlock(it){var ph=(it.photos||[]).filter(function(x){return/^[A-Za-z0-9_-]+$/.test(x)});if(!DB&&!ph.length)return"";if(!ASSETS&&!ph.length)return"";
+  return'<label>照片</label><div class="phs">'+ph.map(function(x){return'<a href="/_blob/'+x+'" target="_blank" rel="noopener"><img src="/_blob/'+x+'" alt="照片" loading="lazy"></a>'}).join("")+(ASSETS?'<button type="button" class="addph" data-a="addph" data-id="'+it.id+'">＋ 加照片</button><input type="file" id="phIn" accept="image/*" hidden>':"")+'</div>'}
 function saveEdit(id){var it=item(id);if(!it)return;var t=$("eTitle").value.trim();if(!t){$("eTitle").focus();return}
   it.title=t;var nl=$("eList").value;if(nl!==it.list){if(nl==="done"){it.prev=it.list;it.doneAt=Date.now()}it.list=nl}
   it.ctx=$("eCtx").value;it.projectId=$("eProj").value;it.due=$("eDue").value;it.time=$("eTime").value;it.who=$("eWho").value.trim();it.note=$("eNote").value.trim();save();closeSheet();render()}
@@ -355,6 +362,7 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-a]")
   else if(a==="cald"){ui.calD=v;if(v.slice(0,7)!==ui.calM)ui.calM=v.slice(0,7);render()}
   else if(a==="calnew")newCalSheet(v)
   else if(a==="createcal"){var ct=$("ncT").value.trim(),cd=$("ncD").value;if(!ct){$("ncT").focus();return}if(!cd){$("ncD").focus();return}addItem(ct,"calendar",{due:cd,time:$("ncTm").value,ctx:$("eCtx").value});ui.calD=cd;ui.calM=cd.slice(0,7);closeSheet();render();toast("已加到 "+dlabel(cd))}
+  else if(a==="addph"){var inp=$("phIn");inp.onchange=function(){var f=inp.files[0],it=item(id);if(!f||!it||!ASSETS)return;toast("上傳中…");ASSETS.upload(f).then(function(r){var x=item(id);if(!x)return;x.photos=(x.photos||[]).concat([r.id]);save();editSheet(id);toast("照片已加上")}).catch(function(){toast("照片上傳失敗")})};inp.click()}
   else if(a==="finishreview"){S.review.last=today();S.review.ticks={};save();render();toast("本週回顧完成，一切歸位。")}
   else if(a==="export"){var blob=new Blob([JSON.stringify(S,null,1)],{type:"application/json"}),u=URL.createObjectURL(blob),l=document.createElement("a");l.href=u;l.download="gtd-backup-"+today()+".json";document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},2000)}
   else if(a==="import"){$("imp").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!d||!Array.isArray(d.items))throw 0;snap();S=d;S.projects=S.projects||[];S.review=S.review||{last:"",ticks:{}};S.review.ticks=S.review.ticks||{};save();render();toast("已匯入備份",true)}catch(e){toast("這個檔案不是 GTD 備份檔")}};r.readAsText(f)};$("imp").click()}
@@ -389,7 +397,7 @@ function vocSync(db){db.doc("meta/vocab").onSnapshot(function(d){if(d.exists){va
 try{if(window.claude&&window.claude.use)window.claude.use("db").then(function(db){if(db)startSync(db)}).catch(function(){})}catch(e){}
 
 /* ---------- Claude App 版：AI 校正專有名詞、語音輸入（電腦版 Chrome／桌面版才有） ---------- */
-var AI=null, VOCAB="", MIC=null, aiBusy=0;
+var ASSETS=null, AI=null, VOCAB="", MIC=null, aiBusy=0;
 try{VOCAB=localStorage.getItem(KEY+"-voc")||""}catch(e){}
 function aiLine(t){$("ailine").textContent=t||""}
 function aiFix(id,orig){aiBusy++;aiLine("Claude 校正中…");
@@ -400,6 +408,7 @@ function aiFix(id,orig){aiBusy++;aiLine("Claude 校正中…");
   }).catch(function(e){if(e&&e.code==="not_granted")AI=null}).then(function(){if(--aiBusy<=0){aiBusy=0;aiLine("")}})}
 function stopMic(){if(MIC&&MIC.active())MIC.stop().catch(function(){})}
 function startAI(){try{if(!(window.claude&&window.claude.use))return;
+  window.claude.use("assets").then(function(x){if(x)ASSETS=x}).catch(function(){});
   window.claude.use("sample").then(function(s){if(s){AI=s;if(ui.tab==="review")render()}}).catch(function(){});
   window.claude.use("dictation").then(function(d){if(!d)return;MIC=d;var b=$("mic"),base="";b.classList.add("on");
     d.onState(function(e){b.classList.toggle("rec",e.state!=="idle");if(e.state==="idle")aiLine(e.reason&&e.reason!=="stopped"&&e.reason!=="viewer_stopped"&&e.reason!=="hidden"?"語音輸入無法使用":"")});
