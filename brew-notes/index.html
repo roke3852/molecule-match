@@ -2744,7 +2744,17 @@ function pkOpts(k){const c=new Map();brews().forEach(b=>{const v=b[k];if(v)c.set
 function pkClose(){const o=document.getElementById('ihelpO');if(o)o.classList.remove('on')}
 /* 選／改手法名稱時，若是「A+B 閥門法」這類（例如 100+100 閥門法），自動帶入注水段、總水量、清掉舊的總時間，下方的圖一起更新；注水段若是這次手動改過就不覆蓋 */
 function valveFromName(n){const m=String(n||'').match(/(\d+(?:\s*[+＋]\s*\d+)+)/);if(!m||!/閥|阀|valve|switch/i.test(n))return null;const a=m[1].split(/\s*[+＋]\s*/).map(Number).filter(x=>x>0);if(a.length<2)return null;const sm=String(n).match(/悶\s*(\d+)\s*(?:秒|s)/i),steep=sm?+sm[1]:50;let w=0,L=[];a.forEach((x,i)=>{w+=x;L.push((i===0?'0:00 關閥注到 ':fmtTime(steep+(i-1)*30)+' 開閥注到 ')+w+'g')});return{pours:L.join('\n'),water:w}}
-function methodAutofill(v){if(!F)return;const r=valveFromName(v);if(!r)return;if(F._pHand&&String(F.pours||'').trim()&&F.pours!==F._pAuto){toast('手法已改；注水段是你手動填的，沒有覆蓋');return}
+function methodSource(v){const n=String(v||'').trim();if(!n)return null;
+  const bs=brews().filter(b=>b.method===n&&String(b.pours||'').trim()&&b.id!==F._id).sort((a,b)=>(b.beanId===F.beanId)-(a.beanId===F.beanId)||b.ts-a.ts);
+  if(bs[0])return{pours:bs[0].pours,water:bs[0].water,time:bs[0].time,cut:bs[0].cut,bypass:bs[0].bypass,from:'上次這個手法的紀錄'};
+  const l=allLib().find(r=>r.name===n);if(l&&l.pours&&l.pours.length){const p=libParams(l);return{pours:p.pours,water:p.water,time:null,from:'配方資料庫'}}return null}
+function methodAutofill(v){if(!F)return;let r=valveFromName(v);if(!r){const m=methodSource(v);if(!m)return;
+    if(F._pHand&&String(F.pours||'').trim()&&F.pours!==F._pAuto){toast('手法已改；注水段是你手動填的，沒有覆蓋');return}
+    F.pours=m.pours;F._pAuto=m.pours;F._pHand=false;if(has(m.water))F.water=m.water;F.time=has(m.time)?m.time:null;F.cut=has(m.cut)?m.cut:null;F.bypass=has(m.bypass)?m.bypass:null;
+    const st=(k,val)=>{const e=document.querySelector(`#sheetIn [data-f="${k}"]`);if(e)e.value=val==null?'':(k==='time'&&val!=='')?fmtTime(val):val};
+    st('pours',F.pours);st('water',F.water);st('time',F.time);st('cut',F.cut);st('bypass',F.bypass);
+    pvizUpd();try{draftSave()}catch(e){}toast('已帶入「'+m.from+'」的分段注水與注水量');return}
+  if(F._pHand&&String(F.pours||'').trim()&&F.pours!==F._pAuto){toast('手法已改；注水段是你手動填的，沒有覆蓋');return}
   F.pours=r.pours;F._pAuto=r.pours;F._pHand=false;F.water=r.water;F.time=null;
   const set=(k,val)=>{const e=document.querySelector(`#sheetIn [data-f="${k}"]`);if(e)e.value=val};set('pours',r.pours);set('water',r.water);set('time','');
   pvizUpd();try{draftSave()}catch(e){}toast('已依手法帶入注水段與總水量；總時間請沖完再填')}
