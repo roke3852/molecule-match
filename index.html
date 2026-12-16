@@ -22,9 +22,21 @@ h1{font-size:26px;margin:4px 0 4px}
 select,.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 10px}
 .btn{cursor:pointer}
 .btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-.notice{background:#fff4e5;border:1px solid #f3d5a8;color:#7a4b12;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:14px;display:flex;gap:8px;align-items:flex-start}
-.notice b{color:var(--new)}
-.notice .x{margin-left:auto;background:none;border:0;font-size:16px;color:#7a4b12;cursor:pointer;padding:0 2px}
+.notice{background:#fff4e5;border:1px solid #f3d5a8;color:#7a4b12;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:14px;display:flex;gap:10px;align-items:center}
+.notice svg{flex:none;width:18px;height:18px;stroke:#7a4b12;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.notice .nt{flex:1;min-width:0}
+.notice .nv{border:1px solid #e3c08a;background:#fffaf2;color:#7a4b12;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.nmask{position:fixed;inset:0;background:rgba(30,20,12,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
+.nbox{background:var(--card);border-radius:16px;width:100%;max-width:420px;max-height:78vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.nbox h3{margin:0;padding:14px 16px 4px;font-size:17px}
+.nbox .ns{padding:0 16px 10px;font-size:13px;color:var(--mute);line-height:1.5}
+.nbox .nl{overflow:auto;padding:0 8px;flex:1;-webkit-overflow-scrolling:touch}
+.nbox .nl a{display:flex;justify-content:space-between;gap:10px;padding:10px 8px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px}
+.nbox .nl a span{color:var(--mute);white-space:nowrap}
+.nbox .nf{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.nbox .nf button{flex:1;font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px;cursor:pointer}
+.nbox .nf button.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+body.dark .nbox,.dark .nbox{background:#2a2118;color:#f1e8dc}
 h2{font-size:15px;color:var(--mute);margin:18px 2px 8px;font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .app{position:relative;display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 44px 14px 14px;transition:transform .12s,box-shadow .12s}
@@ -153,7 +165,7 @@ footer{margin-top:28px;font-size:12px;color:var(--mute);text-align:center;line-h
   <footer>按右上角「↻ 更新」會重新抓這頁和所有 App 的最新版。<br>長按卡片可拖曳排序；按「編輯」可換分類與細分類（只記在這台裝置）。<br>新增或更新 App：在這頁的 APPS 清單加一行或改 ver / updated（日期＋時間）/ note。<br>版本號一變，首頁就會在那個 App 上顯示「新版」。<br><span id="hubVer"></span></footer>
 </main>
 <script>
-const HUB_VER = "2.15";
+const HUB_VER = "2.17";
 /* 分類：App 的 cat 填這裡的 id；順序就是分類標籤與分組的順序 */
 const CATS = [
   { id:"coffee", name:"咖啡", icon:"☕" },
@@ -398,7 +410,7 @@ function render(){
   const news = APPS.filter(isNew);
   const sig = news.map(a=>a.path+a.ver).join("|");
   document.getElementById("notice").innerHTML = news.length && S.hideNotice !== sig
-    ? `<div class="notice">🔔<div><b>${news.length} 個 App 有新版</b>：${news.map(a=>`${a.name} v${a.ver}`).join("、")}</div><button class="x" id="closeNotice" aria-label="關閉">✕</button></div>`
+    ? `<div class="notice"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg><div class="nt"><b style="color:var(--new)">${news.length} 個 App 有新版</b>，點進去用過就會消失</div><button class="nv" id="openNews">查看</button><button class="nv" id="closeNotice" aria-label="關閉" style="padding:5px 9px">✕</button></div>`
     : "";
 
   document.body.classList.toggle("srch", searching());
@@ -651,7 +663,23 @@ document.getElementById("list").addEventListener("click", e=>{
     S.opens[p] = (S.opens[p]||0) + 1; S.last[p] = Date.now(); S.seen[p] = app.ver; save();
   }
 });
+function closeNews(){ const m = document.getElementById("nmask"); if(m) m.remove(); }
+function openNews(){
+  closeNews();
+  const news = APPS.filter(isNew);
+  const m = document.createElement("div"); m.className = "nmask"; m.id = "nmask";
+  m.innerHTML = `<div class="nbox"><h3>${news.length} 個 App 有新版</h3><div class="ns">每次我改動 App 版本號就會加一，點進該 App 就會標成已看過。想一次清掉，按「全部標示已讀」。</div><div class="nl">${news.map(a=>`<a href="${a.path}" data-nv="${a.path}">${a.name}<span>v${a.ver}</span></a>`).join("")}</div><div class="nf"><button id="nmRead" class="pri">全部標示已讀</button><button id="nmClose">關閉</button></div></div>`;
+  document.body.appendChild(m);
+}
+document.addEventListener("click", e=>{
+  const t = e.target;
+  if(t.id === "nmask" || t.id === "nmClose"){ closeNews(); return; }
+  if(t.id === "nmRead"){ APPS.forEach(a=>S.seen[a.path] = a.ver); save(); closeNews(); render(); return; }
+  const l = t.closest && t.closest("[data-nv]");
+  if(l){ const app = APPS.find(x=>x.path===l.dataset.nv); if(app){ S.seen[app.path] = app.ver; S.opens[app.path] = (S.opens[app.path]||0)+1; S.last[app.path] = Date.now(); save(); } }
+});
 document.getElementById("notice").addEventListener("click", e=>{
+  if(e.target.id === "openNews"){ openNews(); return; }
   if(e.target.id === "closeNotice"){
     S.hideNotice = APPS.filter(isNew).map(a=>a.path+a.ver).join("|"); save(); render();
   }
