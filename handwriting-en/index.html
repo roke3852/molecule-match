@@ -119,7 +119,7 @@ body.noscroll{overflow:hidden}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v2.2 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v2.3 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>
@@ -485,13 +485,13 @@ function snMk(cell){
  cell.hw=HanziWriter.create(wr,cell.ch,{width:c,height:c,padding:Math.round(c*.07),showCharacter:false,showOutline:false,showHintAfterMisses:2,highlightOnComplete:true,leniency:1.7,drawingWidth:Math.max(8,Math.round(c/18)),
   strokeColor:cssv('--ink'),outlineColor:cssv('--outline'),highlightColor:cssv('--accent'),drawingColor:cssv('--ink'),hintColor:cssv('--accent'),strokeAnimationSpeed:1.2,delayBetweenStrokes:180,
   charDataLoader:(ch,ok,err)=>{CH[ch]?ok(CH[ch]):err()}});
- cell.usr=[];cell.done=false;snQuiz(cell,0);if(sentGuide())snGuide(cell,0)}
+ cell.usr=[];cell.done=false;snQuiz(cell,0);if(cell.guide)snGuide(cell,0)}
 function snGuide(cell,n){const g=cell.el.querySelector('.gd');if(!g)return;g.innerHTML='';const d=CH[cell.ch];if(!d||n>=d.strokes.length)return;
  const one={strokes:[d.strokes[n]],medians:[d.medians[n]],radStrokes:[]};
  HanziWriter.create(g,cell.ch,{width:cell.c,height:cell.c,padding:Math.round(cell.c*.07),showCharacter:false,showOutline:true,outlineColor:cssv('--accent'),charDataLoader:(c,ok)=>ok(one)})}
 function snQuiz(cell,k){const w=cell.hw;w.quiz({quizStartStrokeNum:k,onMistake:d=>{if(d.mistakesOnStroke>=2)snGuide(cell,d.strokeNum)},onCorrectStroke:d=>{
  try{cell.usr[d.strokeNum]=d.drawnPath.points.map(p=>[p.x,p.y])}catch(e){}
- if(sentGuide())snGuide(cell,d.strokeNum+1);else{const g=cell.el.querySelector('.gd');if(g)g.innerHTML=''}},
+ if(cell.guide)snGuide(cell,d.strokeNum+1);else{const g=cell.el.querySelector('.gd');if(g)g.innerHTML=''}},
  onComplete:s=>snDone(cell,s.totalMistakes)})}
 function snDone(cell,mist){
  const svc=cur,svu=USR;cur=cell.ch;USR=cell.usr;let G,svg;try{G=gradeRep(mist);svg=cmpSvg(0,G.avg<.8?G.w:-1,cell.usr)}finally{cur=svc;USR=svu}
@@ -505,14 +505,14 @@ function snWord(){
   if(SN.w>=sentWords(SN.i).length){SN.avg=Math.round(SN.ws.reduce((a,b)=>a+b,0)/SN.ws.length);SN.fin=true;S.sen=S.sen||{};S.sen[SN.i]=Math.max(S.sen[SN.i]||0,SN.avg);save()}
   renderSent()},1100)}
 function mountSent(){
- const g=$('#sg');if(!g)return;const w=sentWords(SN.i)[SN.w],n=w.length;
+ const g=$('#sg');if(!g)return;const w0=sentWords(SN.i)[SN.w],n0=w0.length,k=Math.max(2,Math.ceil(6/n0)),w=w0.repeat(k),n=n0===1?3:n0;
  const W=g.clientWidth||320,gap=8,c=Math.max(54,Math.min(105,Math.floor((W-gap*(n-1))/n)));
  g.style.gridTemplateColumns='repeat('+n+','+c+'px)';SN.cells=[];
- for(let i=0;i<n;i++){const ch=w[i];const el=document.createElement('div');el.className='pad mdc';el.style.width=el.style.height=c+'px';
+ for(let i=0;i<w.length;i++){const ch=w[i];const el=document.createElement('div');el.className='pad mdc';el.style.width=el.style.height=c+'px';
   el.innerHTML=gridSvg()+'<div class="gd"></div><div class="wr"></div><span class="n">'+esc(ch)+'</span>';
   const wp=document.createElement('div');wp.className='mdw';wp.innerHTML='<button class="b sm mder" data-act="sder" data-i="'+i+'" aria-label="橡皮擦" title="橡皮擦"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M16.2 3.8l4 4a1.6 1.6 0 010 2.3L11 19.3H6.2L3.8 16.9a1.6 1.6 0 010-2.3L13.9 3.8a1.6 1.6 0 012.3 0z"/><path d="M9.2 8.6l6.2 6.2"/><path d="M11 19.3h9"/></svg></button>';wp.appendChild(el);g.appendChild(wp);
-  const cell={i,el,c,ch,usr:[],done:false};SN.cells.push(cell);snMk(cell)}
- const m=$('#smsg');if(m)m.innerHTML='<span class="sub">照著上面的字，一個字母一格</span>'}
+  const cell={i,el,c,ch,usr:[],done:false,guide:sentGuide()&&i<n};SN.cells.push(cell);snMk(cell)}
+ const m=$('#smsg');if(m)m.innerHTML='<span class="sub">照著上面的字寫，每個字寫好幾遍；虛線只帶第一排</span>'}
 function snErase(i){if(!SN||!SN.cells)return;const cell=SN.cells[i];if(!cell||SN.wordDone)return;try{cell.hw.cancelQuiz()}catch(e){}
  const el=cell.el;el.classList.remove('fin');const cw=el.querySelector('.cmpw');if(cw)cw.remove();const g=el.querySelector('.gd');if(g)g.innerHTML='';snMk(cell)}
 document.addEventListener('click',e=>{
