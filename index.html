@@ -165,7 +165,7 @@ footer{margin-top:28px;font-size:12px;color:var(--mute);text-align:center;line-h
   <footer>按右上角「↻ 更新」會重新抓這頁和所有 App 的最新版。<br>長按卡片可拖曳排序；按「編輯」可換分類與細分類（只記在這台裝置）。<br>新增或更新 App：在這頁的 APPS 清單加一行或改 ver / updated（日期＋時間）/ note。<br>版本號一變，首頁就會在那個 App 上顯示「新版」。<br><span id="hubVer"></span></footer>
 </main>
 <script>
-const HUB_VER = "2.17";
+const HUB_VER = "2.18";
 /* 分類：App 的 cat 填這裡的 id；順序就是分類標籤與分組的順序 */
 const CATS = [
   { id:"coffee", name:"咖啡", icon:"☕" },
@@ -184,12 +184,15 @@ const SUBS = { coffee: [
   { id:"know",  name:"知識圖鑑",   icon:"📚" },
   { id:"lab",   name:"實驗室・遊戲", icon:"🧪" },
   { id:"go",    name:"店家與活動", icon:"📍" }
+], learn: [
+  { id:"write", name:"練字本（孩子用）", icon:"字" }
 ]};
 const SUB_OF = { "brew-notes/":"brew","brew-log/":"brew","grinder-guide/":"brew",
   "cupping/":"sense","smell-training/":"sense","brew-speech/":"sense",
   "coffee-terroir/":"know","aroma-science/":"know","gear-atlas/":"know","barista-guide/":"know","coffee-recall/":"know","coffee-insights/":"know",
   "extraction-sim/":"lab","coffee-match/":"lab","bean-hunter/":"lab","coffee-lab-plan/":"lab",
-  "cafe-wishlist/":"go","coffee-expo/":"go","cafe-notebook/":"go" };
+  "cafe-wishlist/":"go","coffee-expo/":"go","cafe-notebook/":"go",
+  "handwriting-zhuyin/":"write","handwriting-kids/":"write","handwriting-en/":"write" };
 /* 新增 App：加一行 { path, name, desc, icon, color, cat, tag, ver, updated, note }
    更新 App：把 ver 往上加、updated 改成更新的日期時間（"YYYY-MM-DD HH:MM"，台灣時間）、note 寫這次改了什麼 */
 const APPS = [
@@ -431,12 +434,12 @@ function render(){
   document.getElementById("cats").innerHTML =
     `<button data-cat="all" class="${S.cat==="all"?"on":""}">全部分類<span class="cnt">${pool.length}</span></button>` +
     used.map(id => `<button data-cat="${id}" class="${S.cat===id?"on":""}">${catHtml(id)}<span class="cnt">${pool.filter(a=>catOf(a)===id).length}</span></button>`).join("");
-  /* 子分類（目前只有咖啡） */
+  /* 子分類（咖啡、學習） */
   const sl = subsOf(S.cat), inCat = pool.filter(a=>catOf(a)===S.cat);
   const subUsed = sl.length && S.tab !== "recent" ? subIds(S.cat).filter(id => inCat.some(a=>subOf(a)===id)) : [];
   if(S.sub && S.sub!=="all" && !subUsed.includes(S.sub)) S.sub = "all";
   document.getElementById("subs").innerHTML = subUsed.length ?
-    `<button data-sub="all" class="${!S.sub||S.sub==="all"?"on":""}">全部咖啡<span class="cnt">${inCat.length}</span></button>` +
+    `<button data-sub="all" class="${!S.sub||S.sub==="all"?"on":""}">全部${(CATS.find(c=>c.id===S.cat)||{}).name||""}<span class="cnt">${inCat.length}</span></button>` +
     subUsed.map(id => `<button data-sub="${id}" class="${S.sub===id?"on":""}">${subName(S.cat,id)}<span class="cnt">${inCat.filter(a=>subOf(a)===id).length}</span></button>`).join("") : "";
 
   const bs = blocks();
