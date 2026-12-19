@@ -212,7 +212,7 @@ body.lesson{padding-top:calc(var(--th,44px) + 6px)}
 <section id="p-rec" class="hidden"></section>
 <section id="p-help" class="hidden"></section>
 </main>
-<div class="foot">製作：Jim Lu ・ v1.77 ・ <span id="cloud">存檔：本機</span></div>
+<div class="foot">製作：Jim Lu ・ v1.78 ・ <span id="cloud">存檔：本機</span></div>
 </div>
 <script src="hanzi-writer.min.js"></script>
 <script>document.addEventListener('contextmenu',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});document.addEventListener('selectstart',e=>{if(!/^(INPUT|TEXTAREA)$/.test(e.target.tagName))e.preventDefault()});
@@ -227,7 +227,7 @@ let CH=null;
 function defaults(){return{v:2,ts:0,rec:{},box:{},due:{},stat:{},days:{},stage:{},sc:{},last:{tab:'pg',c:'',mode:'drill',group:'聲符'},theme:'auto'}}
 let S=defaults();
 function skipOn(){return S.skipBtn!=null?!!S.skipBtn:PRF.cur!=='p0'}
-function cfg(){return Object.assign({reps:5,per:3,thr:70},S.cfg||{})}
+function cfg(){return Object.assign({reps:5,per:3,thr:70,g:3},S.cfg||{})}
 function mergeS(o){const d=defaults();const r=Object.assign(d,o||{});r.last=Object.assign(d.last,(o&&o.last)||{});if(!o||!o.v||o.v<2){r.last.mode='auto';r.v=2}return r}
 let PRF={list:[{id:'p0',name:'小朋友'}],cur:'p0'};try{const q=JSON.parse(localStorage.getItem('zy-profiles')||'null');if(q&&q.list&&q.list.length){PRF=q;if(!PRF.list.some(x=>x.id===PRF.cur))PRF.cur=PRF.list[0].id}}catch(e){}
 const KEY=PRF.cur==='p0'?'lianzi-zy-v1':'lianzi-zy-v1-'+PRF.cur;
@@ -341,7 +341,7 @@ function stageFor(c){if(free)return forceStage;const m=S.last.mode;if(m==='drill
 function mkDrill(c){const R=cfg().reps,d=S.last.dr;
  if(d&&d.c===c&&d.rep<=d.total)return{rep:d.rep,total:d.total,g:d.g};
  if((S.stage[c]||0)>=2&&lvl(c)>=1)return{rep:1,total:2,g:0};
- return{rep:1,total:R,g:2}}
+ return{rep:1,total:R,g:Math.min(cfg().g,R-1)}}
 function drStage(){if(!dr)return 1;if(dr.rep>=dr.total)return 2;if(dr.rep<=dr.g)return 0;return 2}
 function repInner(){if(mdOn()){let s='<div class="rb">';MD.cells.forEach((c,i)=>{s+='<i class="'+(c.done?'d':'')+(i===MD.cells.length-1?' last':'')+'"></i>'});return s+'</div><div>已寫 '+MD.cells.filter(c=>c.done).length+' / '+MD.cells.length+' 格</div>'}
 let s='<div class="rb">';for(let i=1;i<=dr.total;i++)s+='<i class="'+(i<dr.rep?'d':(i===dr.rep?'c':''))+(i===dr.total?' last':'')+'"></i>';
@@ -368,7 +368,7 @@ function dsmp(u){const a=rs(u,12);return a.map(p=>[Math.round(p[0]),Math.round(p
 function recList(){return (S.rec&&S.rec[cur])||[]}
 function fmtT(t){const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function archiveSess(){if(!cur||!CURREC.length)return;S.rec=S.rec||{};const a=(S.rec[cur]=S.rec[cur]||[]);a.unshift({t:Date.now(),avg:roundAvg(CURREC,dr?dr.g:2),reps:CURREC.map(x=>({sc:x.sc,u:x.u}))});if(a.length>6)a.length=6;ARCH=true;save()}
-function startNew(){const R=cfg().reps;dr={rep:1,total:R,g:2};S.last.dr={c:cur,rep:1,total:R,g:2};save();CURREC=[];ARCH=false;CN='';done=false;peeked=false;LR=null;recorded=false;clearTimeout(autoT);stage=drStage();renderPractice()}
+function startNew(){const R=cfg().reps;dr={rep:1,total:R,g:Math.min(cfg().g,R-1)};S.last.dr={c:cur,rep:1,total:R,g:Math.min(cfg().g,R-1)};save();CURREC=[];ARCH=false;CN='';done=false;peeked=false;LR=null;recorded=false;clearTimeout(autoT);stage=drStage();renderPractice()}
 function histRow(){let h='';if(CURREC.length)h+='<div class="hist">'+CURREC.map((x,k)=>'<button class="th" data-act="vrep" data-r="-1" data-k="'+k+'">'+cmpSvg(1,-1,x.u)+'<small>'+x.sc+'</small></button>').join('')+'</div>';
  const n=recList().length;if(n)h+='<div style="margin-top:6px"><button class="b sm" data-act="recs">過去的練習記錄（'+n+'）</button></div>';return h}
 function renderSheet(){let el=$('#sheet');if(!VW){if(el)el.remove();return}
@@ -416,7 +416,7 @@ function mdErase(i){if(!MD||!MD.on||!dr||free)return;if(dr.rep>dr.total&&!MD.fin
 try{cell.hw.cancelQuiz()}catch(e){}
  const el=cell.el;el.classList.remove('fin');const cw=el.querySelector('.cmpw');if(cw)cw.remove();const wr=el.querySelector('.wr');wr.innerHTML='';wr.style.opacity='1';const g=el.querySelector('.gd');if(g)g.innerHTML='';
  cell.done=false;cell.usr=[];cell.rc={};cell.rej=null;cell.G=null;const c=cell.c;
- cell.hw=HanziWriter.create(wr,cur,{width:c,height:c,padding:Math.round(c*.07),showCharacter:false,showOutline:false,showHintAfterMisses:3,highlightOnComplete:true,leniency:1.6,drawingWidth:Math.max(14,Math.round(c/5.3)),
+ cell.hw=HanziWriter.create(wr,cur,{width:c,height:c,padding:Math.round(c*.07),showCharacter:false,showOutline:false,showHintAfterMisses:2,highlightOnComplete:true,leniency:1.7,drawingWidth:Math.max(14,Math.round(c/5.3)),
   strokeColor:cssv('--ink'),outlineColor:cssv('--outline'),highlightColor:cssv('--accent'),drawingColor:cssv('--ink'),hintColor:cssv('--accent'),strokeAnimationSpeed:1.2,delayBetweenStrokes:180,
   charDataLoader:(ch,ok,err)=>{CH[ch]?ok(CH[ch]):err()}});
  mdQuiz(cell,0);if(cell.guide)mdGuide(cell,0);refreshCard()}
@@ -430,12 +430,12 @@ function mountMD(){const g=$('#mdg');if(!g||!CH[cur])return;
  if(MD)MD.cells.forEach(c=>{try{c.hw&&c.hw.cancelQuiz()}catch(e){}});
  MD={on:true,cells:[]};g.innerHTML='';
  const N=dr.total,G0=dr.g,W=g.clientWidth||320,gap=8,cols=W>=620?Math.min(N,5):Math.min(N,3);
- const c=Math.max(70*ZF(),Math.min(160*ZF(),Math.floor((W-gap*(cols-1))/cols)));g.style.gridTemplateColumns='repeat('+cols+','+c+'px)';
+ const c=Math.max(70*ZF(),Math.min(105*ZF(),Math.floor((W-gap*(cols-1))/cols)));g.style.gridTemplateColumns='repeat('+cols+','+c+'px)';
  if(dr.rep>dr.total){MD.on=false;CURREC.forEach((r,i)=>{const el=document.createElement('div');el.className='pad mdc fin';el.style.width=el.style.height=c+'px';el.innerHTML=gridSvg()+'<span class="n">'+(i+1)+'</span><div class="cmpw">'+cmpSvg(0,-1,r.u)+'</div>';g.appendChild(el)});refreshCard();return}
  for(let i=0;i<N;i++){const el=document.createElement('div');el.className='pad mdc';el.style.width=el.style.height=c+'px';
   el.innerHTML=gridSvg()+'<div class="gd"></div><div class="wr"></div><span class="n">'+(i+1)+'</span>';const wp=document.createElement('div');wp.className='mdw';wp.innerHTML='<button class="b sm mder" data-act="mder" data-i="'+i+'" aria-label="橡皮擦" title="橡皮擦"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M16.2 3.8l4 4a1.6 1.6 0 010 2.3L11 19.3H6.2L3.8 16.9a1.6 1.6 0 010-2.3L13.9 3.8a1.6 1.6 0 012.3 0z"/><path d="M9.2 8.6l6.2 6.2"/><path d="M11 19.3h9"/></svg></button>';wp.appendChild(el);g.appendChild(wp);
   const cell={i,el,c,usr:[],guide:i<G0,done:false,rej:null,peeked:false};
-  cell.hw=HanziWriter.create(el.querySelector('.wr'),cur,{width:c,height:c,padding:Math.round(c*.07),showCharacter:false,showOutline:false,showHintAfterMisses:3,highlightOnComplete:true,leniency:1.6,drawingWidth:Math.max(14,Math.round(c/5.3)),
+  cell.hw=HanziWriter.create(el.querySelector('.wr'),cur,{width:c,height:c,padding:Math.round(c*.07),showCharacter:false,showOutline:false,showHintAfterMisses:2,highlightOnComplete:true,leniency:1.7,drawingWidth:Math.max(14,Math.round(c/5.3)),
    strokeColor:cssv('--ink'),outlineColor:cssv('--outline'),highlightColor:cssv('--accent'),drawingColor:cssv('--ink'),hintColor:cssv('--accent'),strokeAnimationSpeed:1.2,delayBetweenStrokes:180,
    charDataLoader:(ch,ok,err)=>{CH[ch]?ok(CH[ch]):err()}});
   MD.cells.push(cell);mdQuiz(cell,0);if(cell.guide)mdGuide(cell,0)}
@@ -612,8 +612,8 @@ function renderRec(){
 /* ---------- help ---------- */
 function renderHelp(){
  const c=cfg(),btn=(k,n,u)=>'<button class="b sm'+(c[k]===n?' on':'')+'" data-act="cfg" data-k="'+k+'" data-v="'+n+'">'+n+' '+u+'</button>';
- $('#p-help').innerHTML='<div class="card"><h2>練習本怎麼玩</h2><ul><li>每個字要寫好幾次：每個字寫 5 次：前 2 次有虛線帶著寫，後面不再描，自己寫上去，每寫完一次就蓋一格章。</li><li>最後一次是「完全空白」：只看例字和缺的位置，聽發音，自己把注音符號寫出來。</li><li>每次寫完會依你的筆跡和標準寫法差多少打分數（滿分 100）。5 次寫完，看「不靠虛線那幾次」的平均分數：達到門檻就升一關（最多 3 關），沒達到就同一關再來一輪。每升一關，門檻再加 5 分。</li><li>按「再寫一次」會把這一輪存成一筆記錄並開始新的一輪；點「過去的練習記錄」可以隨時調出來，一次一次比較（紅線是你寫的，虛線是標準寫法）。</li><li>點「聽發音」可以聽到例字怎麼念。</li><li>「看字寫音」：給一個國字，在同一個畫面寫出所有注音符號和聲調。每個符號即時打分數，平均 60／70／80 分蓋章；按「提示」看過答案的那次不蓋章。</li><li>筆順資料來自教育部《國字標準字體筆順學習網》的注音符號筆順（個人家庭學習用，請勿商用）。</li></ul></div>'
- +'<div class="card" style="margin-top:14px"><h2>練習設定</h2><p class="sub">每個字練幾次（從下一個字開始生效）</p><div class="row" style="margin-bottom:12px">'+[5,10,15,20].map(n=>btn('reps',n,'次')).join('')+'</div><p class="sub">每一輪練幾個字</p><div class="row">'+[2,3,5,8].map(n=>btn('per',n,'字')).join('')+'</div></div>'
+ $('#p-help').innerHTML='<div class="card"><h2>練習本怎麼玩</h2><ul><li>每個字要寫好幾次：每個字寫 5 次：前 3 次有虛線帶著寫（可在說明頁調整），後面不再描，自己寫上去，每寫完一次就蓋一格章。</li><li>最後一次是「完全空白」：只看例字和缺的位置，聽發音，自己把注音符號寫出來。</li><li>每次寫完會依你的筆跡和標準寫法差多少打分數（滿分 100）。5 次寫完，看「不靠虛線那幾次」的平均分數：達到門檻就升一關（最多 3 關），沒達到就同一關再來一輪。每升一關，門檻再加 5 分。</li><li>按「再寫一次」會把這一輪存成一筆記錄並開始新的一輪；點「過去的練習記錄」可以隨時調出來，一次一次比較（紅線是你寫的，虛線是標準寫法）。</li><li>點「聽發音」可以聽到例字怎麼念。</li><li>「看字寫音」：給一個國字，在同一個畫面寫出所有注音符號和聲調。每個符號即時打分數，平均 60／70／80 分蓋章；按「提示」看過答案的那次不蓋章。</li><li>筆順資料來自教育部《國字標準字體筆順學習網》的注音符號筆順（個人家庭學習用，請勿商用）。</li></ul></div>'
+ +'<div class="card" style="margin-top:14px"><h2>練習設定</h2><p class="sub">每個字練幾次（從下一個字開始生效）</p><div class="row" style="margin-bottom:12px">'+[5,10,15,20].map(n=>btn('reps',n,'次')).join('')+'</div><p class="sub">每個字有幾格照著虛線寫（其餘格子默寫，越少越難）</p><div class="row" style="margin-bottom:12px">'+[2,3,4].map(n=>btn('g',n,'格')).join('')+'</div><p class="sub">每一輪練幾個字</p><div class="row">'+[2,3,5,8].map(n=>btn('per',n,'字')).join('')+'</div></div>'
  +'<div class="card" style="margin-top:14px"><h2>上課時全螢幕</h2><p class="sub" style="margin-bottom:8px">上課時隱藏系統的導覽列，小朋友誤碰底部手勢時比較不容易跳出 App；下課自動恢復。這是瀏覽器能做的範圍，不是完全鎖定。</p><div class="row"><button class="b sm'+(S.fsLesson===false?'':' on')+'" data-act="fsset" data-v="1">開</button><button class="b sm'+(S.fsLesson===false?' on':'')+'" data-act="fsset" data-v="0">關</button></div></div>'
  +'<div class="card" style="margin-top:14px"><h2>休息日</h2><p class="sub" style="margin-bottom:8px">選的星期不排課，課表會往後順延。臨時要休息，在首頁按「今天休息」就好。</p><div class="row">'+['日','一','二','三','四','五','六'].map((w,i)=>'<button class="b sm'+(((S.rest||{}).wd||[]).indexOf(i)>=0?' on':'')+'" data-act="restwd" data-v="'+i+'">'+w+'</button>').join('')+'</div></div>'
  +'<div class="card" style="margin-top:14px"><h2>「跳過」按鈕</h2><p class="sub">練習時要不要顯示「跳過」。這個設定只套用在目前的使用者（'+esc((PRF.list.find(x=>x.id===PRF.cur)||{}).name||'')+'），大人測試可以開，小朋友可以關。</p><div class="row"><button class="b sm'+(skipOn()?' on':'')+'" data-act="skipset" data-v="1">顯示</button><button class="b sm'+(skipOn()?'':' on')+'" data-act="skipset" data-v="0">不顯示</button></div></div>'
